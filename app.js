@@ -8423,14 +8423,14 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                   </div>
                 </div>
 
-                <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5 flex-wrap">
                   <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1" title="Open live public website">
                     <i class="fa fa-globe"></i>
                     <span>Live Website</span>
                   </button>
-                  <button onclick="window.acsApp.openGoogleConsoleAutomationModal('${store.id}')" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-2xs cursor-pointer" title="Googlebot &amp; Schema SEO Automation for ${store.name}">
-                    <i class="fa fa-google text-amber-500"></i>
-                    <span class="hidden sm:inline">Googlebot</span>
+                  <button onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="px-2.5 py-2 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-2xs cursor-pointer" title="Custom Domain for ${store.name}">
+                    <i class="fa fa-globe text-teal-200"></i>
+                    <span>Custom Domain</span>
                   </button>
                   <button onclick="window.acsApp.selectAndOpenStore('${store.id}')" class="flex-1 bg-[#135c7e] hover:bg-[#0f4b67] text-white py-2 px-2 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1">
                     <span>Manage Hub</span>
@@ -8502,6 +8502,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/40 to-transparent"></div>
             
             <div class="absolute top-4 right-4 flex items-center gap-2 flex-wrap justify-end">
+              <button onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa fa-globe text-teal-200"></i> Custom Domain
+              </button>
               <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fa fa-calculator"></i> Dispense Rx POS
               </button>
@@ -8597,6 +8600,41 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </div>
           </div>
         </div>
+
+        <!-- Live Public Web Address Strip at Top of Store Detail -->
+        ${(() => {
+          const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
+          const subdomainUrl = `https://${activeSubdomain}.drugs.systems`;
+          return `
+            <div class="p-4 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span class="text-[11px] font-black uppercase tracking-wider text-teal-950">Live Public Web Address</span>
+                  <span class="text-[10px] bg-teal-100 text-teal-800 font-extrabold px-2 py-0.5 rounded-full border border-teal-300 flex items-center gap-1">
+                    <i class="fa fa-bolt text-teal-700"></i> Branded Subdomain
+                  </span>
+                </div>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-mono font-black text-[#135c7e] hover:underline bg-white px-3 py-1.5 rounded-xl border border-teal-200 shadow-2xs transition flex items-center gap-2 select-all">
+                    <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
+                  </a>
+                </div>
+              </div>
+
+              <div class="flex items-center self-start sm:self-auto">
+                <button 
+                  type="button" 
+                  onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
+                  class="px-5 py-2.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-black rounded-xl text-xs transition flex items-center gap-2 shadow-xs cursor-pointer hover:shadow-md"
+                  title="Edit Domain"
+                >
+                  <i class="fa fa-globe text-teal-200"></i> Custom Domain
+                </button>
+              </div>
+            </div>
+          `;
+        })()}
 
         <!-- Prescription Dispensing POS Simulator & Digital Bill Generator Banner -->
         <div class="bg-gradient-to-r from-teal-900 via-[#135c7e] to-slate-900 text-white p-5 rounded-2xl shadow-md border border-teal-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -14175,6 +14213,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     const newStore = {
       id: newStoreId,
       slug: finalSlug,
+      subdomain: finalSlug,
       slugAliases: [finalSlug, `${finalSlug}-${district.toLowerCase()}`, `pharmacy-${finalSlug}`],
       name: storeName,
       district: district,
@@ -15513,15 +15552,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     if (!modal || !title || !body) return;
 
     const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find((a) => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
-    const primarySubdomain = `${activeSubdomain}.drugs.systems`;
-    const primaryUrl = `https://${primarySubdomain}`;
 
     title.innerHTML = `<i class="fa fa-globe text-[#135c7e]"></i> Custom Domain &amp; Branded Pharmacy Web Address: ${store.name}`;
     body.innerHTML = `
       <div class="space-y-4 text-xs text-slate-800 animate-fade-in p-1">
         <div class="p-6 bg-white border border-teal-300 rounded-2xl space-y-4 shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800">Enter Your Custom Domain:</span>
+            <span class="text-xs font-bold text-slate-800">Edit Your Custom Domain:</span>
             <span class="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-300">
               Instant Live
             </span>
@@ -15536,10 +15573,15 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               value="${activeSubdomain}" 
               placeholder="your-pharmacy-name" 
               class="w-full px-4 py-3 font-mono text-sm sm:text-base font-black text-[#135c7e] bg-white focus:outline-none" 
+              onkeydown="if (event.key === 'Enter') { event.preventDefault(); const subVal = this.value; window.acsApp.saveStoreSubdomain('${store.id}', subVal); }"
               autofocus
             />
             <span class="px-4 py-3 bg-slate-100 border-l border-slate-300 text-slate-700 font-mono text-sm sm:text-base font-bold select-none">.drugs.systems</span>
           </div>
+
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Your live web address will immediately be updated across the network. Enter your preferred store name and press <strong>Update Subdomain &amp; Sync</strong>.
+          </p>
 
           <div class="flex items-center justify-between gap-3 pt-2">
             <button 

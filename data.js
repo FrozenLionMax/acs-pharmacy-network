@@ -6,6 +6,7 @@
 const INITIAL_STORES_DATA = [
   {
     "id": "store-up-001",
+    "subdomain": "deoria-drug",
     "slug": "deoria-drug-house",
     "slugAliases": [
       "deoria-drug-house",
@@ -419,6 +420,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-002",
+    "subdomain": "maa-vindhyavasini-medicos",
     "slug": "maa-vindhyavasini-medicos-deoria",
     "name": "Maa Vindhyavasini Medicos & Healthcare",
     "district": "Deoria",
@@ -735,6 +737,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-003",
+    "subdomain": "kushwaha-medicals",
     "slug": "kushwaha-medical-store-deoria",
     "name": "Kushwaha Medical Store & Surgical",
     "district": "Deoria",
@@ -1007,6 +1010,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-004",
+    "subdomain": "raghav-chemist",
     "slug": "raghav-chemist-deoria",
     "name": "Raghav Chemist & Druggists",
     "district": "Deoria",
@@ -1265,6 +1269,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-005",
+    "subdomain": "ganga-medicals",
     "slug": "ganga-medical-hall-kanpur",
     "name": "Ganga Medical Hall & Healthcare",
     "district": "Kanpur Nagar",
@@ -1537,6 +1542,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-006",
+    "subdomain": "awadh-care-chemist",
     "slug": "awadh-care-chemist-lucknow",
     "name": "Awadh Care Chemist & Surgical",
     "district": "Lucknow",
@@ -1810,6 +1816,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-007",
+    "subdomain": "apoorva-tripathi-medicos",
     "slug": "apoorva-tripathi-medicos-deoria",
     "slugAliases": [
       "apoorva-tripathi-medicos",
@@ -2087,6 +2094,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-008",
+    "subdomain": "kapoor-medical-store",
     "slug": "kapoor-medicos",
     "slugAliases": [
       "kapoor-medicos",
@@ -2308,6 +2316,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-2112",
+    "subdomain": "ajay",
     "slug": "ajay-medicines-deoria",
     "slugAliases": [
       "ajay",
@@ -2450,6 +2459,7 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-6434",
+    "subdomain": "rajeev-medicos-deoria",
     "slug": "rajeev-medicos",
     "slugAliases": [
       "rajeev-medicos",
@@ -2726,6 +2736,8 @@ const INITIAL_STORES_DATA = [
   },
   {
     "id": "store-up-5908",
+    "subdomain": "tech-deoria",
+    "subdomain": "tech-deoria",
     "isDemo": true,
     "slug": "tech",
     "slugAliases": [

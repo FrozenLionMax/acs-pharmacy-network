@@ -338,7 +338,7 @@
   <base href="/" />
 
   <!-- Custom CSS with UPPC Colors -->
-  <link rel="stylesheet" href="/styles.css?v=2.2.0" />
+  <link rel="stylesheet" href="/styles.css?v=2.3.0" />
 </head>
 <body class="bg-[#f4f7fa] text-slate-800 antialiased min-h-screen flex flex-col justify-between hosted-mode">
 
@@ -450,6 +450,9 @@
         </button>
         <button data-tab="verify" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap">
           <i class="fa fa-shield"></i> UPPC License Verifier
+        </button>
+        <button type="button" onclick="if(window.acsApp){window.acsApp.openCustomDomainModal();}" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap text-teal-200 hover:text-white transition cursor-pointer">
+          <i class="fa fa-globe text-teal-300"></i> Custom Domain
         </button>
         <button type="button" onclick="window.acsApp.openDeviceSyncModal()" class="py-3.5 px-4 text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap text-cyan-200 hover:text-white transition ml-auto">
           <i class="fa fa-refresh text-amber-400"></i> QR Device Sync
@@ -2066,8 +2069,8 @@
     window.ACS_SUPABASE_URL = "https://zcvhhfqnhbwpseowfnbr.supabase.co";
     window.ACS_SUPABASE_ANON_KEY = "sb_publishable_ieFq5bk-rn8Z3rbCHC31Ng_0QMLW4U1";
   </script>
-  <script src="/data.js?v=2.2.0"></script>
-  <script src="/app.js?v=2.2.0"></script>
+  <script src="/data.js?v=2.3.0"></script>
+  <script src="/app.js?v=2.3.0"></script>
   <noscript>
     <div class="fixed inset-0 z-[9999] bg-slate-900 text-white flex items-center justify-center p-6 text-center">
       <div class="max-w-md bg-slate-800 p-8 rounded-2xl border border-slate-700 shadow-2xl">
