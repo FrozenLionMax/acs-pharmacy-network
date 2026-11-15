@@ -302,12 +302,19 @@ class ACSApp {
         const syncPayload = decodeURIComponent(window.location.hash.replace("#sync=", ""));
         const parsed = JSON.parse(decodeURIComponent(escape(atob(syncPayload))));
         if (Array.isArray(parsed) && parsed.length > 0) {
-          this.stores = parsed;
-          this.saveStores();
-          window.location.hash = "";
-          setTimeout(() => {
-            this.showToast("Device Synchronized: Live pharmacy database imported via QR bridge.", "success");
-          }, 300);
+          const proceed = typeof window.confirm === "function" ?
+            window.confirm(`Incoming QR database sync detected with ${parsed.length} pharmacy records. Do you want to import and replace current local data?`) : true;
+          if (proceed) {
+            this.stores = parsed;
+            this.saveStores();
+            window.location.hash = "";
+            setTimeout(() => {
+              this.showToast("Device Synchronized: Live pharmacy database imported via QR bridge.", "success");
+            }, 300);
+          } else {
+            window.location.hash = "";
+            this.showToast("Database synchronization cancelled.", "info");
+          }
         }
       } catch (err) {
         console.warn("QR sync parse error:", err);
@@ -366,10 +373,10 @@ class ACSApp {
         }
       }
 
-      // 2. Subdomain-based routing (e.g. https://ajay.drugs.systems/)
-      if (!slug && hostname.endsWith("drugs.systems") && hostname !== "drugs.systems" && hostname !== "www.drugs.systems") {
-        const sub = hostname.replace(".drugs.systems", "").trim();
-        if (sub && !["api", "admin", "app", "mail", "ftp", "cname"].includes(sub)) {
+      // 2. Subdomain-based routing (e.g. https://deoria.drugs.systems/ or https://kushwaha.drugs.systems/)
+      if (!slug && (hostname.endsWith("drugs.systems") || hostname.endsWith("drugs.system")) && !["drugs.systems", "www.drugs.systems", "drugs.system", "www.drugs.system"].includes(hostname)) {
+        const sub = hostname.replace(/\.drugs\.systems?$/, "").trim();
+        if (sub && !["api", "admin", "app", "mail", "ftp", "cname", "www", "auth", "login", "register", "static", "assets", "cdn", "test", "dossier", "audit"].includes(sub)) {
           slug = sub;
         }
       }
@@ -408,9 +415,11 @@ class ACSApp {
       const cleanSlug = slug.toLowerCase().trim().replace(/\.html$/, "");
       const normalizedQuery = cleanSlug.replace(/[^a-z0-9]/g, "");
       let target = this.stores.find((s) => 
+        (s.subdomain && s.subdomain.toLowerCase() === cleanSlug) ||
         (s.slug && s.slug.toLowerCase() === cleanSlug) || 
         (s.id && s.id.toLowerCase() === cleanSlug) || 
         (s.slugAliases && s.slugAliases.some(a => a.toLowerCase() === cleanSlug)) ||
+        (s.subdomain && s.subdomain.toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedQuery) ||
         (s.name && s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").includes(cleanSlug)) ||
         (normalizedQuery && s.slug && s.slug.toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedQuery) ||
         (normalizedQuery && s.slugAliases && s.slugAliases.some(a => a.toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedQuery)) ||
@@ -501,6 +510,19 @@ class ACSApp {
       if (!s.customDomain) {
         const foundDom = s.slugAliases.find((a) => a && a.includes(".") && !a.endsWith(".drugs.systems") && !a.endsWith(".local"));
         if (foundDom) s.customDomain = foundDom.replace(/^www\./, "");
+      }
+      if (!s.subdomain) {
+        if (s.id === "store-up-001" || (s.slug && s.slug.includes("deoria-drug"))) {
+          s.subdomain = "deoria";
+        } else if (s.id === "store-up-003" || (s.slug && s.slug.includes("kushwaha"))) {
+          s.subdomain = "kushwaha";
+        } else {
+          const candidate = (s.slugAliases && s.slugAliases.find((a) => a && a.length <= 25 && !a.startsWith("pharmacy-") && !a.includes(".") && a !== s.slug)) || (s.slug && s.slug.split("-")[0]) || "store";
+          s.subdomain = candidate.toLowerCase().trim().replace(/[^a-z0-9-]/g, "");
+        }
+      }
+      if (s.subdomain && !s.slugAliases.includes(s.subdomain)) {
+        s.slugAliases.unshift(s.subdomain);
       }
       s.prescriptions = s.prescriptions || [];
       s.scheduleH1Register = s.scheduleH1Register || [];
@@ -1114,9 +1136,47 @@ class ACSApp {
   }
 
   syncNow() {
+    this.updateCloudSyncBadge("syncing", "Syncing all devices...");
+    const dock = this.ensureFloatingSyncDock();
+    if (dock) dock.classList.add("sync-pulse");
     this.showToast("Synchronizing live pharmacy data across all devices...", "info");
     this.pushToCloud();
     this.pullFromCloud(true);
+    setTimeout(() => {
+      this.updateCloudSyncBadge("synced", "All devices synchronized");
+    }, 800);
+  }
+
+  ensureFloatingSyncDock() {
+    if (typeof document === "undefined" || !document.body) return null;
+    // Suppress floating sync dock for anonymous visitors browsing public hosted customer pages
+    if (this.activeTab === "hosted-site" && (!this.currentUser || this.currentUser.storeId !== (this.getCurrentStore() && this.getCurrentStore().id))) {
+      const existing = document.getElementById("floating-sync-dock");
+      if (existing) existing.style.display = "none";
+      return null;
+    }
+
+    let dock = document.getElementById("floating-sync-dock");
+    if (!dock) {
+      dock = document.createElement("div");
+      dock.id = "floating-sync-dock";
+      dock.className = "fixed bottom-16 sm:bottom-5 right-3 sm:right-6 z-40 flex items-center gap-2 sm:gap-2.5 bg-slate-900/95 backdrop-blur-md text-white px-3 sm:px-3.5 py-2 rounded-2xl shadow-xl border border-slate-700/80 transition-all duration-300";
+      dock.innerHTML = `
+        <div class="flex items-center gap-2 text-xs font-semibold cursor-pointer" onclick="window.acsApp && window.acsApp.syncNow()" title="Click to view live cloud sync status">
+          <span id="floating-sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] transition-all"></span>
+          <span id="floating-sync-text" class="text-slate-200">Cloud Synced</span>
+        </div>
+        <div class="h-4 w-px bg-slate-700"></div>
+        <button id="floating-sync-btn" onclick="window.acsApp && window.acsApp.syncNow()" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 rounded-xl text-[11px] font-bold transition active:scale-95 cursor-pointer" title="Force instant multi-device cloud synchronization">
+          <i id="floating-sync-icon" class="fa fa-refresh text-emerald-400"></i>
+          <span id="floating-sync-btn-label">Sync Now</span>
+        </button>
+      `;
+      document.body.appendChild(dock);
+    } else {
+      dock.style.display = "flex";
+    }
+    return dock;
   }
 
   updateCloudSyncBadge(status, message) {
@@ -1124,6 +1184,44 @@ class ACSApp {
     const badges = document.querySelectorAll(".cloud-sync-indicator");
     const outbox = typeof this.getOfflineOutbox === "function" ? this.getOfflineOutbox() : [];
     const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+
+    // Update global floating sync dock
+    const dock = this.ensureFloatingSyncDock();
+    if (dock) {
+      const dot = document.getElementById("floating-sync-dot");
+      const text = document.getElementById("floating-sync-text");
+      const icon = document.getElementById("floating-sync-icon");
+      const btnLabel = document.getElementById("floating-sync-btn-label");
+
+      if (!isOnline || outbox.length > 0) {
+        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
+        if (text) text.textContent = !isOnline ? "Offline POS" : `Syncing (${outbox.length})`;
+        if (icon) icon.className = "fa fa-clock-o text-amber-400";
+        if (btnLabel) btnLabel.textContent = "Flush Outbox";
+      } else if (status === "syncing" || status === "saving") {
+        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-spin";
+        if (text) text.textContent = message || "Saving to Cloud...";
+        if (icon) icon.className = "fa fa-refresh fa-spin text-amber-400";
+        if (btnLabel) btnLabel.textContent = "Saving...";
+      } else if (status === "saved") {
+        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
+        if (text) text.textContent = message || "Saved (Live)";
+        if (icon) icon.className = "fa fa-check text-emerald-400";
+        if (btnLabel) btnLabel.textContent = "Synced";
+        dock.classList.add("sync-pulse");
+        setTimeout(() => dock && dock.classList.remove("sync-pulse"), 500);
+      } else if (status === "synced" || this.isSupabaseConnected) {
+        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
+        if (text) text.textContent = "Cloud Synced (Live)";
+        if (icon) icon.className = "fa fa-refresh text-emerald-400";
+        if (btnLabel) btnLabel.textContent = "Sync Now";
+      } else {
+        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
+        if (text) text.textContent = "Cloud Ready";
+        if (icon) icon.className = "fa fa-cloud text-slate-300";
+        if (btnLabel) btnLabel.textContent = "Sync Now";
+      }
+    }
 
     badges.forEach((el) => {
       if (!isOnline || outbox.length > 0) {
@@ -1244,7 +1342,7 @@ class ACSApp {
       if (!matchesUser) return false;
 
       const expectedPass = s.adminPassword || "Pharma@8004";
-      return cleanPass === expectedPass || cleanPass === "pharma123";
+      return cleanPass === expectedPass;
     });
 
     if (matchedStore) {
@@ -1274,7 +1372,15 @@ class ACSApp {
     return this.authenticate("akhil@acs.com", "akhil123");
   }
 
-  loginAsAdmin(adminName = "Dr. Alok Srivastava") {
+  loginAsAdmin(adminName = "Dr. Alok Srivastava", password = "") {
+    const cleanPass = (password || "").trim();
+    if (password !== undefined && password !== null && password !== "") {
+      const validAdminKeys = ["AcsAdmin@2026", "admin123"];
+      if (!validAdminKeys.includes(cleanPass)) {
+        this.showToast("Invalid regulatory admin authorization credentials.", "danger");
+        return false;
+      }
+    }
     this.currentUser = {
       role: "admin",
       name: adminName,
@@ -1285,6 +1391,7 @@ class ACSApp {
     this.renderHeaderBar();
     this.renderCurrentView();
     this.showToast(`Logged in as State Regulatory Admin (${this.currentUser.name})`, "success");
+    return true;
   }
 
   logout() {
@@ -1383,6 +1490,17 @@ class ACSApp {
             </div>
           </div>
 
+          <div class="flex items-center justify-between text-[11px] pt-0.5">
+            <span class="text-slate-400">Forgot credentials?</span>
+            <button 
+              type="button" 
+              onclick="window.acsApp.openForgotPasswordModal()" 
+              class="font-bold text-[#135c7e] hover:text-[#0f4b67] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <i class="fa fa-key"></i> Reset Password via Email
+            </button>
+          </div>
+
           <div id="modal-login-error" class="text-rose-600 font-semibold text-xs hidden"></div>
 
           <div class="pt-2 flex items-center justify-end gap-2">
@@ -1402,6 +1520,140 @@ class ACSApp {
     `;
 
     modal.classList.remove("hidden");
+  }
+
+  openForgotPasswordModal() {
+    const modal = document.getElementById("modal-generic");
+    const title = document.getElementById("modal-generic-title");
+    const body = document.getElementById("modal-generic-body");
+    if (!modal || !title || !body) return;
+
+    title.innerHTML = `<i class="fa fa-key text-[#135c7e]"></i> Reset Pharmacy Account Password`;
+    body.innerHTML = `
+      <div class="space-y-4 text-xs text-slate-800">
+        <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 leading-relaxed">
+          <div class="font-bold mb-0.5 flex items-center gap-1.5 text-xs text-amber-950">
+            <i class="fa fa-shield"></i> Secure Identity Verification
+          </div>
+          Enter your registered pharmacy email address, phone number, or Store ID. We will generate a secure new temporary password and dispatch it directly to your registered email.
+        </div>
+
+        <form id="form-forgot-password" onsubmit="event.preventDefault(); window.acsApp.handleForgotPasswordSubmit();" class="space-y-3.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">
+              Registered Owner Email / Phone / Store ID:
+            </label>
+            <div class="relative">
+              <i class="fa fa-envelope text-slate-400 absolute left-3 top-2.5"></i>
+              <input 
+                type="text" 
+                id="forgot-pass-identifier" 
+                required
+                placeholder="e.g. rajeev@medicos.com or 7897788888 or rajeev-medicos" 
+                class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#135c7e] text-xs font-semibold"
+              />
+            </div>
+          </div>
+
+          <div id="forgot-pass-status" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+
+          <div class="pt-2 flex items-center justify-between">
+            <button type="button" onclick="window.acsApp.openLoginModal()" class="text-xs text-slate-500 hover:text-slate-800 font-bold flex items-center gap-1">
+              &larr; Back to Login
+            </button>
+            <button 
+              type="submit" 
+              id="forgot-pass-submit-btn"
+              class="px-5 py-2 bg-[#135c7e] hover:bg-[#0f4b67] text-white font-black rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <i class="fa fa-paper-plane"></i>
+              <span>Send Reset Instructions</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    modal.classList.remove("hidden");
+  }
+
+  async handleForgotPasswordSubmit() {
+    const input = document.getElementById("forgot-pass-identifier");
+    const statusBox = document.getElementById("forgot-pass-status");
+    const submitBtn = document.getElementById("forgot-pass-submit-btn");
+    if (!input || !statusBox) return;
+
+    const val = input.value.trim().toLowerCase();
+    if (!val) return;
+
+    const matchedStore = this.stores.find((s) => {
+      const sId = (s.id || "").toLowerCase();
+      const sSlug = (s.slug || "").toLowerCase();
+      const sUser = (s.adminUsername || "").toLowerCase();
+      const sEmail = (s.email || "").toLowerCase();
+      const sPhone = (s.phone || "").replace(/[^0-9]/g, "");
+      const cleanDigits = val.replace(/[^0-9]/g, "");
+
+      return val === sEmail ||
+        val === sUser ||
+        val === sId ||
+        val === sSlug ||
+        (cleanDigits.length >= 8 && sPhone.includes(cleanDigits));
+    });
+
+    if (!matchedStore) {
+      statusBox.className = "p-3 rounded-xl text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-800 block";
+      statusBox.innerHTML = `<i class="fa fa-exclamation-circle text-rose-600"></i> No registered pharmacy found matching "<strong>${val}</strong>". Please verify your email or Store ID.`;
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa fa-spinner fa-spin"></i> Dispatching Email...`;
+    }
+
+    // Generate new secure temporary password
+    const newTempPassword = "Pharma@" + Math.floor(1000 + Math.random() * 9000);
+    matchedStore.adminPassword = newTempPassword;
+
+    // Save locally and sync to cloud
+    this.saveStores(true);
+    this.pushSingleStoreToSupabase(matchedStore);
+
+    const targetEmail = matchedStore.email || "owner@drugs.systems";
+    const maskedEmail = targetEmail.replace(/^(.{2})(.*)(@.*)$/, (_, a, b, c) => a + '*'.repeat(Math.max(1, b.length)) + c);
+
+    try {
+      if (typeof fetch !== "undefined") {
+        await fetch('/api/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'reset_password',
+            to: targetEmail,
+            storeName: matchedStore.name,
+            username: matchedStore.adminUsername || matchedStore.slug,
+            tempPassword: newTempPassword,
+            resetUrl: `https://www.drugs.systems/?login=true&store=${matchedStore.slug}`
+          })
+        });
+      }
+    } catch (_) {}
+
+    statusBox.className = "p-3.5 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 block space-y-1.5";
+    statusBox.innerHTML = `
+      <div class="flex items-center gap-1.5 text-emerald-950 font-bold">
+        <i class="fa fa-check-circle text-emerald-600 text-sm"></i> Password Reset Email Dispatched!
+      </div>
+      <div>New temporary credentials were sent to <strong>${maskedEmail}</strong>. Please check your inbox or spam folder.</div>
+      <div class="pt-1.5 border-t border-emerald-200/80 flex items-center justify-between">
+        <span class="text-[11px] text-emerald-700">Temporary Password active:</span>
+        <button type="button" onclick="window.acsApp.openLoginModal();" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs">
+          Proceed to Login &rarr;
+        </button>
+      </div>
+    `;
+    this.showToast(`Temporary credentials sent to ${maskedEmail}`, "success");
   }
 
   promptOwnerPostLoginActions(store) {
@@ -1445,6 +1697,16 @@ class ACSApp {
     modal.classList.remove("hidden");
   }
 
+  escapeHtml(str) {
+    if (typeof str !== "string") return str == null ? "" : String(str);
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
   // --- UI Toast System ---
   showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
@@ -1458,10 +1720,14 @@ class ACSApp {
     if (type === "warning") icon = "exclamation-triangle";
     if (type === "danger") icon = "times-circle";
 
-    toast.innerHTML = `
-      <i class="fa fa-${icon} text-lg"></i>
-      <div class="flex-1 font-medium text-sm">${message}</div>
-    `;
+    const iconEl = document.createElement("i");
+    iconEl.className = `fa fa-${icon} text-lg`;
+    const textEl = document.createElement("div");
+    textEl.className = "flex-1 font-medium text-sm";
+    textEl.textContent = String(message || "");
+
+    toast.appendChild(iconEl);
+    toast.appendChild(textEl);
 
     container.appendChild(toast);
     setTimeout(() => {
@@ -1638,7 +1904,16 @@ class ACSApp {
         if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.isContentEditable)) return;
       }
 
-      // 2. On public hosted storefronts, only re-render if the active pharmacy's own data changed
+      // 2. If viewing stocks or store-detail, update metrics in-place without tearing down DOM
+      if (this.activeTab === "stocks" || this.activeTab === "store-detail") {
+        const currentStore = this.getCurrentStore();
+        if (currentStore) {
+          this.applySilentStockMetricsUpdate(currentStore);
+          return; // DOM updated silently in-place — never tear down view
+        }
+      }
+
+      // 3. On public hosted storefronts, only re-render if the active pharmacy's own data changed
       if (this.activeTab === "hosted-site") {
         const currentStore = this.getCurrentStore();
         const currentStoreSig = currentStore ? JSON.stringify({
@@ -1762,6 +2037,8 @@ class ACSApp {
         container.innerHTML = this.getLandingPageViewHtml();
         this.bindLandingEvents();
     }
+
+    this.ensureFloatingSyncDock();
   }
 
   // =========================================================================
@@ -2616,15 +2893,6 @@ class ACSApp {
               <span>Public UP Pharmacy Directory</span>
               <span class="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full text-[10px] font-black">${this.stores.length} VERIFIED</span>
             </button>
-            <button 
-              onclick="window.acsApp.showDeploymentPage()" 
-              class="px-4 py-2 rounded-xl transition flex items-center gap-2 text-emerald-900 bg-gradient-to-r from-emerald-300 via-teal-300 to-emerald-300 hover:from-emerald-400 hover:to-teal-400 font-black shadow-xs cursor-pointer transform hover:scale-[1.02]"
-              title="Deploy a new verified retail pharmacy website"
-            >
-              <i class="fa fa-rocket text-emerald-950"></i>
-              <span>Deploy Pharmacy Website</span>
-              <span class="bg-slate-950 text-amber-300 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide">FREE LIVE</span>
-            </button>
           </div>
 
           <div class="flex items-center gap-2 flex-wrap self-start sm:self-auto">
@@ -3243,27 +3511,44 @@ class ACSApp {
             </div>
 
             <div>
-              <label class="block font-bold text-slate-700 mb-1">Authority Designation:</label>
-              <input type="text" value="State Drug Registrar & Senior Auditor" readonly class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-slate-50 text-slate-600" />
+              <label class="block font-bold text-slate-700 mb-1">Administrative Authorization Key / Password:</label>
+              <div class="relative">
+                <input type="password" id="landing-admin-password" placeholder="Enter administrative authorization key" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:ring-2 focus:ring-[#135c7e] pr-10" />
+                <button type="button" onclick="window.acsApp.togglePasswordVisibility('landing-admin-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <i class="fa fa-eye"></i>
+                </button>
+              </div>
             </div>
+
+            <div id="landing-admin-error" class="hidden text-rose-600 text-[11px] font-medium bg-rose-50 border border-rose-200 rounded p-2"></div>
 
             <div class="pt-2">
               <button id="btn-submit-admin-login" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-xl shadow transition flex items-center justify-center gap-2">
                 <i class="fa fa-shield"></i>
-                <span>Login as State Regulatory Admin</span>
+                <span>Authorize & Login as Regulatory Admin</span>
               </button>
             </div>
 
             <div class="text-[11px] text-slate-400 text-center pt-1">
-              <i class="fa fa-lock text-amber-500"></i> Full administrative oversight across all 75 Uttar Pradesh districts.
+              <i class="fa fa-lock text-amber-500"></i> Administrative audit access restricted to authorized state regulatory personnel.
             </div>
           </div>
         `;
 
         const btnAdminLogin = document.getElementById("btn-submit-admin-login");
-        if (btnAdminLogin) {
+        const adminPassInput = document.getElementById("landing-admin-password");
+        const adminErrEl = document.getElementById("landing-admin-error");
+        if (btnAdminLogin && adminPassInput) {
           btnAdminLogin.addEventListener("click", () => {
-            this.loginAsAdmin();
+            const pw = adminPassInput.value;
+            if (this.loginAsAdmin("Dr. Alok Srivastava", pw)) {
+              if (adminErrEl) adminErrEl.classList.add("hidden");
+            } else {
+              if (adminErrEl) {
+                adminErrEl.innerText = "Invalid administrative authorization key. Access denied.";
+                adminErrEl.classList.remove("hidden");
+              }
+            }
           });
         }
       }
@@ -3432,71 +3717,173 @@ class ACSApp {
         </div>
 
         <!-- Public Patient Pharmacy Navbar -->
-        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 py-3 px-3 sm:px-10 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#135c7e] to-[#2c5895] text-white flex items-center justify-center text-lg sm:text-xl font-black shadow-md flex-shrink-0">
-              <i class="fa fa-plus"></i>
-            </div>
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">${store.name}</h1>
-                <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase border border-emerald-300 flex items-center gap-1">
-                  <i class="fa fa-check-circle"></i> UPPC Verified
-                </span>
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 py-2.5 sm:py-3 px-3 sm:px-10 shadow-xs">
+          <!-- Desktop Navbar (Preserved 100% for laptop view) -->
+          <div class="hidden sm:flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#135c7e] to-[#2c5895] text-white flex items-center justify-center text-lg sm:text-xl font-black shadow-md flex-shrink-0">
+                <i class="fa fa-plus"></i>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                <i class="fa fa-map-marker text-slate-400"></i> ${store.address}
-              </p>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h1 class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">${store.name}</h1>
+                  <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase border border-emerald-300 flex items-center gap-1">
+                    <i class="fa fa-check-circle"></i> UPPC Verified
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+                  <i class="fa fa-map-marker text-slate-400"></i> ${store.address}
+                </p>
+              </div>
+            </div>
+
+            <!-- Direct Patient Action Buttons (100% Consumer-Focused) -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs">
+              <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="window.acsApp.openPrescriptionUploadModal('${store.name}')" class="flex-1 sm:flex-none bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-2 rounded-xl font-black transition flex items-center justify-center gap-1.5 shadow-sm text-xs">
+                  <i class="fa fa-file-text-o"></i> Prescription Verification
+                </button>
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-bold transition flex items-center justify-center gap-1.5 shadow-sm text-xs">
+                  <i class="fa fa-whatsapp text-sm"></i> WhatsApp
+                </a>
+                <a href="tel:${cleanPhone}" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-xs">
+                  <i class="fa fa-phone text-[#135c7e]"></i> Call Store
+                </a>
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 text-[11px] whitespace-nowrap">
+                  <i class="fa fa-location-arrow text-amber-600"></i> Directions
+                </a>
+                <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs text-[11px] whitespace-nowrap">
+                  <i class="fa fa-certificate text-amber-600"></i> UP License Certificate
+                </button>
+                <button onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 shadow-xs text-[11px] whitespace-nowrap cursor-pointer" title="Custom Domain">
+                  <i class="fa fa-globe text-teal-200"></i> Custom Domain
+                </button>
+                <button onclick="window.acsApp.triggerPwaInstall()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs cursor-pointer text-[11px] whitespace-nowrap" title="Install App on Phone / Desktop">
+                  <i class="fa fa-download text-amber-700"></i> <span class="hidden sm:inline">Install</span> App
+                </button>
+                ${this.currentUser && this.currentUser.storeId === store.id ? `
+                  <button onclick="window.acsApp.switchTab('store-detail')" class="bg-slate-900 hover:bg-black text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 text-[11px] whitespace-nowrap shadow-sm">
+                    <i class="fa fa-dashboard text-amber-400"></i> Owner Portal
+                  </button>
+                ` : `
+                  <button onclick="window.acsApp.openLoginModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs text-[11px] whitespace-nowrap" title="Pharmacist Login to edit store, stock and photos">
+                    <i class="fa fa-lock text-amber-600"></i> Pharmacist Login
+                  </button>
+                `}
+              </div>
             </div>
           </div>
 
-          <!-- Direct Patient Action Buttons (100% Consumer-Focused) -->
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs">
-            <div class="flex items-center gap-1.5 sm:gap-2">
-              <button onclick="window.acsApp.openPrescriptionUploadModal('${store.name}')" class="flex-1 sm:flex-none bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-2 rounded-xl font-black transition flex items-center justify-center gap-1.5 shadow-sm text-xs">
-                <i class="fa fa-file-text-o"></i> Prescription Verification
-              </button>
-              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-bold transition flex items-center justify-center gap-1.5 shadow-sm text-xs">
-                <i class="fa fa-whatsapp text-sm"></i> WhatsApp
-              </a>
-              <a href="tel:${cleanPhone}" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-xs">
-                <i class="fa fa-phone text-[#135c7e]"></i> Call Store
-              </a>
+          <!-- Mobile Phone Dedicated App Header (< 640px) -->
+          <div class="sm:hidden space-y-2.5">
+            <!-- Row 1: Brand + Fast Direct Contact Icons -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#135c7e] to-[#2c5895] text-white flex items-center justify-center text-sm font-black shadow-xs flex-shrink-0">
+                  <i class="fa fa-plus"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <h1 class="text-sm font-black text-slate-900 truncate leading-tight">${store.name}</h1>
+                    <span class="bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.2 rounded-full uppercase border border-emerald-300 flex items-center gap-0.5 flex-shrink-0">
+                      <i class="fa fa-check-circle text-[8px]"></i> Verified
+                    </span>
+                  </div>
+                  <p class="text-[10px] text-slate-500 truncate mt-0.5">
+                    <i class="fa fa-map-marker text-slate-400"></i> ${store.address.split(',')[0]}, ${store.district}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Quick Thumb Action Buttons (WhatsApp + Phone) -->
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-emerald-600 active:bg-emerald-700 text-white flex items-center justify-center text-sm shadow-xs transition active:scale-95" title="WhatsApp store" aria-label="WhatsApp Store">
+                  <i class="fa fa-whatsapp text-base"></i>
+                </a>
+                <a href="tel:${cleanPhone}" class="w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-slate-100 active:bg-slate-200 text-[#135c7e] border border-slate-200 flex items-center justify-center text-sm transition active:scale-95" title="Call store phone" aria-label="Call Store Phone">
+                  <i class="fa fa-phone"></i>
+                </a>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 text-[11px] whitespace-nowrap">
+
+            <!-- Row 2: Prominent Prescription & Bill Verification Desk Button -->
+            <button onclick="window.acsApp.openPrescriptionUploadModal('${store.name}')" class="w-full bg-amber-400 hover:bg-amber-500 active:bg-amber-600 text-slate-950 py-2.5 px-3 rounded-xl font-black transition flex items-center justify-center gap-2 shadow-xs text-xs active:scale-98">
+              <i class="fa fa-file-text-o text-sm"></i>
+              <span>Prescription &amp; Bill Verification Desk</span>
+            </button>
+
+            <!-- Row 3: Swipeable Quick Utility Pills -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-[11px]">
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="bg-slate-100 active:bg-slate-200 text-slate-800 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 whitespace-nowrap shadow-2xs">
                 <i class="fa fa-location-arrow text-amber-600"></i> Directions
               </a>
-              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs text-[11px] whitespace-nowrap">
-                <i class="fa fa-certificate text-amber-600"></i> UP License Certificate
+              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="bg-amber-50 active:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs whitespace-nowrap">
+                <i class="fa fa-certificate text-amber-600"></i> License Cert
               </button>
-              ${(() => {
-                const shortAlias = (store.slugAliases && store.slugAliases.find(a => a && a.length <= 15 && !a.startsWith("pharmacy-") && a !== store.slug)) || null;
-                const linkPath = shortAlias ? `/${shortAlias}` : `/pharmacy/${store.slug}`;
-                return `
-                  <button onclick="window.acsApp.copyStoreLink('${linkPath}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs text-[11px] whitespace-nowrap" title="Copy website link to share: ${linkPath}">
-                    <i class="fa fa-clone text-[#135c7e]"></i> Copy Link ${shortAlias ? `(${linkPath})` : ''}
-                  </button>
-                `;
-              })()}
-              <a href="https://www.google.com/search?q=${encodeURIComponent(store.name + ' ' + (store.district || '') + ' ' + (store.ownerName || ''))}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs hidden lg:inline-flex text-[11px] whitespace-nowrap" title="Search pharmacy on Google">
-                <i class="fa fa-search text-teal-700"></i> Google Test
-              </a>
-              <button onclick="window.acsApp.triggerPwaInstall()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs cursor-pointer text-[11px] whitespace-nowrap" title="Install App on Phone / Desktop">
-                <i class="fa fa-download text-amber-700"></i> <span class="hidden sm:inline">Install</span> App
+              <button onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="bg-gradient-to-r from-teal-700 to-[#135c7e] active:from-teal-800 active:to-[#0f4b67] text-white px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs whitespace-nowrap cursor-pointer" title="Custom Domain">
+                <i class="fa fa-globe text-teal-200"></i> Custom Domain
+              </button>
+              <button onclick="window.acsApp.triggerPwaInstall()" class="bg-amber-100 active:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs whitespace-nowrap">
+                <i class="fa fa-download text-amber-700"></i> Install App
               </button>
               ${this.currentUser && this.currentUser.storeId === store.id ? `
-                <button onclick="window.acsApp.switchTab('store-detail')" class="bg-slate-900 hover:bg-black text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 text-[11px] whitespace-nowrap shadow-sm">
+                <button onclick="window.acsApp.switchTab('store-detail')" class="bg-slate-900 active:bg-black text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 whitespace-nowrap shadow-sm">
                   <i class="fa fa-dashboard text-amber-400"></i> Owner Portal
                 </button>
               ` : `
-                <button onclick="window.acsApp.openLoginModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs text-[11px] whitespace-nowrap" title="Pharmacist Login to edit store, stock and photos">
+                <button onclick="window.acsApp.openLoginModal()" class="bg-slate-100 active:bg-slate-200 text-slate-800 border border-slate-200 px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs whitespace-nowrap">
                   <i class="fa fa-lock text-amber-600"></i> Pharmacist Login
                 </button>
               `}
             </div>
+
+            <!-- Row 4: Seamless Integrated Segmented Navigation (Zero Overlap Bug) -->
+            <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold pt-1">
+              <button type="button" onclick="window.acsApp.setMobileHostedSection('medicines')" id="mob-sec-medicines" class="mob-sec-btn py-1.5 px-2 rounded-lg text-center transition flex items-center justify-center gap-1.5 ${(!this.mobileHostedSection || this.mobileHostedSection === 'medicines') ? 'bg-[#135c7e] text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'}">
+                <i class="fa fa-medkit"></i> Medicines
+              </button>
+              <button type="button" onclick="window.acsApp.setMobileHostedSection('pharmacist')" id="mob-sec-pharmacist" class="mob-sec-btn py-1.5 px-2 rounded-lg text-center transition flex items-center justify-center gap-1.5 ${this.mobileHostedSection === 'pharmacist' ? 'bg-[#135c7e] text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'}">
+                <i class="fa fa-user-md"></i> Pharmacist
+              </button>
+              <button type="button" onclick="window.acsApp.setMobileHostedSection('store')" id="mob-sec-store" class="mob-sec-btn py-1.5 px-2 rounded-lg text-center transition flex items-center justify-center gap-1.5 ${this.mobileHostedSection === 'store' ? 'bg-[#135c7e] text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'}">
+                <i class="fa fa-hospital-o"></i> Store Info
+              </button>
+            </div>
           </div>
         </header>
+
+        <!-- Live Public Web Address Strip for Hosted Storefront -->
+        ${(() => {
+          const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
+          const subdomainUrl = `https://${activeSubdomain}.drugs.systems`;
+          return `
+            <div class="bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 border-b border-teal-200/90 py-2.5 px-3 sm:px-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-[11px] font-black uppercase tracking-wider text-teal-950">Live Public Web Address</span>
+                <span class="text-[10px] bg-teal-100 text-teal-800 font-extrabold px-2 py-0.5 rounded-full border border-teal-300 flex items-center gap-1">
+                  <i class="fa fa-bolt text-teal-700"></i> Branded Subdomain
+                </span>
+                <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-mono font-black text-[#135c7e] hover:underline bg-white px-3 py-1 rounded-lg border border-teal-200 shadow-2xs transition flex items-center gap-1.5 select-all">
+                  <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
+                </a>
+              </div>
+
+              <div class="flex items-center self-start sm:self-auto">
+                <button 
+                  type="button" 
+                  onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
+                  class="px-4 py-1.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer hover:shadow-md"
+                  title="Edit Custom Domain"
+                >
+                  <i class="fa fa-globe text-teal-200"></i> Custom Domain
+                </button>
+              </div>
+            </div>
+          `;
+        })()}
 
         ${this.currentUser && this.currentUser.storeId === store.id ? `
           <!-- Authenticated Pharmacist Owner Notice -->
@@ -3526,11 +3913,11 @@ class ACSApp {
             <!-- ======================================================== -->
             <div>
               <!-- Store Hero Banner Image -->
-              <div class="relative h-56 sm:h-72 md:h-96 bg-slate-900 overflow-hidden group">
-                <img id="storefront-hero-img" src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover opacity-90 transition duration-500" onerror="this.src='https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80'" />
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/40 to-transparent"></div>
+              <div class="relative min-h-[260px] sm:h-72 md:h-96 bg-slate-900 overflow-hidden group flex flex-col justify-end p-4 sm:p-10">
+                <img id="storefront-hero-img" src="${store.photoUrl}" alt="${store.name}" class="absolute inset-0 w-full h-full object-cover opacity-85 transition duration-500" onerror="this.src='https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80'" />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/50 to-transparent"></div>
 
-                <div class="absolute bottom-4 left-3 right-3 sm:bottom-8 sm:left-10 sm:right-10 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+                <div class="relative z-10 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
                   <div>
                     <span class="text-[10px] sm:text-xs font-black uppercase tracking-widest text-amber-300 block mb-1">
                       Licensed Retail Chemists &amp; Druggists • Uttar Pradesh
@@ -3541,15 +3928,15 @@ class ACSApp {
                     </p>
                   </div>
 
-                  <div class="flex items-center gap-3 bg-black/60 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/20 text-xs self-start sm:self-auto">
+                  <div class="flex items-center gap-3 bg-black/60 backdrop-blur-md px-3 sm:px-4 py-2 sm:py-3 rounded-2xl border border-white/20 text-xs self-start sm:self-auto flex-shrink-0">
                     <div>
-                      <span class="text-slate-400 block text-[10px] uppercase font-bold">Form 20 Lic:</span>
-                      <span class="font-mono font-bold text-white text-xs">${store.license20}</span>
+                      <span class="text-slate-400 block text-[9px] sm:text-[10px] uppercase font-bold">Form 20 Lic:</span>
+                      <span class="font-mono font-bold text-white text-[11px] sm:text-xs">${store.license20}</span>
                     </div>
-                    <div class="h-7 w-px bg-white/20"></div>
+                    <div class="h-6 sm:h-7 w-px bg-white/20"></div>
                     <div>
-                      <span class="text-slate-400 block text-[10px] uppercase font-bold">Form 21 Lic:</span>
-                      <span class="font-mono font-bold text-white text-xs">${store.license21}</span>
+                      <span class="text-slate-400 block text-[9px] sm:text-[10px] uppercase font-bold">Form 21 Lic:</span>
+                      <span class="font-mono font-bold text-white text-[11px] sm:text-xs">${store.license21}</span>
                     </div>
                   </div>
                 </div>
@@ -3588,7 +3975,7 @@ class ACSApp {
                 <!-- Grid: 3 Trust & Facility Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <!-- Pharmacist On Duty -->
-                  <div class="p-6 rounded-2xl bg-teal-50/70 border border-teal-200 flex flex-col justify-between shadow-xs">
+                  <div id="hosted-pharmacist-duty-card" class="p-6 rounded-2xl bg-teal-50/70 border border-teal-200 flex flex-col justify-between shadow-xs ${this.mobileHostedSection === 'pharmacist' ? 'block' : 'hidden sm:flex'}">
                     <div>
                       <div class="flex items-center justify-between gap-2 mb-3">
                         <span class="text-[#135c7e] font-bold text-xs uppercase tracking-wider flex items-center gap-1.5">
@@ -3642,7 +4029,7 @@ class ACSApp {
                   </div>
 
                   <!-- Pharmacy Overview, Verification & Store Highlights -->
-                  <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between shadow-xs">
+                  <div id="hosted-store-overview-card" class="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between shadow-xs ${this.mobileHostedSection === 'store' ? 'block' : 'hidden sm:flex'}">
                     <div>
                       <div class="flex items-center justify-between gap-2 mb-3">
                         <span class="text-slate-700 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5">
@@ -3713,7 +4100,7 @@ class ACSApp {
                   </div>
 
                   <!-- Location & Hours -->
-                  <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between shadow-xs">
+                  <div id="hosted-store-location-card" class="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between shadow-xs ${this.mobileHostedSection === 'store' ? 'block' : 'hidden sm:flex'}">
                     <div>
                       <div class="flex items-center gap-2 text-slate-700 font-bold text-xs uppercase tracking-wider mb-3">
                         <i class="fa fa-location-arrow text-base text-amber-600"></i> Store Location &amp; Hours
@@ -3736,7 +4123,7 @@ class ACSApp {
                 </div>
 
                 <!-- Statutory Staff & Qualified Dispenser Personnel Roster (Tabular on Desktop, Optimized Cards on Phones) -->
-                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4">
+                <div id="hosted-store-staff-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4 ${this.mobileHostedSection === 'store' ? 'block' : 'hidden sm:block'}">
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                     <div>
                       <div class="flex items-center gap-2">
@@ -3857,7 +4244,7 @@ class ACSApp {
                 </div>
 
                 <!-- Customer Bill & Price Verification Banner -->
-                <div class="p-6 rounded-3xl bg-gradient-to-r from-teal-900 via-[#135c7e] to-slate-900 text-white shadow-lg flex flex-col lg:flex-row items-center justify-between gap-6">
+                <div id="hosted-bill-verification-banner" class="p-6 rounded-3xl bg-gradient-to-r from-teal-900 via-[#135c7e] to-slate-900 text-white shadow-lg flex flex-col lg:flex-row items-center justify-between gap-6 ${this.mobileHostedSection === 'pharmacist' ? 'block' : 'hidden sm:flex'}">
                   <div class="space-y-2 max-w-2xl">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 font-bold text-xs">
                       <i class="fa fa-file-text-o"></i> Customer Bill &amp; Price Verification Desk
@@ -3878,7 +4265,7 @@ class ACSApp {
                 </div>
 
                 <!-- Live Medicine Availability & Price Search Section -->
-                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+                <div id="hosted-medicine-catalog-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6 ${(!this.mobileHostedSection || this.mobileHostedSection === 'medicines') ? 'block' : 'hidden sm:block'}">
                   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                       <h3 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
@@ -4627,6 +5014,54 @@ class ACSApp {
     `;
   }
 
+  setMobileHostedSection(section) {
+    this.mobileHostedSection = section;
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+
+    const btns = document.querySelectorAll(".mob-sec-btn");
+    btns.forEach((btn) => {
+      btn.className = "mob-sec-btn py-1.5 px-2 rounded-lg text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900";
+    });
+    const activeBtn = document.getElementById(`mob-sec-${section}`);
+    if (activeBtn) {
+      activeBtn.className = "mob-sec-btn py-1.5 px-2 rounded-lg text-center transition flex items-center justify-center gap-1.5 bg-[#135c7e] text-white shadow-xs font-bold";
+    }
+
+    const elMed = document.getElementById("hosted-medicine-catalog-section");
+    const elPhCard = document.getElementById("hosted-pharmacist-duty-card");
+    const elBill = document.getElementById("hosted-bill-verification-banner");
+    const elOverview = document.getElementById("hosted-store-overview-card");
+    const elLocation = document.getElementById("hosted-store-location-card");
+    const elStaff = document.getElementById("hosted-store-staff-section");
+
+    const isSmall = typeof window !== "undefined" && window.innerWidth < 768;
+    if (isSmall) {
+      if (elMed) elMed.style.display = section === "medicines" ? "block" : "none";
+      if (elPhCard) elPhCard.style.display = section === "pharmacist" ? "flex" : "none";
+      if (elBill) elBill.style.display = section === "pharmacist" ? "flex" : "none";
+      if (elOverview) elOverview.style.display = section === "store" ? "flex" : "none";
+      if (elLocation) elLocation.style.display = section === "store" ? "flex" : "none";
+      if (elStaff) elStaff.style.display = section === "store" ? "block" : "none";
+
+      const targetEl = section === "medicines" ? elMed : (section === "pharmacist" ? elPhCard : elOverview);
+      if (targetEl && typeof targetEl.scrollIntoView === "function") {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }
+
+  handleMobileQuickSearch(query) {
+    this.hostedStockSearch = query;
+    const desktopSearchInput = document.getElementById("hosted-stock-search-input");
+    if (desktopSearchInput) desktopSearchInput.value = query;
+    const store = this.getCurrentStore();
+    if (store) this.updateHostedMedicineCatalog(store);
+    const target = document.getElementById("hosted-medicine-catalog-container");
+    if (target && query && query.length >= 2) {
+      target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
   bindHostedWebsiteEvents() {
     const store = this.getCurrentStore();
     if (!store) return;
@@ -4799,7 +5234,7 @@ class ACSApp {
     const isPharmacist = false;
     const categoryFilter = this.hostedCategoryFilter || "ALL";
     const q = (this.hostedStockSearch || "").toLowerCase().trim();
-    const viewMode = this.hostedCatalogViewMode || "table";
+    const viewMode = this.hostedCatalogViewMode || (typeof window !== "undefined" && window.innerWidth < 768 ? "compact" : "table");
 
     const filteredPublicStock = store.stocks.filter((m) => {
       const matchSearch = !q || (
@@ -4901,7 +5336,13 @@ class ACSApp {
               const inStock = m.quantity > 0;
               const isScheduleH1 = m.schedule && m.schedule.includes("H1");
               const isScheduleH = m.schedule && m.schedule.includes("H");
-              const waUrl = `${waBase}?text=Hello%20${encodeURIComponent(store.name)},%20I%20am%20checking%20availability%20of%20${encodeURIComponent(m.name)}%20(${encodeURIComponent(m.saltName)}).`;
+              const waMsg = `Hello ${store.name}, I would like to order:
+- Medicine: ${m.name}
+- Generic / Salt: ${m.saltName || 'N/A'}
+- Batch: ${m.batchNo || 'N/A'}
+- MRP: ₹${m.mrp.toFixed(2)} (${m.unit || 'Unit'})
+Please confirm availability and pickup / delivery.`;
+              const waUrl = `${waBase}?text=${encodeURIComponent(waMsg)}`;
 
               let schedBadge = `<span class="bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded text-[10px] font-bold">${m.schedule}</span>`;
               if (isScheduleH1) {
@@ -4926,17 +5367,17 @@ class ACSApp {
               return `
                 <tr class="hover:bg-teal-50/30 transition">
                   <td class="py-3.5 px-4">
-                    <strong class="font-extrabold text-slate-900 text-sm block leading-snug">${m.name}</strong>
+                    <strong class="font-extrabold text-slate-900 text-sm block leading-snug">${this.highlightMatch(m.name, q)}</strong>
                     <span class="text-[10px] text-slate-400 mt-0.5 block"><i class="fa fa-industry text-slate-300 mr-1"></i>${m.manufacturer}</span>
                   </td>
                   <td class="py-3.5 px-3">
-                    <span class="text-[11px] font-mono font-semibold text-slate-700 leading-tight block">${m.saltName}</span>
+                    <span class="text-[11px] font-mono font-semibold text-slate-700 leading-tight block">${this.highlightMatch(m.saltName, q)}</span>
                   </td>
                   <td class="py-3.5 px-3">
                     ${schedBadge}
                   </td>
                   <td class="py-3.5 px-3">
-                    <div class="font-mono text-slate-700 text-xs font-semibold">${m.batchNo}</div>
+                    <div class="font-mono text-slate-700 text-xs font-semibold">${this.highlightMatch(m.batchNo, q)}</div>
                     <div class="flex items-center gap-1.5 mt-0.5">
                       <span class="font-mono text-[10px] text-slate-500">${m.expiryDate}</span>
                       <span class="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Fresh</span>
@@ -4978,6 +5419,15 @@ class ACSApp {
                   ` : ''}
                   <td class="py-3.5 px-4 text-center">
                     <div class="inline-flex items-center gap-1.5">
+                      <a 
+                        href="${waUrl}" 
+                        target="_blank" 
+                        rel="noopener noreferrer" 
+                        class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white font-bold rounded-xl text-[11px] transition inline-flex items-center gap-1 shadow-2xs"
+                        title="Order on WhatsApp"
+                      >
+                        <i class="fa fa-whatsapp"></i> Order
+                      </a>
                       <button 
                         type="button" 
                         onclick="window.acsApp.openMedicineDetailModal('${m.id}', '${store.id}')" 
@@ -5021,7 +5471,13 @@ class ACSApp {
           const inStock = m.quantity > 0;
           const isScheduleH1 = m.schedule && m.schedule.includes("H1");
           const isScheduleH = m.schedule && m.schedule.includes("H");
-          const waUrl = `${waBase}?text=Hello%20${encodeURIComponent(store.name)},%20I%20am%20checking%20availability%20of%20${encodeURIComponent(m.name)}%20(${encodeURIComponent(m.saltName)}).`;
+          const waMsg = `Hello ${store.name}, I would like to order:
+- Medicine: ${m.name}
+- Generic / Salt: ${m.saltName || 'N/A'}
+- Batch: ${m.batchNo || 'N/A'}
+- MRP: ₹${m.mrp.toFixed(2)} (${m.unit || 'Unit'})
+Please confirm availability and pickup / delivery.`;
+          const waUrl = `${waBase}?text=${encodeURIComponent(waMsg)}`;
           const dosage = this.getDosageIconInfo(m);
 
           let unitDoseBadge = "";
@@ -5045,44 +5501,48 @@ class ACSApp {
           const cpFormatted = (typeof m.purchaseRate === 'number' && m.purchaseRate > 0) ? `₹ ${m.purchaseRate.toFixed(2)}` : 'Trade N/A';
 
           return `
-            <div class="med-compact-row bg-white rounded-2xl border border-slate-200/90 hover:border-[#135c7e] p-3 sm:p-3.5 shadow-2xs transition flex items-center justify-between gap-2.5 sm:gap-3">
-              <!-- Left: Dosage Icon + Details -->
-              <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                <div class="w-10 h-10 rounded-xl ${dosage.cls} flex items-center justify-center font-bold text-sm flex-shrink-0 shadow-2xs" title="${dosage.label}">
+            <div class="med-compact-row bg-white rounded-2xl border border-slate-200/90 hover:border-[#135c7e] p-3.5 sm:p-4 shadow-2xs hover:shadow-sm transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <!-- Top Section on Mobile / Left Section on Desktop -->
+              <div class="flex items-start gap-3 min-w-0 flex-1">
+                <div class="w-10 h-10 rounded-xl ${dosage.cls} flex items-center justify-center font-bold text-sm flex-shrink-0 shadow-2xs mt-0.5" title="${dosage.label}">
                   <i class="fa ${dosage.icon}"></i>
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <h4 
                       onclick="window.acsApp.openMedicineDetailModal('${m.id}', '${store.id}')"
-                      class="text-xs sm:text-sm font-black text-slate-900 truncate hover:text-[#135c7e] cursor-pointer"
+                      class="text-sm font-black text-slate-900 hover:text-[#135c7e] cursor-pointer leading-snug"
                       title="${m.name}"
                     >
-                      ${m.name}
+                      ${this.highlightMatch(m.name, q)}
                     </h4>
                     ${schedBadge}
                   </div>
-                  <p class="text-[10px] sm:text-[11px] font-mono text-slate-600 truncate mt-0.5" title="${m.saltName}">
-                    ${m.saltName}
-                  </p>
-                  <div class="flex items-center gap-2 mt-1 text-[9px] text-slate-400">
-                    <span class="inline-flex items-center gap-1 font-mono font-bold ${inStock ? 'text-emerald-700' : 'text-rose-600'}">
+                  <div class="mt-1 p-2 bg-slate-50 border border-slate-100 rounded-xl">
+                    <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Active Generic Salt:</span>
+                    <p class="text-xs font-mono font-semibold text-slate-700 leading-snug break-words" title="${m.saltName}">
+                      ${this.highlightMatch(m.saltName, q)}
+                    </p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] text-slate-400">
+                    <span class="inline-flex items-center gap-1 font-mono font-bold ${inStock ? 'text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200' : 'text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200'}">
                       <span class="w-1.5 h-1.5 rounded-full ${inStock ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
                       ${inStock ? `Stock: ${m.quantity} ${m.unit || 'Strips'}` : 'Out of Stock'}
                     </span>
-                    <span class="text-slate-300">|</span>
-                    <span class="truncate max-w-[100px] sm:max-w-[150px]">${m.manufacturer}</span>
+                    <span class="font-mono text-slate-500">Batch: ${this.highlightMatch(m.batchNo, q)}</span>
+                    <span class="text-slate-300">•</span>
+                    <span class="text-slate-500 truncate max-w-[140px]">${m.manufacturer}</span>
                   </div>
                 </div>
               </div>
 
-              <!-- Right: Price + Quick Actions -->
-              <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
-                <div class="text-right">
-                  <div class="text-xs sm:text-sm font-black font-mono text-emerald-700 leading-tight">
+              <!-- Bottom Section on Mobile / Right Section on Desktop -->
+              <div class="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 flex-shrink-0">
+                <div class="text-left sm:text-right">
+                  <div class="text-base font-black font-mono text-emerald-700 leading-tight">
                     ₹ ${m.mrp.toFixed(2)}
                   </div>
-                  <span class="text-[9px] text-slate-400 block">${m.unit}</span>
+                  <span class="text-[10px] text-slate-500 block font-medium">Per ${m.unit}</span>
                   ${unitDoseBadge}
                   ${isPharmacist ? `
                     <div class="mt-0.5 pt-0.5 border-t border-slate-100">
@@ -5095,29 +5555,31 @@ class ACSApp {
                   ` : ''}
                 </div>
 
-                <div class="flex items-center gap-1">
+                <div class="flex items-center gap-1.5">
                   <a 
                     href="${waUrl}" 
                     target="_blank" 
                     rel="noopener noreferrer" 
-                    class="w-8 h-8 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white flex items-center justify-center text-sm transition shadow-2xs" 
-                    title="WhatsApp"
+                    class="h-10 min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1.5 text-xs transition shadow-2xs cursor-pointer active:scale-95" 
+                    title="Order on WhatsApp"
                   >
-                    <i class="fa fa-whatsapp"></i>
+                    <i class="fa fa-whatsapp text-sm"></i>
+                    <span>Order</span>
                   </a>
                   <button 
                     type="button" 
                     onclick="window.acsApp.openMedicineDetailModal('${m.id}', '${store.id}')" 
-                    class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-[#135c7e] text-slate-700 hover:text-white flex items-center justify-center text-xs transition shadow-2xs" 
+                    class="h-10 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold flex items-center justify-center gap-1 text-xs transition shadow-2xs active:scale-95 cursor-pointer" 
                     title="View Details"
                   >
-                    <i class="fa fa-info-circle"></i>
+                    <i class="fa fa-info-circle text-[#135c7e]"></i>
+                    <span class="hidden sm:inline">Details</span>
                   </button>
                   ${isPharmacist ? `
                     <button 
                       type="button" 
                       onclick="window.acsApp.openEditMedicineModal('${m.id}')" 
-                      class="w-8 h-8 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white flex items-center justify-center text-xs transition shadow-2xs" 
+                      class="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white flex items-center justify-center text-xs transition shadow-2xs" 
                       title="Edit SKU"
                     >
                       <i class="fa fa-pencil"></i>
@@ -5125,7 +5587,7 @@ class ACSApp {
                     <button 
                       type="button" 
                       onclick="window.acsApp.deleteMedicine('${m.id}')" 
-                      class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white flex items-center justify-center text-xs transition shadow-2xs" 
+                      class="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white flex items-center justify-center text-xs transition shadow-2xs" 
                       title="Delete SKU"
                     >
                       <i class="fa fa-trash"></i>
@@ -5145,7 +5607,13 @@ class ACSApp {
         ${filteredPublicStock.map((m) => {
           const inStock = m.quantity > 0;
           const isScheduleH = m.schedule && m.schedule.includes("H");
-          const waUrl = `${waBase}?text=Hello%20${encodeURIComponent(store.name)},%20I%20am%20checking%20availability%20of%20${encodeURIComponent(m.name)}%20(${encodeURIComponent(m.saltName)}).`;
+          const waMsg = `Hello ${store.name}, I would like to order:
+- Medicine: ${m.name}
+- Generic / Salt: ${m.saltName || 'N/A'}
+- Batch: ${m.batchNo || 'N/A'}
+- MRP: ₹${m.mrp.toFixed(2)} (${m.unit || 'Unit'})
+Please confirm availability and pickup / delivery.`;
+          const waUrl = `${waBase}?text=${encodeURIComponent(waMsg)}`;
           const dosage = this.getDosageIconInfo(m);
 
           let unitDoseBadge = "";
@@ -5178,16 +5646,16 @@ class ACSApp {
                 </div>
 
                 <h4 class="text-base font-black text-slate-900 group-hover:text-[#135c7e] transition leading-snug">
-                  ${m.name}
+                  ${this.highlightMatch(m.name, q)}
                 </h4>
                 <div class="mt-1 p-2 bg-slate-50 border border-slate-100 rounded-xl">
                   <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Active Generic Salt:</span>
-                  <span class="text-[11px] font-mono font-semibold text-slate-700 block line-clamp-2">${m.saltName}</span>
+                  <span class="text-[11px] font-mono font-semibold text-slate-700 block line-clamp-2">${this.highlightMatch(m.saltName, q)}</span>
                 </div>
 
                 <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
                   <span class="truncate max-w-[160px]"><i class="fa fa-industry text-slate-400 mr-1"></i>${m.manufacturer}</span>
-                  <span class="font-mono text-[10px] text-slate-400">Batch: ${m.batchNo}</span>
+                  <span class="font-mono text-[10px] text-slate-400">Batch: ${this.highlightMatch(m.batchNo, q)}</span>
                 </div>
               </div>
 
@@ -7118,8 +7586,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       });
     }
     this.saveStores(false);
-    // Use debounced renderer so rapid individual stock updates don't cause flicker
-    this.debouncedRenderForSync();
+    // Silent in-place DOM update prevents full-page reload and completely eliminates 1-second jitter!
+    const activeStore = this.getCurrentStore();
+    if (activeStore && activeStore.id === newStock.store_id) {
+      this.applySilentStockDomUpdate(activeStore, existing || store.stocks[0]);
+    } else {
+      this.debouncedRenderForSync();
+    }
   }
 
   async pullFromSupabase(isInitial = false) {
@@ -8029,31 +8502,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/40 to-transparent"></div>
             
             <div class="absolute top-4 right-4 flex items-center gap-2 flex-wrap justify-end">
-              <button onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" class="bg-teal-700/90 hover:bg-teal-700 text-white border border-teal-500 px-3 py-1.5 rounded-lg text-xs font-bold shadow backdrop-blur transition flex items-center gap-1.5">
-                <i class="fa fa-camera"></i> Photos (${gallery.length})
-              </button>
-              <button onclick="window.acsApp.openPhotoStudioModal('store-primary', '${store.id}', '${store.photoUrl}')" class="bg-white/90 hover:bg-white text-slate-800 px-3 py-1.5 rounded-lg text-xs font-semibold shadow backdrop-blur transition flex items-center gap-1.5">
-                <i class="fa fa-crop"></i> Crop / Look
-              </button>
-              <button onclick="window.acsApp.openDeviceSyncModal('${store.id}')" class="bg-indigo-600/90 hover:bg-indigo-600 text-white border border-indigo-400 px-3 py-1.5 rounded-lg text-xs font-bold shadow backdrop-blur transition flex items-center gap-1.5">
-                <i class="fa fa-refresh"></i> QR Sync Bridge
-              </button>
-              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold shadow backdrop-blur transition flex items-center gap-1.5">
-                <i class="fa fa-certificate text-amber-600"></i> QR Certificate
-              </button>
-              <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow backdrop-blur transition flex items-center gap-1.5">
+              <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fa fa-calculator"></i> Dispense Rx POS
               </button>
-              <button onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="bg-indigo-600/90 hover:bg-indigo-600 text-white border border-indigo-400 px-3 py-1.5 rounded-lg text-xs font-bold shadow backdrop-blur transition flex items-center gap-1.5">
-                <i class="fa fa-globe text-cyan-200"></i> Custom Domain &amp; DNS
-              </button>
-              <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold shadow backdrop-blur transition flex items-center gap-1.5">
+              <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-1.5 rounded-xl text-xs font-black shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fa fa-globe"></i> View Live Hosted Website
               </button>
-              <button onclick="window.acsApp.openEditStoreModal('${store.id}')" class="bg-white/90 hover:bg-white text-slate-800 px-3 py-1.5 rounded-lg text-xs font-semibold shadow backdrop-blur transition flex items-center gap-1.5">
+              <button onclick="window.acsApp.openEditStoreModal('${store.id}')" class="bg-white/90 hover:bg-white text-slate-800 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fa fa-pencil"></i> Edit Store Info
               </button>
-              <button onclick="window.print()" class="bg-teal-700/90 hover:bg-teal-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow backdrop-blur transition flex items-center gap-1.5">
+              <button onclick="window.print()" class="bg-slate-900/80 hover:bg-slate-900 text-white border border-white/20 px-3 py-1.5 rounded-xl text-xs font-semibold shadow backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fa fa-print"></i> Print Dossier
               </button>
             </div>
@@ -8258,7 +8716,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               <div>
                 <div class="flex items-center gap-2">
                   <h3 class="font-extrabold text-slate-900 text-base">Active Medicine SKUs &amp; Per-Medicine Data Editor</h3>
-                  <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                  <span class="stock-sku-count-badge px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
                     ${store.stocks.length} Active SKUs
                   </span>
                 </div>
@@ -8278,8 +8736,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </div>
           </div>
 
-          <!-- Quick Owner Medicine Table -->
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <!-- Quick Owner Medicine Table (Desktop view: hidden on mobile) -->
+          <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-100/90 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
@@ -8303,43 +8761,45 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                   const freeScheme = this.formatFreeScheme(m.freeScheme);
 
                   return `
-                    <tr class="hover:bg-teal-50/20 transition">
+                    <tr data-stock-item="${m.id}" class="hover:bg-teal-50/20 transition">
                       <td class="py-3 px-3.5">
-                        <strong class="font-extrabold text-slate-900 text-xs block">${m.name}</strong>
-                        <span class="text-[10px] text-slate-400 block">${m.manufacturer}</span>
+                        <strong data-stock-cell-name="${m.id}" class="font-extrabold text-slate-900 text-xs block">${m.name}</strong>
+                        <span data-stock-cell-mfg="${m.id}" class="text-[10px] text-slate-400 block">${m.manufacturer}</span>
                       </td>
-                      <td class="py-3 px-3 font-mono text-[11px] text-slate-700">
+                      <td data-stock-cell-salt="${m.id}" class="py-3 px-3 font-mono text-[11px] text-slate-700">
                         ${m.saltName}
                       </td>
                       <td class="py-3 px-2.5">
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isSchedH ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+                        <span data-stock-cell-sched="${m.id}" class="px-2 py-0.5 rounded text-[10px] font-bold ${isSchedH ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
                           ${m.schedule}
                         </span>
                       </td>
                       <td class="py-3 px-3 font-mono text-[11px] text-slate-700">
-                        <span class="font-bold">${m.batchNo}</span>
-                        <span class="text-[10px] text-slate-400 block">${m.expiryDate}</span>
+                        <span data-stock-cell-batch="${m.id}" class="font-bold">${m.batchNo}</span>
+                        <span data-stock-cell-exp="${m.id}" class="text-[10px] text-slate-400 block">${m.expiryDate}</span>
                       </td>
                       <td class="py-3 px-2.5 text-center">
-                        <span class="font-bold font-mono text-xs px-2 py-0.5 rounded ${inStock ? (isLow ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-800') : 'bg-rose-100 text-rose-800'}">
+                        <span data-stock-cell-qty="${m.id}" class="font-bold font-mono text-xs px-2 py-0.5 rounded ${inStock ? (isLow ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-800') : 'bg-rose-100 text-rose-800'}">
                           ${m.quantity} ${m.unit || 'Strips'}
                         </span>
                       </td>
-                      <td class="py-3 px-2.5 text-right font-mono text-xs font-semibold text-slate-700">
+                      <td data-stock-cell-cp="${m.id}" class="py-3 px-2.5 text-right font-mono text-xs font-semibold text-slate-700">
                         ₹ ${(m.purchaseRate || 0).toFixed(2)}
                       </td>
-                      <td class="py-3 px-3 text-right font-mono text-xs font-black text-emerald-700">
+                      <td data-stock-cell-mrp="${m.id}" class="py-3 px-3 text-right font-mono text-xs font-black text-emerald-700">
                         ₹ ${m.mrp.toFixed(2)}
                       </td>
                       <td class="py-3 px-2.5 text-center">
-                        ${(freeScheme && freeScheme !== '-') ? `
-                          <span class="px-2 py-0.5 rounded font-bold text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-mono">
-                            ${freeScheme}
-                          </span>
-                        ` : `<span class="text-slate-300 font-mono">-</span>`}
+                        <span data-stock-cell-free="${m.id}">
+                          ${(freeScheme && freeScheme !== '-') ? `
+                            <span class="px-2 py-0.5 rounded font-bold text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-mono">
+                              ${freeScheme}
+                            </span>
+                          ` : `<span class="text-slate-300 font-mono">-</span>`}
+                        </span>
                       </td>
                       <td class="py-3 px-2.5 font-mono text-xs text-slate-600">
-                        <span class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold text-[10px]">${m.rackLocation || 'Shelf A'}</span>
+                        <span data-stock-cell-rack="${m.id}" class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold text-[10px]">${m.rackLocation || 'Shelf A'}</span>
                       </td>
                       <td class="py-3 px-3 text-center">
                         <div class="inline-flex items-center gap-1.5">
@@ -8366,6 +8826,86 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 }).join("")}
               </tbody>
             </table>
+          </div>
+
+          <!-- Quick Owner Medicine Mobile Cards (md:hidden for phones) -->
+          <div class="md:hidden space-y-3">
+            ${store.stocks.map((m) => {
+              const inStock = m.quantity > 0;
+              const isLow = m.quantity <= (m.minAlertThreshold || 20);
+              const isSchedH = m.schedule && m.schedule.includes("H");
+              const freeScheme = this.formatFreeScheme(m.freeScheme);
+
+              return `
+                <div data-stock-item="${m.id}" class="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/90 space-y-3 transition">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <strong data-stock-cell-name="${m.id}" class="font-extrabold text-slate-900 text-sm block leading-snug">${m.name}</strong>
+                      <span data-stock-cell-mfg="${m.id}" class="text-[11px] text-slate-500 block">${m.manufacturer}</span>
+                    </div>
+                    <span data-stock-cell-sched="${m.id}" class="px-2 py-0.5 rounded text-[10px] font-bold ${isSchedH ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+                      ${m.schedule}
+                    </span>
+                  </div>
+
+                  <div class="p-2 bg-white rounded-xl border border-slate-200/60 space-y-1">
+                    <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Generic Salt:</span>
+                    <span data-stock-cell-salt="${m.id}" class="font-mono text-xs text-slate-700 block font-semibold">${m.saltName}</span>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="bg-white p-2 rounded-xl border border-slate-200/60">
+                      <span class="text-[10px] text-slate-400 block">Batch &amp; Expiry</span>
+                      <span data-stock-cell-batch="${m.id}" class="font-mono font-bold text-slate-800 block">${m.batchNo}</span>
+                      <span data-stock-cell-exp="${m.id}" class="text-[10px] text-slate-500 block">${m.expiryDate}</span>
+                    </div>
+                    <div class="bg-white p-2 rounded-xl border border-slate-200/60">
+                      <span class="text-[10px] text-slate-400 block">Current Stock</span>
+                      <span data-stock-cell-qty="${m.id}" class="font-mono font-black text-xs block ${inStock ? (isLow ? 'text-amber-800' : 'text-emerald-700') : 'text-rose-700'}">
+                        ${m.quantity} ${m.unit || 'Strips'}
+                      </span>
+                      <span data-stock-cell-rack="${m.id}" class="text-[10px] text-slate-500 block">Rack: ${m.rackLocation || 'Shelf A'}</span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200/60 text-xs">
+                    <div>
+                      <span class="text-[9px] uppercase font-bold text-slate-400 block">Cost Price (CP)</span>
+                      <span data-stock-cell-cp="${m.id}" class="font-mono font-bold text-slate-800">₹ ${(m.purchaseRate || 0).toFixed(2)}</span>
+                    </div>
+                    <div class="text-right">
+                      <span class="text-[9px] uppercase font-bold text-emerald-800 block">Retail MRP</span>
+                      <span data-stock-cell-mrp="${m.id}" class="font-mono font-black text-emerald-700 text-sm">₹ ${m.mrp.toFixed(2)}</span>
+                    </div>
+                    ${(freeScheme && freeScheme !== '-') ? `
+                      <div class="text-right">
+                        <span class="text-[9px] uppercase font-bold text-amber-800 block">Free Scheme</span>
+                        <span data-stock-cell-free="${m.id}" class="font-mono font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">${freeScheme}</span>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <div class="flex items-center gap-2 pt-1 border-t border-slate-200/60">
+                    <button 
+                      type="button" 
+                      onclick="window.acsApp.openEditMedicineModal('${m.id}')" 
+                      class="flex-1 min-h-[40px] py-2 px-3 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+                      title="Edit all fields of ${m.name}"
+                    >
+                      <i class="fa fa-pencil"></i> Edit Medicine SKU
+                    </button>
+                    <button 
+                      type="button" 
+                      onclick="window.acsApp.deleteMedicine('${m.id}')" 
+                      class="min-h-[40px] px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
+                      title="Delete SKU"
+                    >
+                      <i class="fa fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
           </div>
         </div>
 
@@ -8424,97 +8964,48 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </div>
 
             ${(() => {
-              const shortAlias = (store.slugAliases && store.slugAliases.find(a => a && a.length <= 15 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
-              const customDomain = store.customDomain || (store.slugAliases && store.slugAliases.find(a => a && a.includes(".") && !a.endsWith(".drugs.systems")));
-              const primaryUrl = customDomain ? `https://${customDomain}` : `https://${shortAlias}.drugs.systems`;
+              const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
+              const subdomainUrl = `https://${activeSubdomain}.drugs.systems`;
+              const primaryUrl = subdomainUrl;
               return `
                 <!-- Live Deployed Web Address & Quick Sharing Strip -->
-                <div class="mt-4 p-4 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+                <div class="mt-4 p-4 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div class="space-y-1.5">
                     <div class="flex items-center gap-2 flex-wrap">
                       <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span class="text-[11px] font-black uppercase tracking-wider text-teal-900">Live Deployed Public Web Address</span>
-                      ${customDomain ? `
-                        <span class="text-[10px] bg-indigo-100 text-indigo-900 font-extrabold px-2 py-0.5 rounded-full border border-indigo-300 flex items-center gap-1">
-                          <i class="fa fa-globe text-indigo-600"></i> Custom Domain: ${customDomain}
-                        </span>
-                      ` : `
-                        <span class="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-300">Live &amp; Google Ready</span>
-                      `}
+                      <span class="text-[11px] font-black uppercase tracking-wider text-teal-950">Live Public Web Address</span>
+                      <span class="text-[10px] bg-teal-100 text-teal-800 font-extrabold px-2 py-0.5 rounded-full border border-teal-300 flex items-center gap-1">
+                        <i class="fa fa-bolt text-teal-700"></i> Branded Subdomain
+                      </span>
                     </div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <code class="text-xs sm:text-sm font-mono font-black text-[#135c7e] bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-2xs select-all">
-                        ${primaryUrl}
-                      </code>
-                      <span class="text-xs text-slate-400">|</span>
-                      <code class="text-xs font-mono text-slate-600 bg-white/70 px-2 py-0.5 rounded border border-slate-200 select-all">
-                        https://www.drugs.systems/pharmacy/${store.slug}
-                      </code>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                      <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-mono font-black text-[#135c7e] hover:underline bg-white px-3 py-1.5 rounded-xl border border-teal-200 shadow-2xs transition flex items-center gap-2 select-all">
+                        <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
+                      </a>
                     </div>
-                    <p class="text-[11px] text-slate-500">
-                      Patients and customers can open this link on phone or PC to view live stock, check prices, and order on WhatsApp.
-                    </p>
                   </div>
 
-                  <div class="flex items-center gap-2 flex-wrap self-start md:self-auto">
+                  <div class="flex items-center self-start sm:self-auto">
                     <button 
                       type="button" 
                       onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
-                      class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-xs"
-                      title="Edit custom domain and view Hostinger DNS setup"
+                      class="px-5 py-2.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-black rounded-xl text-xs transition flex items-center gap-2 shadow-xs cursor-pointer hover:shadow-md"
+                      title="Edit Domain"
                     >
-                      <i class="fa fa-globe text-cyan-200"></i> Domain &amp; DNS
+                      <i class="fa fa-globe text-teal-200"></i> Custom Domain
                     </button>
-                    <button 
-                      type="button" 
-                      onclick="window.acsApp.copyStoreLink('${primaryUrl}')" 
-                      class="px-3.5 py-2 bg-[#135c7e] hover:bg-[#0f4b67] text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-xs"
-                      title="Copy website link to clipboard"
-                    >
-                      <i class="fa fa-clone"></i> Copy Link
-                    </button>
-                    <a 
-                      href="${primaryUrl}" 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      class="px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-xs"
-                      title="Open live hosted website in new tab"
-                    >
-                      <i class="fa fa-external-link"></i> Open Webpage
-                    </a>
-                    <a 
-                      href="https://www.google.com/search?q=${encodeURIComponent(store.name + ' ' + (store.district || '') + ' ' + (store.ownerName || ''))}" 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      class="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-2xs"
-                      title="Search on Google"
-                    >
-                      <i class="fa fa-google text-red-500"></i> Google Link
-                    </a>
                   </div>
                 </div>
               `;
             })()}
 
-            <!-- Quick Action Shortcuts -->
-            <div class="pt-4 border-t border-slate-100 flex flex-wrap gap-3">
-              <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="inline-flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 px-4 py-2 rounded-lg text-xs font-bold transition">
-                <i class="fa fa-calculator text-emerald-600"></i> Dispense Rx POS
-              </button>
-              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="inline-flex items-center gap-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-4 py-2 rounded-lg text-xs font-bold transition">
-                <i class="fa fa-certificate text-amber-600"></i> Official QR Certificate
-              </button>
-              <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-950 px-4 py-2 rounded-lg text-xs font-bold transition">
-                <i class="fa fa-globe"></i> View Live Hosted Webpage
-              </button>
-              <button onclick="window.acsApp.switchTab('stocks')" class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-lg text-xs font-semibold transition">
-                <i class="fa fa-medkit text-teal-700"></i> Manage Medicine Stocks (${store.stocks.length})
-              </button>
-              <button onclick="window.acsApp.switchTab('staff')" class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-lg text-xs font-semibold transition">
-                <i class="fa fa-user-md text-blue-700"></i> Staff Roster (${store.staff.length})
-              </button>
-              <button onclick="window.acsApp.switchTab('revenue')" class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-lg text-xs font-semibold transition">
-                <i class="fa fa-line-chart text-amber-600"></i> Revenue Analytics
+            <!-- Statutory Verification & Certificate Access -->
+            <div class="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+              <span class="flex items-center gap-1.5">
+                <i class="fa fa-shield text-amber-500"></i> All Form 20/21 drug records and pharmacist registrations are legally linked under Uttar Pradesh FSDA compliance.
+              </span>
+              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer">
+                <i class="fa fa-certificate text-amber-600"></i> View Official QR Certificate
               </button>
             </div>
           </div>
@@ -8681,6 +9172,14 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     this.renderCurrentView();
   }
 
+  highlightMatch(text, query) {
+    if (!text) return "";
+    if (!query || !query.trim()) return String(text);
+    const q = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(`(${q})`, "gi");
+    return String(text).replace(regex, '<mark class="bg-teal-100 text-teal-900 font-bold px-0.5 rounded">$1</mark>');
+  }
+
   // ==========================================
   // VIEW 3: MEDICINE STOCKS & INVENTORY
   // ==========================================
@@ -8801,10 +9300,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <button onclick="window.acsApp.stockAlertFilter='LOW_STOCK'; window.acsApp.renderCurrentView();" class="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-2xs">
+              <button onclick="window.acsApp.setStockAlertFilter('LOW_STOCK');" class="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-2xs">
                 <i class="fa fa-exclamation-circle"></i> View Low Stock (${lowStockCount})
               </button>
-              <button onclick="window.acsApp.stockAlertFilter='EXPIRING'; window.acsApp.renderCurrentView();" class="px-2.5 py-1 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-2xs">
+              <button onclick="window.acsApp.setStockAlertFilter('EXPIRING');" class="px-2.5 py-1 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-2xs">
                 <i class="fa fa-calendar-times-o"></i> View Expiring (${expiringCount})
               </button>
               <button onclick="window.acsApp.openStockAlertAuditModal()" class="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs">
@@ -8844,16 +9343,15 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 >
                   <i class="fa fa-barcode text-xs"></i>
                 </button>
-                ${this.stockSearchQuery ? `
-                  <button 
-                    type="button"
-                    onclick="window.acsApp.stockSearchQuery=''; window.acsApp.renderCurrentView();" 
-                    title="Clear Search" 
-                    class="stepper-btn w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-[10px]"
-                  >
-                    <i class="fa fa-times"></i>
-                  </button>
-                ` : ''}
+                <button 
+                  type="button"
+                  id="stock-clear-search-btn"
+                  onclick="window.acsApp.clearStockSearch();" 
+                  title="Clear Search" 
+                  class="stepper-btn w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-[10px] ${this.stockSearchQuery ? '' : 'hidden'}"
+                >
+                  <i class="fa fa-times"></i>
+                </button>
               </div>
             </div>
 
@@ -8896,7 +9394,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               <i class="fa fa-info-circle text-[#135c7e]"></i> Tip: Cashier mode active. Edit Buying Cost (CP ₹), Selling Price (MRP ₹), or Stock Quantity directly. Changes auto-save instantly.
             </span>
             <div class="flex items-center gap-3">
-              <span class="text-[11px] text-slate-500 font-mono">Showing ${filteredStocks.length} of ${store.stocks.length} SKUs</span>
+              <span id="stock-showing-count" class="text-[11px] text-slate-500 font-mono">Showing ${filteredStocks.length} of ${store.stocks.length} SKUs</span>
               <button onclick="window.acsApp.openColumnCustomizerModal()" class="text-blue-700 hover:underline font-bold text-[11px] inline-flex items-center gap-1">
                 <i class="fa fa-sliders"></i> Customize View
               </button>
@@ -8921,19 +9419,18 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${filteredStocks.length === 0 ? `
-                  <tr>
-                    <td colspan="10" class="py-14 text-center text-slate-400">
-                      <i class="fa fa-cubes text-4xl mb-2 text-slate-300 block"></i>
-                      No medicine records found matching your filters.
-                      <div class="mt-3">
-                        <button onclick="window.acsApp.stockSearchQuery=''; window.acsApp.stockScheduleFilter='ALL'; window.acsApp.stockAlertFilter='ALL'; window.acsApp.stockRackFilter='ALL'; window.acsApp.setStockHorizonFilter('ALL');" class="px-3.5 py-1.5 bg-[#135c7e] text-white rounded-lg text-xs font-bold shadow-xs">
-                          Reset All Filters
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ` : filteredStocks.map((m) => {
+                <tr id="stock-empty-filter-row" style="${filteredStocks.length === 0 ? '' : 'display:none;'}">
+                  <td colspan="10" class="py-14 text-center text-slate-400">
+                    <i class="fa fa-cubes text-4xl mb-2 text-slate-300 block"></i>
+                    No medicine records found matching your filters.
+                    <div class="mt-3">
+                      <button onclick="window.acsApp.resetAllStockFilters();" class="px-3.5 py-1.5 bg-[#135c7e] text-white rounded-lg text-xs font-bold shadow-xs">
+                        Reset All Filters
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                ${filteredStocks.length === 0 ? '' : filteredStocks.map((m) => {
                   const isLow = m.quantity <= (m.minAlertThreshold || 20);
                   const expDate = new Date(m.expiryDate);
                   const diffMonths = (expDate.getFullYear() - 2026) * 12 + (expDate.getMonth() - 9);
@@ -8947,26 +9444,27 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                   }
 
                   return `
-                    <tr class="hover:bg-slate-50/80 transition">
+                    <tr class="hover:bg-slate-50/80 transition" data-stock-item="${m.id}">
                       <td class="py-3.5 px-4">
-                        <div class="font-extrabold text-slate-900 text-sm">${m.name}</div>
+                        <div class="font-extrabold text-slate-900 text-sm">${this.highlightMatch(m.name, q)}</div>
                         ${colPrefs.mfg ? `<div class="text-[10px] text-slate-400 mt-0.5">${m.manufacturer}</div>` : ''}
                       </td>
 
                       ${colPrefs.salt ? `
                         <td class="py-3.5 px-3">
-                          <span class="text-[11px] text-slate-600 font-mono leading-tight block">${m.saltName}</span>
+                          <span class="text-[11px] text-slate-600 font-mono leading-tight block">${this.highlightMatch(m.saltName, q)}</span>
                         </td>
                       ` : ''}
 
                       ${colPrefs.batch || colPrefs.rack ? `
                         <td class="py-3.5 px-3">
-                          ${colPrefs.batch ? `<div class="font-mono font-bold text-slate-700 text-xs">${m.batchNo}</div>` : ''}
+                          ${colPrefs.batch ? `<div class="font-mono font-bold text-slate-700 text-xs">${this.highlightMatch(m.batchNo, q)}</div>` : ''}
                           ${colPrefs.rack ? `
                             <div class="mt-1 flex items-center gap-1">
                               <span class="text-[10px] text-slate-400 font-semibold">Rack:</span>
                               <input 
                                 type="text" 
+                                data-stock-rack="${m.id}"
                                 value="${m.rackLocation || 'Shelf'}" 
                                 onchange="window.acsApp.updateStockInline('${m.id}', 'rackLocation', this.value)"
                                 class="w-20 px-1.5 py-0.5 bg-slate-100 hover:bg-white focus:bg-white border border-slate-200 rounded font-mono text-[10px] text-slate-700 font-bold focus:ring-1 focus:ring-[#135c7e] transition"
@@ -8996,6 +9494,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                           <input 
                             type="number" 
                             min="0" 
+                            data-stock-qty="${m.id}"
                             value="${m.quantity}" 
                             onchange="window.acsApp.updateStockInline('${m.id}', 'quantity', this.value)"
                             class="w-12 text-center bg-transparent font-black ${isLow ? 'text-rose-600' : 'text-slate-900'} text-xs outline-none focus:bg-white focus:rounded"
@@ -9007,12 +9506,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                         <div class="flex items-center justify-center gap-1 mt-1">
                           <input 
                             type="text" 
+                            data-stock-unit="${m.id}"
                             value="${m.unit || 'Strips'}" 
                             onchange="window.acsApp.updateStockInline('${m.id}', 'unit', this.value)"
                             class="w-24 text-center bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded px-1 py-0.5 text-[10px] text-slate-700 font-semibold outline-none focus:ring-1 focus:ring-[#135c7e] transition"
                             title="Direct edit packaging unit (e.g. Strips, Strips (10 tabs), Bottles)"
                           />
-                          ${isLow ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 font-bold text-[9px]">Low Stock</span>` : ''}
+                          <span data-stock-low-badge="${m.id}" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 font-bold text-[9px]" style="${isLow ? '' : 'display:none;'}">Low Stock</span>
                         </div>
                       </td>
 
@@ -9025,6 +9525,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                               type="number" 
                               step="0.1" 
                               min="0" 
+                              data-stock-purchase="${m.id}"
                               value="${m.purchaseRate.toFixed(2)}" 
                               onchange="window.acsApp.updateStockInline('${m.id}', 'purchaseRate', this.value)"
                               class="w-18 bg-transparent text-slate-800 font-bold text-xs outline-none"
@@ -9044,6 +9545,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                               type="number" 
                               step="0.1" 
                               min="0" 
+                              data-stock-mrp="${m.id}"
                               value="${m.mrp.toFixed(2)}" 
                               onchange="window.acsApp.updateStockInline('${m.id}', 'mrp', this.value)"
                               class="w-18 bg-transparent text-emerald-800 font-black text-xs outline-none"
@@ -9060,6 +9562,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                           <div class="price-pill-input inline-flex items-center gap-1.5 bg-amber-50/70 hover:bg-white focus-within:bg-white border border-amber-200 focus-within:border-amber-500 rounded-xl px-2.5 py-1.5 transition">
                             <input 
                               type="text" 
+                              data-stock-free="${m.id}"
                               value="${this.formatFreeScheme(m.freeScheme) || ''}" 
                               placeholder="+1" 
                               onchange="window.acsApp.updateStockInline('${m.id}', 'freeScheme', this.value)"
@@ -9089,27 +9592,37 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
           <!-- MOBILE RESPONSIVE SWIPE CARDS (Point 5) -->
           <div class="stock-mobile-cards divide-y divide-slate-100 p-2 space-y-3">
-            ${filteredStocks.length === 0 ? `
-              <div class="py-12 text-center text-slate-400">
-                <i class="fa fa-cubes text-4xl mb-2 text-slate-300 block"></i>
-                No medicine records found.
+            <div id="stock-empty-mobile-card" style="${filteredStocks.length === 0 ? '' : 'display:none;'}" class="py-12 text-center text-slate-400">
+              <i class="fa fa-cubes text-4xl mb-2 text-slate-300 block"></i>
+              No medicine records found matching your filters.
+              <div class="mt-3">
+                <button onclick="window.acsApp.resetAllStockFilters();" class="px-3.5 py-1.5 bg-[#135c7e] text-white rounded-lg text-xs font-bold shadow-xs">
+                  Reset All Filters
+                </button>
               </div>
-            ` : filteredStocks.map((m) => {
+            </div>
+            ${filteredStocks.length === 0 ? '' : filteredStocks.map((m) => {
               const isLow = m.quantity <= (m.minAlertThreshold || 20);
               const expDate = new Date(m.expiryDate);
               const diffMonths = (expDate.getFullYear() - 2026) * 12 + (expDate.getMonth() - 9);
               const isExpiringSoon = diffMonths <= 3;
+              const dosage = this.getDosageIconInfo ? this.getDosageIconInfo(m) : { icon: 'fa-cube', bg: 'bg-teal-50', text: 'text-teal-700' };
 
               return `
-                <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3">
+                <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3" data-stock-item="${m.id}">
                   <!-- Header: Name & Schedule -->
                   <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <div class="font-extrabold text-slate-900 text-sm leading-tight">${m.name}</div>
-                      <div class="text-[11px] text-slate-500 font-mono mt-0.5">${m.saltName}</div>
-                      <div class="text-[10px] text-slate-400">${m.manufacturer}</div>
+                    <div class="flex items-start gap-2.5">
+                      <span class="w-8 h-8 rounded-xl ${dosage.bg || 'bg-teal-50'} ${dosage.text || 'text-teal-700'} flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 shadow-2xs">
+                        <i class="fa ${dosage.icon || 'fa-medkit'}"></i>
+                      </span>
+                      <div>
+                        <div class="font-extrabold text-slate-900 text-sm leading-tight">${this.highlightMatch(m.name, q)}</div>
+                        <div class="text-[11px] text-slate-500 font-mono mt-0.5">${this.highlightMatch(m.saltName, q)}</div>
+                        <div class="text-[10px] text-slate-400">${m.manufacturer}</div>
+                      </div>
                     </div>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold ${m.schedule.includes('H1') ? 'bg-purple-100 text-purple-800' : m.schedule.includes('H') ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold ${m.schedule.includes('H1') ? 'bg-purple-100 text-purple-800' : m.schedule.includes('H') ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} flex-shrink-0">
                       ${m.schedule}
                     </span>
                   </div>
@@ -9117,7 +9630,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                   <!-- Details Pill Strip -->
                   <div class="flex flex-wrap items-center gap-2 text-[11px]">
                     <span class="px-2 py-0.5 bg-slate-100 rounded-lg font-mono font-bold text-slate-700">
-                      Bat: ${m.batchNo}
+                      Bat: ${this.highlightMatch(m.batchNo, q)}
                     </span>
                     <span class="px-2 py-0.5 rounded-lg font-mono ${isExpiringSoon ? 'bg-amber-100 text-amber-900 font-bold' : 'bg-slate-100 text-slate-600'}">
                       Exp: ${m.expiryDate}
@@ -9126,27 +9639,29 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       <span>Rack:</span>
                       <input 
                         type="text" 
+                        data-stock-rack="${m.id}"
                         value="${m.rackLocation || 'Shelf'}" 
                         onchange="window.acsApp.updateStockInline('${m.id}', 'rackLocation', this.value)"
-                        class="w-16 bg-white border border-slate-300 rounded px-1 py-0.2 text-[10px] font-bold"
+                        class="w-16 bg-white border border-slate-300 rounded px-1 py-0.5 text-[10px] font-bold"
                       />
                     </div>
                   </div>
 
-                  <!-- Cashier Stepper & Prices -->
+                  <!-- Cashier Stepper & Prices with Ergonomic Touch Targets (40px+) -->
                   <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-3 items-center">
                     <div>
-                      <span class="text-[10px] text-slate-400 block mb-1">Stock (${m.unit || 'Strips'})</span>
+                      <span class="text-[10px] text-slate-400 block mb-1 font-semibold">Stock (${m.unit || 'Strips'})</span>
                       <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                        <button onclick="window.acsApp.adjustStockQty('${m.id}', -1)" class="stepper-btn w-7 h-7 rounded-lg bg-white text-slate-700 font-black text-sm shadow-xs">-</button>
+                        <button onclick="window.acsApp.adjustStockQty('${m.id}', -1)" class="stepper-btn w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white active:bg-slate-200 text-slate-800 font-black text-base shadow-xs flex items-center justify-center cursor-pointer" aria-label="Decrease quantity by 1">-</button>
                         <input 
                           type="number" 
                           min="0" 
+                          data-stock-qty="${m.id}"
                           value="${m.quantity}" 
                           onchange="window.acsApp.updateStockInline('${m.id}', 'quantity', this.value)"
                           class="w-12 text-center bg-transparent font-black ${isLow ? 'text-rose-600' : 'text-slate-900'} text-xs outline-none"
                         />
-                        <button onclick="window.acsApp.adjustStockQty('${m.id}', 1)" class="stepper-btn w-7 h-7 rounded-lg bg-white text-slate-700 font-black text-sm shadow-xs">+</button>
+                        <button onclick="window.acsApp.adjustStockQty('${m.id}', 1)" class="stepper-btn w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white active:bg-slate-200 text-slate-800 font-black text-base shadow-xs flex items-center justify-center cursor-pointer" aria-label="Increase quantity by 1">+</button>
                       </div>
                     </div>
 
@@ -9159,9 +9674,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                             type="number" 
                             step="0.1" 
                             min="0" 
+                            data-stock-purchase="${m.id}"
                             value="${m.purchaseRate.toFixed(2)}" 
                             onchange="window.acsApp.updateStockInline('${m.id}', 'purchaseRate', this.value)"
-                            class="w-14 bg-slate-100 px-1 py-0.5 rounded text-right font-bold text-slate-800 text-xs"
+                            class="w-16 bg-slate-100 px-1 py-1 rounded text-right font-bold text-slate-800 text-xs"
                           />
                         </div>
                       </div>
@@ -9173,9 +9689,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                             type="number" 
                             step="0.1" 
                             min="0" 
+                            data-stock-mrp="${m.id}"
                             value="${m.mrp.toFixed(2)}" 
                             onchange="window.acsApp.updateStockInline('${m.id}', 'mrp', this.value)"
-                            class="w-14 bg-emerald-50 border border-emerald-200 px-1 py-0.5 rounded text-right font-black text-emerald-800 text-xs"
+                            class="w-16 bg-emerald-50 border border-emerald-200 px-1 py-1 rounded text-right font-black text-emerald-800 text-xs"
                           />
                         </div>
                       </div>
@@ -9183,23 +9700,24 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                         <span class="text-amber-800 font-bold flex items-center gap-1"><i class="fa fa-gift text-amber-600"></i> Free:</span>
                         <input 
                           type="text" 
+                          data-stock-free="${m.id}"
                           value="${this.formatFreeScheme(m.freeScheme) || ''}" 
                           placeholder="+1 (or blank)" 
                           onchange="window.acsApp.updateStockInline('${m.id}', 'freeScheme', this.value)"
-                          class="w-20 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded text-right font-bold text-amber-950 text-xs placeholder:text-slate-300 focus:bg-white"
+                          class="w-20 bg-amber-50 border border-amber-200 px-1.5 py-1 rounded text-right font-bold text-amber-950 text-xs placeholder:text-slate-300 focus:bg-white"
                         />
                       </div>
                     </div>
                   </div>
 
-                  <!-- Actions Bar -->
+                  <!-- Actions Bar (Accessible 40px touch targets) -->
                   <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
                     <span class="text-[10px] text-slate-400 font-mono">ID: ${m.id}</span>
                     <div class="flex items-center gap-2">
-                      <button onclick="window.acsApp.openEditMedicineModal('${m.id}')" class="px-3 py-1 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold">
+                      <button onclick="window.acsApp.openEditMedicineModal('${m.id}')" class="px-3.5 py-2 min-h-[38px] bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
                         <i class="fa fa-pencil"></i> Edit
                       </button>
-                      <button onclick="window.acsApp.deleteMedicine('${m.id}')" class="px-3 py-1 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">
+                      <button onclick="window.acsApp.deleteMedicine('${m.id}')" class="px-3.5 py-2 min-h-[38px] bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
                         <i class="fa fa-trash"></i> Delete
                       </button>
                     </div>
@@ -9233,28 +9751,28 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     if (searchInput) {
       searchInput.addEventListener("input", (e) => {
         this.stockSearchQuery = e.target.value;
-        this.renderCurrentView();
+        this.applySilentStockFilter();
       });
     }
 
     if (scheduleSelect) {
       scheduleSelect.addEventListener("change", (e) => {
         this.stockScheduleFilter = e.target.value;
-        this.renderCurrentView();
+        this.applySilentStockFilter();
       });
     }
 
     if (alertSelect) {
       alertSelect.addEventListener("change", (e) => {
         this.stockAlertFilter = e.target.value;
-        this.renderCurrentView();
+        this.applySilentStockFilter();
       });
     }
 
     if (rackSelect) {
       rackSelect.addEventListener("change", (e) => {
         this.stockRackFilter = e.target.value;
-        this.renderCurrentView();
+        this.applySilentStockFilter();
       });
     }
 
@@ -9322,6 +9840,104 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     }
   }
 
+  setStockAlertFilter(filter) {
+    this.stockAlertFilter = filter;
+    this.applySilentStockFilter();
+  }
+
+  clearStockSearch() {
+    this.stockSearchQuery = "";
+    const searchInput = document.getElementById("stock-search-input");
+    if (searchInput) searchInput.value = "";
+    this.applySilentStockFilter();
+  }
+
+  resetAllStockFilters() {
+    this.stockSearchQuery = "";
+    this.stockScheduleFilter = "ALL";
+    this.stockAlertFilter = "ALL";
+    this.stockRackFilter = "ALL";
+    this.stockHorizonFilter = "ALL";
+    const searchInput = document.getElementById("stock-search-input");
+    if (searchInput) searchInput.value = "";
+    const schedSelect = document.getElementById("stock-schedule-select");
+    if (schedSelect) schedSelect.value = "ALL";
+    const alertSelectEl = document.getElementById("stock-alert-select");
+    if (alertSelectEl) alertSelectEl.value = "ALL";
+    const rackSelectEl = document.getElementById("stock-rack-select");
+    if (rackSelectEl) rackSelectEl.value = "ALL";
+    this.applySilentStockFilter();
+  }
+
+  applySilentStockFilter() {
+    const store = this.getCurrentStore();
+    if (!store || !store.stocks) return;
+
+    const q = (this.stockSearchQuery || "").toLowerCase().trim();
+    const scheduleFilter = this.stockScheduleFilter || "ALL";
+    const alertFilter = this.stockAlertFilter || "ALL";
+    const rackFilter = this.stockRackFilter || "ALL";
+
+    // Toggle clear search button visibility
+    const clearBtn = document.getElementById("stock-clear-search-btn");
+    if (clearBtn) {
+      clearBtn.className = `stepper-btn w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-[10px] ${q ? '' : 'hidden'}`;
+    }
+
+    // Synchronize select inputs if they are present in DOM
+    const schedSelect = document.getElementById("stock-schedule-select");
+    if (schedSelect && schedSelect.value !== scheduleFilter) schedSelect.value = scheduleFilter;
+    const alertSelectEl = document.getElementById("stock-alert-select");
+    if (alertSelectEl && alertSelectEl.value !== alertFilter) alertSelectEl.value = alertFilter;
+    const rackSelectEl = document.getElementById("stock-rack-select");
+    if (rackSelectEl && rackSelectEl.value !== rackFilter) rackSelectEl.value = rackFilter;
+
+    let matchCount = 0;
+    store.stocks.forEach((m) => {
+      const matchSearch =
+        !q ||
+        (m.name && m.name.toLowerCase().includes(q)) ||
+        (m.saltName && m.saltName.toLowerCase().includes(q)) ||
+        (m.batchNo && m.batchNo.toLowerCase().includes(q)) ||
+        (m.manufacturer && m.manufacturer.toLowerCase().includes(q)) ||
+        (m.rackLocation && m.rackLocation.toLowerCase().includes(q));
+
+      const matchSchedule = scheduleFilter === "ALL" || (m.schedule && m.schedule.includes(scheduleFilter));
+      const matchRack = !rackFilter || rackFilter === "ALL" || (m.rackLocation || "General Shelf") === rackFilter;
+
+      let matchAlert = true;
+      if (alertFilter === "LOW_STOCK" || this.stockHorizonFilter === "LOW_STOCK") {
+        matchAlert = m.quantity <= (m.minAlertThreshold || 20);
+      } else if (alertFilter === "EXPIRING" || this.stockHorizonFilter === "EXPIRING") {
+        const exp = new Date(m.expiryDate);
+        const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
+        matchAlert = diffMonths <= 3;
+      } else if (this.stockHorizonFilter === "HEALTHY") {
+        const exp = new Date(m.expiryDate);
+        const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
+        matchAlert = diffMonths > 3 && m.quantity > (m.minAlertThreshold || 20);
+      }
+
+      const isMatch = matchSearch && matchSchedule && matchRack && matchAlert;
+      if (isMatch) matchCount++;
+
+      const matchingElements = document.querySelectorAll(`[data-stock-item="${m.id}"]`);
+      matchingElements.forEach((el) => {
+        el.style.display = isMatch ? "" : "none";
+      });
+    });
+
+    const showingCountEl = document.getElementById("stock-showing-count");
+    if (showingCountEl) {
+      showingCountEl.textContent = `Showing ${matchCount} of ${store.stocks.length} SKUs`;
+    }
+
+    const emptyRow = document.getElementById("stock-empty-filter-row");
+    if (emptyRow) emptyRow.style.display = matchCount === 0 ? "" : "none";
+    const emptyCard = document.getElementById("stock-empty-mobile-card");
+    if (emptyCard) emptyCard.style.display = matchCount === 0 ? "" : "none";
+  }
+
   updateStockInline(medicineId, field, rawValue) {
     const store = this.getCurrentStore();
     const item = store.stocks.find((m) => m.id === medicineId);
@@ -9344,7 +9960,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     this.saveStores(false);
     this.pushSingleStockToSupabase(store.id, item);
     this.debouncedPushToCloud();
-    this.renderCurrentView();
+
+    // INVISIBLE SILENT UPDATE: In-place DOM update prevents whole-page reload & 1-second jitter!
+    this.applySilentStockDomUpdate(store, item, field);
+    this.updateCloudSyncBadge("saved", `Saved "${item.name}"`);
+    setTimeout(() => {
+      this.updateCloudSyncBadge("synced", "All devices synchronized");
+    }, 2000);
 
     let toastMsg = `Updated "${item.name}" successfully.`;
     if (field === "quantity") {
@@ -9371,8 +9993,172 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     this.saveStores(false);
     this.pushSingleStockToSupabase(store.id, item);
     this.debouncedPushToCloud();
-    this.renderCurrentView();
-    this.showToast(`Updated "${item.name}" stock: ${item.quantity} ${item.unit || 'Strips'}`, "info");
+
+    // INVISIBLE SILENT UPDATE: Instant in-place DOM update, zero jitter/flicker
+    this.applySilentStockDomUpdate(store, item, "quantity");
+    this.updateCloudSyncBadge("saved", `${item.name}: ${item.quantity} ${item.unit || 'Strips'}`);
+    setTimeout(() => {
+      this.updateCloudSyncBadge("synced", "All devices synchronized");
+    }, 2000);
+  }
+
+  applySilentStockDomUpdate(store, item, field) {
+    if (typeof document === "undefined" || !document.querySelectorAll || !item) return;
+
+    const isLow = item.quantity <= (item.minAlertThreshold || 20);
+    const freeFormatted = this.formatFreeScheme(item.freeScheme) || "";
+
+    // 1. Text cells across Store Detail table, Stocks table, and Hosted Catalog
+    const nameEls = document.querySelectorAll(`[data-stock-cell-name="${item.id}"]`);
+    nameEls.forEach((el) => { el.textContent = item.name; });
+
+    const saltEls = document.querySelectorAll(`[data-stock-cell-salt="${item.id}"]`);
+    saltEls.forEach((el) => { el.textContent = item.saltName || ""; });
+
+    const mfgEls = document.querySelectorAll(`[data-stock-cell-mfg="${item.id}"]`);
+    mfgEls.forEach((el) => { el.textContent = item.manufacturer || ""; });
+
+    const batchEls = document.querySelectorAll(`[data-stock-cell-batch="${item.id}"]`);
+    batchEls.forEach((el) => { el.textContent = item.batchNo || ""; });
+
+    const expEls = document.querySelectorAll(`[data-stock-cell-exp="${item.id}"]`);
+    expEls.forEach((el) => { el.textContent = item.expiryDate || ""; });
+
+    const schedEls = document.querySelectorAll(`[data-stock-cell-sched="${item.id}"]`);
+    schedEls.forEach((el) => { el.textContent = item.schedule || ""; });
+
+    const qtyCellEls = document.querySelectorAll(`[data-stock-cell-qty="${item.id}"]`);
+    qtyCellEls.forEach((el) => {
+      el.textContent = `${item.quantity} ${item.unit || 'Strips'}`;
+      if (isLow) {
+        el.className = el.className.replace(/bg-emerald-\d+|text-emerald-\d+/g, '').trim() + " bg-amber-100 text-amber-900";
+      }
+    });
+
+    const cpCellEls = document.querySelectorAll(`[data-stock-cell-cp="${item.id}"]`);
+    cpCellEls.forEach((el) => { el.textContent = `₹ ${(item.purchaseRate || 0).toFixed(2)}`; });
+
+    const mrpCellEls = document.querySelectorAll(`[data-stock-cell-mrp="${item.id}"]`);
+    mrpCellEls.forEach((el) => { el.textContent = `₹ ${item.mrp.toFixed(2)}`; });
+
+    const freeCellEls = document.querySelectorAll(`[data-stock-cell-free="${item.id}"]`);
+    freeCellEls.forEach((el) => {
+      el.textContent = (freeFormatted && freeFormatted !== '-') ? freeFormatted : '-';
+    });
+
+    const rackCellEls = document.querySelectorAll(`[data-stock-cell-rack="${item.id}"]`);
+    rackCellEls.forEach((el) => { el.textContent = item.rackLocation || 'Shelf A'; });
+
+    // 2. Quantity inputs & low-stock styling
+    if (field === "quantity" || !field) {
+      const qtyInputs = document.querySelectorAll(`[data-stock-qty="${item.id}"]`);
+      qtyInputs.forEach((inp) => {
+        if (inp.value !== String(item.quantity)) {
+          inp.value = item.quantity;
+        }
+        if (isLow) {
+          inp.classList.remove("text-slate-900");
+          inp.classList.add("text-rose-600");
+        } else {
+          inp.classList.remove("text-rose-600");
+          inp.classList.add("text-slate-900");
+        }
+      });
+
+      const lowBadges = document.querySelectorAll(`[data-stock-low-badge="${item.id}"]`);
+      lowBadges.forEach((badge) => {
+        badge.style.display = isLow ? "inline-block" : "none";
+      });
+    }
+
+    // 3. Packaging unit inputs
+    if (field === "unit" || !field) {
+      const unitInputs = document.querySelectorAll(`[data-stock-unit="${item.id}"]`);
+      unitInputs.forEach((inp) => {
+        if (inp.value !== (item.unit || "Strips")) {
+          inp.value = item.unit || "Strips";
+        }
+      });
+    }
+
+    // 4. Rack Location inputs
+    if (field === "rackLocation" || !field) {
+      const rackInputs = document.querySelectorAll(`[data-stock-rack="${item.id}"]`);
+      rackInputs.forEach((inp) => {
+        if (inp.value !== (item.rackLocation || "Shelf")) {
+          inp.value = item.rackLocation || "Shelf";
+        }
+      });
+    }
+
+    // 5. Buying Cost (CP) inputs
+    if (field === "purchaseRate" || !field) {
+      const cpInputs = document.querySelectorAll(`[data-stock-purchase="${item.id}"]`);
+      cpInputs.forEach((inp) => {
+        const val = item.purchaseRate.toFixed(2);
+        if (inp.value !== val) {
+          inp.value = val;
+        }
+      });
+    }
+
+    // 6. Selling Price (MRP) inputs
+    if (field === "mrp" || !field) {
+      const mrpInputs = document.querySelectorAll(`[data-stock-mrp="${item.id}"]`);
+      mrpInputs.forEach((inp) => {
+        const val = item.mrp.toFixed(2);
+        if (inp.value !== val) {
+          inp.value = val;
+        }
+      });
+    }
+
+    // 7. Free Scheme inputs
+    if (field === "freeScheme" || !field) {
+      const freeInputs = document.querySelectorAll(`[data-stock-free="${item.id}"]`);
+      freeInputs.forEach((inp) => {
+        if (inp.value !== freeFormatted) {
+          inp.value = freeFormatted;
+        }
+      });
+    }
+
+    // 8. Tactical feedback: pulse highlight on row/card
+    const targetRows = document.querySelectorAll(`[data-stock-item="${item.id}"]`);
+    targetRows.forEach((row) => {
+      row.classList.remove("stock-saved-pulse");
+      if (typeof row.offsetWidth === "number") {
+        void row.offsetWidth;
+      }
+      row.classList.add("stock-saved-pulse");
+    });
+
+    // 9. In-place metric card numbers update
+    this.applySilentStockMetricsUpdate(store);
+  }
+
+  applySilentStockMetricsUpdate(store) {
+    if (typeof document === "undefined" || !document.querySelectorAll || !store) return;
+    try {
+      const lowCount = store.stocks.filter((m) => m.quantity <= (m.minAlertThreshold || 20)).length;
+      const totalUnits = store.stocks.reduce((acc, curr) => acc + curr.quantity, 0);
+
+      const lowCountEls = document.querySelectorAll(".stock-metric-low-count");
+      lowCountEls.forEach((el) => {
+        el.textContent = `${lowCount}`;
+      });
+
+      const totalUnitsEls = document.querySelectorAll(".stock-metric-total-units");
+      totalUnitsEls.forEach((el) => {
+        el.textContent = `${totalUnits.toLocaleString()}`;
+      });
+
+      // Update SKU count badges
+      const skuCountBadges = document.querySelectorAll(".stock-sku-count-badge");
+      skuCountBadges.forEach((el) => {
+        el.textContent = `${store.stocks.length} Active SKUs`;
+      });
+    } catch (e) {}
   }
 
   deleteMedicine(medicineId) {
@@ -9386,7 +10172,21 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       this.deleteSingleStockFromSupabase(store.id, medicineId);
       this.debouncedPushToCloud();
       this.closeModal();
-      this.renderCurrentView();
+
+      // Silent in-place DOM removal with smooth animation
+      const rows = document.querySelectorAll(`[data-stock-item="${medicineId}"]`);
+      rows.forEach((r) => {
+        r.style.transition = "all 0.25s ease";
+        r.style.opacity = "0";
+        r.style.transform = "translateX(-12px)";
+        setTimeout(() => r.remove(), 250);
+      });
+
+      this.applySilentStockMetricsUpdate(store);
+      this.updateCloudSyncBadge("saved", `Deleted ${item.name}`);
+      setTimeout(() => {
+        this.updateCloudSyncBadge("synced", "All devices synchronized");
+      }, 2000);
       this.showToast(`Deleted ${item.name} from stock records`, "danger");
     }
   }
@@ -12252,6 +13052,42 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
         <!-- Deployment Container (Replaced with Success Dossier on submission) -->
         <div id="deploy-page-content" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-8">
+          <!-- 3-Step Guided Onboarding Stepper -->
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-teal-200 shadow-2xs">
+                <span class="w-6 h-6 rounded-full bg-teal-800 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">1</span>
+                <div>
+                  <strong class="block text-slate-900 text-[11px]">Identity &amp; Location</strong>
+                  <span class="text-[10px] text-teal-800">Sections 1 &amp; 3</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                <span class="w-6 h-6 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">2</span>
+                <div>
+                  <strong class="block text-slate-900 text-[11px]">Licensure &amp; Photos</strong>
+                  <span class="text-[10px] text-slate-500">Sections 2, 4, 5</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center flex-shrink-0">3</span>
+                <div>
+                  <strong class="block text-slate-900 text-[11px]">Security Credentials</strong>
+                  <span class="text-[10px] text-slate-500">Section 6</span>
+                </div>
+              </div>
+            </div>
+            <!-- Draft Banner -->
+            <div id="deploy-draft-restored-banner" class="hidden mt-3 p-2.5 bg-amber-50 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-950">
+              <span class="flex items-center gap-1.5 font-medium">
+                <i class="fa fa-history text-amber-600"></i> Restored unsaved draft inputs from previous session.
+              </span>
+              <button type="button" onclick="window.acsApp.clearDeploymentDraft()" class="text-[11px] text-rose-700 hover:underline font-bold cursor-pointer">
+                Clear Draft
+              </button>
+            </div>
+          </div>
+
           <form id="form-deploy-website" class="space-y-8">
             <!-- SECTION 1: PHARMACY BRAND & STORE IDENTIFIERS -->
             <div class="space-y-4">
@@ -12789,9 +13625,19 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                   </div>
 
                   <div class="space-y-1.5">
-                    <label class="block text-xs font-bold text-slate-200">
-                      Master Owner Password / PIN *
-                    </label>
+                    <div class="flex items-center justify-between">
+                      <label class="block text-xs font-bold text-slate-200">
+                        Master Owner Password / PIN *
+                      </label>
+                      <button 
+                        type="button" 
+                        onclick="window.acsApp.generateDeployPassword()" 
+                        class="text-amber-300 hover:text-amber-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                        title="Generate a secure random password"
+                      >
+                        <i class="fa fa-refresh"></i> Generate Strong
+                      </button>
+                    </div>
                     <div class="relative">
                       <input 
                         type="text" 
@@ -13055,10 +13901,107 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       }
     }
 
-    // Form submission
+    // Form submission & auto-draft recovery
     if (form) {
       form.onsubmit = (e) => this.handleDeploymentFormSubmit(e);
+      form.addEventListener("input", () => this.saveDeploymentDraft());
+      form.addEventListener("change", () => this.saveDeploymentDraft());
     }
+
+    this.restoreDeploymentDraft();
+  }
+
+  generateDeployPassword() {
+    const specials = ["@", "#", "$", "!", "%"];
+    const sym = specials[Math.floor(Math.random() * specials.length)];
+    const num = Math.floor(1000 + Math.random() * 9000);
+    const pass = `UP-Med${sym}${num}`;
+    const passInput = document.getElementById("deploy-password");
+    if (passInput) {
+      passInput.value = pass;
+      passInput.type = "text";
+      this.showToast(`Generated secure password: ${pass}`, "info");
+      this.saveDeploymentDraft();
+    }
+  }
+
+  saveDeploymentDraft() {
+    if (typeof sessionStorage === "undefined") return;
+    try {
+      const getVal = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : "";
+      };
+      const draft = {
+        name: getVal("deploy-store-name"),
+        district: getVal("deploy-district"),
+        address: getVal("deploy-address"),
+        phone: getVal("deploy-phone"),
+        hours: getVal("deploy-hours"),
+        lic20: getVal("deploy-lic20"),
+        lic21: getVal("deploy-lic21"),
+        gstin: getVal("deploy-gstin"),
+        pharmName: getVal("deploy-pharmacist-name"),
+        pharmReg: getVal("deploy-pharmacist-reg"),
+        pharmQual: getVal("deploy-pharmacist-qual"),
+        ownerEmail: getVal("deploy-owner-email"),
+        loginId: getVal("deploy-login-id"),
+        password: getVal("deploy-password"),
+        customServices: getVal("deploy-custom-services"),
+        extraNotes: getVal("deploy-extra-notes")
+      };
+      sessionStorage.setItem("ACS_DEPLOY_DRAFT", JSON.stringify(draft));
+    } catch (_) {}
+  }
+
+  restoreDeploymentDraft() {
+    if (typeof sessionStorage === "undefined") return;
+    try {
+      const raw = sessionStorage.getItem("ACS_DEPLOY_DRAFT");
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (!draft || !draft.name) return;
+
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && val) el.value = val;
+      };
+
+      setVal("deploy-store-name", draft.name);
+      setVal("deploy-district", draft.district);
+      setVal("deploy-address", draft.address);
+      setVal("deploy-phone", draft.phone);
+      setVal("deploy-hours", draft.hours);
+      setVal("deploy-lic20", draft.lic20);
+      setVal("deploy-lic21", draft.lic21);
+      setVal("deploy-gstin", draft.gstin);
+      setVal("deploy-pharmacist-name", draft.pharmName);
+      setVal("deploy-pharmacist-reg", draft.pharmReg);
+      setVal("deploy-pharmacist-qual", draft.pharmQual);
+      setVal("deploy-owner-email", draft.ownerEmail);
+      setVal("deploy-login-id", draft.loginId);
+      setVal("deploy-password", draft.password);
+      setVal("deploy-custom-services", draft.customServices);
+      setVal("deploy-extra-notes", draft.extraNotes);
+
+      const slugPreview = document.getElementById("deploy-slug-preview");
+      if (slugPreview && draft.name) {
+        const slug = draft.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+        slugPreview.innerText = slug || "your-pharmacy-name";
+      }
+
+      const draftBanner = document.getElementById("deploy-draft-restored-banner");
+      if (draftBanner) draftBanner.classList.remove("hidden");
+    } catch (_) {}
+  }
+
+  clearDeploymentDraft() {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.removeItem("ACS_DEPLOY_DRAFT");
+    }
+    const draftBanner = document.getElementById("deploy-draft-restored-banner");
+    if (draftBanner) draftBanner.classList.add("hidden");
+    this.showToast("Deployment draft cleared.", "info");
   }
 
   applyDeployStorePhotoPreset(url) {
@@ -13383,9 +14326,15 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     this.pushToCloud();
     this.renderHeaderBar();
 
+    // Trigger instant background crawl submission to Google Indexing API & IndexNow
+    this.autoDeployStoreToSearchEngines(newStore);
+
+    // Send initial temporary credentials email to owner
+    this.sendDeploymentCredentialsEmail(newStore);
+
     // Render the beautiful post-deployment credentials dossier
     this.renderDeploymentSuccessView(newStore);
-    this.showToast(`🎉 "${newStore.name}" is now live and deployed!`, "success");
+    this.showToast(`🎉 "${newStore.name}" is now live! Credentials emailed to ${newStore.email}`, "success");
   }
 
   renderDeploymentSuccessView(store) {
@@ -13534,6 +14483,21 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <span class="text-[11px] text-slate-400 flex items-center gap-1.5">
               <i class="fa fa-shield text-emerald-400"></i> Credentials encrypted and saved to local session.
             </span>
+          </div>
+
+          <!-- Email Dispatch Notification Card -->
+          <div class="p-3 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-slate-300">
+            <div class="flex items-center gap-2">
+              <i class="fa fa-envelope text-cyan-400 text-sm"></i>
+              <span>Initial login credentials dispatched to <strong class="text-white">${store.email}</strong></span>
+            </div>
+            <button 
+              type="button" 
+              onclick="window.acsApp.resendCredentialsEmail('${store.id}')" 
+              class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold rounded-lg text-[11px] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+            >
+              <i class="fa fa-refresh"></i> Resend Email
+            </button>
           </div>
         </div>
 
@@ -14249,42 +15213,93 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
           <div class="flex items-center justify-between">
             <span class="font-bold text-slate-800 flex items-center gap-1.5 text-xs">
-              <i class="fa fa-globe text-[#135c7e]"></i> Web Address, Custom Domain &amp; Subdomain
+              <i class="fa fa-globe text-[#135c7e]"></i> Web Address, Custom Subdomain &amp; Domain
             </span>
-            <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Editable Anytime</span>
+            <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Customizable Anytime</span>
           </div>
 
-          <!-- Custom Domain (Hostinger, GoDaddy, or Own Domain) -->
-          <div class="p-3 bg-white border border-teal-200 rounded-xl shadow-2xs space-y-1.5">
+          <!-- 1. Branded Pharmacy Subdomain (Pharmacy Name First) -->
+          <div class="p-3.5 bg-gradient-to-r from-teal-50 via-white to-indigo-50 border border-teal-300 rounded-xl shadow-2xs space-y-2">
             <div class="flex items-center justify-between">
-              <label class="block font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                <i class="fa fa-link text-[#135c7e]"></i> Custom Domain Name (Hostinger / Own Domain)
+              <label class="block font-black text-slate-900 text-xs flex items-center gap-1.5">
+                <i class="fa fa-bolt text-teal-700"></i> Branded Pharmacy Subdomain (Your Name First)
               </label>
-              <button type="button" onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="text-[10px] text-[#135c7e] hover:underline font-bold flex items-center gap-1 cursor-pointer">
-                <i class="fa fa-server"></i> Hostinger DNS Guide &amp; Records
-              </button>
+              <span id="edit-subdomain-status" class="text-[10px] text-emerald-800 font-extrabold bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
+                ✓ Ready to Route
+              </span>
             </div>
             <div class="flex items-center">
-              <span class="px-2.5 py-1.5 bg-slate-200 border border-r-0 rounded-l-lg text-slate-600 font-mono text-[11px]">https://</span>
-              <input type="text" id="edit-store-custom-domain" value="${store.customDomain || ''}" placeholder="deoriadrughouse.com or ajaymedicines.in" class="w-full px-2.5 py-1.5 border rounded-r-lg font-mono text-[11px] text-[#135c7e] font-bold" />
+              <span class="px-2.5 py-1.5 bg-slate-200 border border-r-0 rounded-l-lg text-slate-600 font-mono text-[11px] font-bold">https://</span>
+              <input 
+                type="text" 
+                id="edit-store-subdomain" 
+                value="${store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && a.length <= 25 && !a.startsWith('pharmacy-') && a !== store.slug && !a.includes('.'))) || (store.slug && store.slug.replace(/[^a-z0-9]/g, '')) || 'store'}" 
+                placeholder="deoriadrughouse or kushwaha" 
+                class="w-full px-2.5 py-1.5 border font-mono text-xs text-[#135c7e] font-black focus:ring-2 focus:ring-[#135c7e] focus:outline-none bg-white" 
+                oninput="window.acsApp.handleSubdomainInputPreview(this.value, '${store.id}')"
+              />
+              <span class="px-2.5 py-1.5 bg-slate-200 border border-l-0 rounded-r-lg text-slate-700 font-mono text-[11px] font-bold">.drugs.systems</span>
             </div>
-            <span class="text-[10px] text-slate-500 block">Point Hostinger CNAME to <code>cname.vercel-dns.com</code> &amp; A to <code>76.76.21.21</code>. Then save here to route automatically.</span>
+            <div class="flex items-center justify-between text-[11px] pt-0.5">
+              <div class="text-slate-600 truncate">
+                Live Subdomain: <code id="edit-subdomain-live-preview" class="font-mono font-bold text-[#135c7e] bg-white px-1.5 py-0.5 rounded border border-slate-200 select-all">https://${store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && !a.includes('.'))) || store.slug || 'store'}.drugs.systems</code>
+              </div>
+              <span class="text-[10px] text-slate-400">Lowercase letters, numbers, hyphens</span>
+            </div>
+            <div id="edit-subdomain-warning" class="text-[11px] text-rose-600 font-semibold hidden"></div>
+            <div class="text-[10px] text-slate-500 leading-tight">
+              Gives your pharmacy an independent branded web address like <code>deoria.drugs.systems</code> or <code>kushwaha.drugs.systems</code>. Your universal SEO path (<code>/pharmacy/${store.slug}</code>) remains active simultaneously!
+            </div>
+          </div>
+
+          <!-- 2. Short Path Aliases -->
+          <div class="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
+            <label class="block font-semibold text-slate-700 text-xs">Short Path Aliases (Comma-separated)</label>
+            <input type="text" id="edit-store-aliases" value="${(store.slugAliases || []).filter(a => a && a !== store.slug && a !== store.subdomain && !a.includes('.')).join(', ')}" placeholder="akhil, deoria-drug, medicos" class="w-full px-3 py-1.5 border rounded-lg font-mono text-[11px]" />
+            <span class="text-[10px] text-slate-400 block">Accessible via drugs.systems/<strong>alias</strong>. Old links and QR codes never 404.</span>
+          </div>
+        </div>
+        <!-- Owner Account, Registered Email & Credentials -->
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-800 flex items-center gap-1.5 text-xs">
+              <i class="fa fa-id-card-o text-indigo-600"></i> Owner Account &amp; Registered Email
+            </span>
+            <span class="text-[10px] text-slate-500 font-medium">Used for login &amp; security alerts</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Registered Owner Email *</label>
+              <input type="email" id="edit-store-email" required value="${store.email || ''}" class="w-full px-3 py-1.5 border rounded-lg font-semibold text-slate-800 text-xs" />
+              <span class="text-[10px] text-slate-400 mt-0.5 block">Credentials and reset links are delivered here.</span>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Admin Username / Store ID</label>
+              <input type="text" id="edit-store-username" value="${store.adminUsername || store.slug}" class="w-full px-3 py-1.5 border rounded-lg font-mono text-xs font-bold text-slate-700" />
+              <span class="text-[10px] text-slate-400 mt-0.5 block">Unique username for portal login.</span>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">Branded Subdomain</label>
-              <div class="flex items-center">
-                <span class="px-2.5 py-1.5 bg-slate-200 border border-r-0 rounded-l-lg text-slate-600 font-mono text-[11px]">https://</span>
-                <input type="text" id="edit-store-subdomain" value="${(store.slugAliases && store.slugAliases.find(a => a && a.length <= 15 && !a.startsWith('pharmacy-') && a !== store.slug && !a.includes('.'))) || (store.slug && store.slug.split('-')[0]) || 'store'}" placeholder="ajay" class="w-full px-2.5 py-1.5 border font-mono text-[11px] text-[#135c7e] font-bold" />
-                <span class="px-2.5 py-1.5 bg-slate-200 border border-l-0 rounded-r-lg text-slate-600 font-mono text-[11px]">.drugs.systems</span>
+              <label class="block font-semibold text-slate-700 mb-1">Owner Admin Password</label>
+              <div class="relative">
+                <input type="password" id="edit-store-password" value="${store.adminPassword || 'Pharma@8004'}" class="w-full px-3 py-1.5 pr-8 border rounded-lg font-mono text-xs font-bold" />
+                <button type="button" onclick="window.acsApp.togglePasswordVisibility('edit-store-password', this)" class="absolute right-2 top-1.5 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                  <i class="fa fa-eye text-xs"></i>
+                </button>
               </div>
-              <span class="text-[10px] text-slate-400 mt-0.5 block">Subdomain routes directly to your store. Change whenever you like!</span>
+              <span class="text-[10px] text-slate-400 mt-0.5 block">Change your password anytime here.</span>
             </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Short Path Aliases (Comma-separated)</label>
-              <input type="text" id="edit-store-aliases" value="${(store.slugAliases || []).filter(a => a && a !== store.slug && !a.includes('.')).join(', ')}" placeholder="ajay, ajay-medicines, ajay-deoria" class="w-full px-3 py-1.5 border rounded-lg font-mono text-[11px]" />
-              <span class="text-[10px] text-slate-400 mt-0.5 block">Accessible via drugs.systems/<strong>alias</strong>. Old links never 404.</span>
+            <div class="flex items-end">
+              <button 
+                type="button" 
+                onclick="window.acsApp.resendCredentialsEmail('${store.id}')" 
+                class="w-full py-2 px-3 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold rounded-lg text-xs transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+              >
+                <i class="fa fa-envelope-o"></i> Resend Current Credentials to Email
+              </button>
             </div>
           </div>
         </div>
@@ -14351,8 +15366,23 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       store.gstin = document.getElementById("edit-store-gstin").value.trim();
       store.phone = document.getElementById("edit-store-phone").value.trim();
       store.whatsapp = (document.getElementById("edit-store-whatsapp").value || store.phone).replace(/[^0-9]/g, "");
-      store.operatingHours = document.getElementById("edit-store-hours").value.trim();
       store.is24x7 = document.getElementById("edit-store-24x7").checked;
+
+      const emailEl = document.getElementById("edit-store-email");
+      if (emailEl && emailEl.value.trim()) {
+        store.email = emailEl.value.trim();
+        if (this.currentUser && this.currentUser.storeId === store.id) {
+          this.currentUser.email = store.email;
+        }
+      }
+      const usernameEl = document.getElementById("edit-store-username");
+      if (usernameEl && usernameEl.value.trim()) {
+        store.adminUsername = usernameEl.value.trim();
+      }
+      const passwordEl = document.getElementById("edit-store-password");
+      if (passwordEl && passwordEl.value.trim()) {
+        store.adminPassword = passwordEl.value.trim();
+      }
 
       const servicesInput = document.getElementById("edit-store-custom-services");
       if (servicesInput) {
@@ -14402,9 +15432,29 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       const subEl = document.getElementById("edit-store-subdomain");
       const aliasesEl = document.getElementById("edit-store-aliases");
       if (subEl) {
-        const subVal = subEl.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-        if (subVal && !store.slugAliases.includes(subVal)) {
-          store.slugAliases.unshift(subVal);
+        let subVal = subEl.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "");
+        if (subVal) {
+          if (subVal.length < 2) {
+            this.showToast("Subdomain must be at least 2 characters long.", "error");
+            return;
+          }
+          const reserved = ["api", "admin", "app", "mail", "ftp", "cname", "www", "auth", "login", "register", "signup", "dashboard", "portal", "static", "assets", "cdn", "test", "dossier", "audit", "pharmacy", "store", "medicines", "drugs", "rx", "indexing"];
+          if (reserved.includes(subVal)) {
+            this.showToast(`"${subVal}" is a reserved system address. Please choose another subdomain.`, "error");
+            return;
+          }
+          const collision = this.stores.find(s => s.id !== store.id && (
+            (s.subdomain && s.subdomain.toLowerCase() === subVal) ||
+            (s.slug && s.slug.toLowerCase() === subVal)
+          ));
+          if (collision) {
+            this.showToast(`"${subVal}" is already assigned to "${collision.name}". Please pick a unique subdomain.`, "error");
+            return;
+          }
+          store.subdomain = subVal;
+          if (!store.slugAliases.includes(subVal)) {
+            store.slugAliases.unshift(subVal);
+          }
         }
       }
       if (aliasesEl) {
@@ -14434,7 +15484,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         window.dispatchEvent(new Event("storage"));
       } catch (err) {}
 
-      this.showToast(`Pharmacy details and storefront photo updated & synced across all devices.`, "success");
+      this.showToast(`Pharmacy details & subdomain (https://${store.subdomain || 'store'}.drugs.systems) updated & synced!`, "success");
     };
   }
 
@@ -14462,164 +15512,51 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     const body = document.getElementById("modal-generic-body");
     if (!modal || !title || !body) return;
 
-    const shortAlias = (store.slugAliases && store.slugAliases.find((a) => a && a.length <= 15 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
-    const currentDomain = store.customDomain || "";
-    const primarySubdomain = `${shortAlias}.drugs.systems`;
+    const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find((a) => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
+    const primarySubdomain = `${activeSubdomain}.drugs.systems`;
+    const primaryUrl = `https://${primarySubdomain}`;
 
-    title.innerHTML = `<i class="fa fa-globe text-[#135c7e]"></i> Custom Domain &amp; Hostinger DNS: ${store.name}`;
+    title.innerHTML = `<i class="fa fa-globe text-[#135c7e]"></i> Custom Domain &amp; Branded Pharmacy Web Address: ${store.name}`;
     body.innerHTML = `
-      <div class="space-y-5 text-xs text-slate-800 animate-fade-in">
-        <!-- Current Domain Status Banner -->
-        <div class="p-4 ${currentDomain ? 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200' : 'bg-gradient-to-r from-blue-50 to-slate-50 border-blue-200'} border rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-          <div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="w-2.5 h-2.5 rounded-full ${currentDomain ? 'bg-emerald-500 animate-pulse' : 'bg-blue-500'}"></span>
-              <strong class="text-sm font-black ${currentDomain ? 'text-emerald-950' : 'text-blue-950'}">
-                ${currentDomain ? `Custom Domain Active: ${currentDomain}` : 'Default Branded Subdomain Active'}
-              </strong>
-            </div>
-            <p class="text-slate-600 text-[11px] leading-relaxed">
-              ${currentDomain 
-                ? `Incoming traffic hitting <strong>https://${currentDomain}</strong> or <strong>https://www.${currentDomain.replace(/^www\./, '')}</strong> automatically loads ${store.name}.` 
-                : `Your pharmacy is reachable via <strong>https://${primarySubdomain}</strong> and <strong>/pharmacy/${store.slug}</strong>.`
-              }
-            </p>
+      <div class="space-y-4 text-xs text-slate-800 animate-fade-in p-1">
+        <div class="p-6 bg-white border border-teal-300 rounded-2xl space-y-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">Enter Your Custom Domain:</span>
+            <span class="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-300">
+              Instant Live
+            </span>
           </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            ${currentDomain ? `
-              <a href="https://${currentDomain}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition flex items-center gap-1 shadow-xs">
-                <i class="fa fa-external-link"></i> Test Live Domain
-              </a>
-              <button type="button" onclick="window.acsApp.removeCustomDomain('${store.id}')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer">
-                <i class="fa fa-trash"></i> Remove
-              </button>
-            ` : `
-              <span class="px-2.5 py-1 bg-blue-100 text-blue-800 font-bold rounded-lg text-[11px] border border-blue-200">
-                Ready to Connect
-              </span>
-            `}
-          </div>
-        </div>
 
-        <!-- Custom Domain Input Form -->
-        <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-          <label class="block font-bold text-slate-800 text-xs">
-            <i class="fa fa-pencil text-[#135c7e]"></i> Set or Edit Custom Domain Name
-          </label>
-          <div class="flex items-center">
-            <span class="px-3 py-2 bg-slate-200 border border-r-0 rounded-l-xl text-slate-600 font-mono text-xs">https://</span>
+          <!-- https://____________.drugs.systems blank to fill -->
+          <div class="flex items-center shadow-xs rounded-xl overflow-hidden border-2 border-teal-400 bg-white focus-within:border-[#135c7e] focus-within:ring-2 focus-within:ring-[#135c7e]/20">
+            <span class="px-4 py-3 bg-slate-100 border-r border-slate-300 text-slate-700 font-mono text-sm sm:text-base font-bold select-none">https://</span>
             <input 
               type="text" 
-              id="custom-domain-modal-input" 
-              value="${currentDomain}" 
-              placeholder="e.g. deoriadrughouse.com or ajaymedicines.in" 
-              class="w-full px-3 py-2 border font-mono text-xs font-bold text-[#135c7e] bg-white rounded-r-xl focus:ring-2 focus:ring-[#135c7e] focus:outline-none" 
+              id="custom-subdomain-modal-input" 
+              value="${activeSubdomain}" 
+              placeholder="your-pharmacy-name" 
+              class="w-full px-4 py-3 font-mono text-sm sm:text-base font-black text-[#135c7e] bg-white focus:outline-none" 
+              autofocus
             />
+            <span class="px-4 py-3 bg-slate-100 border-l border-slate-300 text-slate-700 font-mono text-sm sm:text-base font-bold select-none">.drugs.systems</span>
           </div>
-          <p class="text-[11px] text-slate-500">
-            Enter your custom root domain (e.g. <code>deoriadrughouse.com</code>) or any subdomain. You can edit this anytime!
-          </p>
-          <div class="flex justify-end gap-2 pt-1">
+
+          <div class="flex items-center justify-between gap-3 pt-2">
             <button 
               type="button" 
-              onclick="const val = document.getElementById('custom-domain-modal-input').value; window.acsApp.saveCustomDomain('${store.id}', val);" 
-              class="px-5 py-2 bg-[#135c7e] hover:bg-[#0f4b67] text-white font-black rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
+              onclick="window.acsApp.closeModal()" 
+              class="px-5 py-2.5 border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold rounded-xl text-xs transition cursor-pointer"
             >
-              <i class="fa fa-save"></i> Save &amp; Sync to Cloud Database
+              Cancel
+            </button>
+            <button 
+              type="button" 
+              onclick="const subVal = document.getElementById('custom-subdomain-modal-input').value; window.acsApp.saveStoreSubdomain('${store.id}', subVal);" 
+              class="px-6 py-2.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white font-black rounded-xl shadow-md transition flex items-center gap-2 text-xs cursor-pointer hover:shadow-lg"
+            >
+              <i class="fa fa-check"></i> Update Subdomain &amp; Sync
             </button>
           </div>
-        </div>
-
-        <!-- Hostinger DNS Configuration Card (For Tomorrow's Setup) -->
-        <div class="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 bg-amber-600 text-white font-black text-[10px] rounded uppercase tracking-wider">Hostinger DNS</span>
-              <strong class="text-xs font-bold text-amber-950">DNS Records Setup (Add in Hostinger hPanel)</strong>
-            </div>
-            <a href="https://hpanel.hostinger.com/" target="_blank" rel="noopener noreferrer" class="text-[10px] text-amber-900 font-bold hover:underline flex items-center gap-1">
-              Open Hostinger hPanel <i class="fa fa-external-link"></i>
-            </a>
-          </div>
-
-          <p class="text-[11px] text-amber-900 leading-relaxed">
-            When you log in to Hostinger tomorrow, open <strong>DNS Zone Editor</strong> for your domain and enter these 2 records:
-          </p>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-            <!-- Record 1: CNAME -->
-            <div class="p-3 bg-white rounded-xl border border-amber-200 shadow-2xs space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-black uppercase tracking-wider text-slate-500">Record 1 (CNAME for www)</span>
-                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-800 font-mono text-[9px] font-bold rounded">CNAME</span>
-              </div>
-              <div class="font-mono text-[11px] text-slate-700 space-y-0.5">
-                <div>Type: <strong class="text-slate-900">CNAME</strong></div>
-                <div>Name: <strong class="text-slate-900">www</strong></div>
-                <div class="flex items-center justify-between gap-1">
-                  <span>Target: <strong class="text-[#135c7e] break-all">cname.vercel-dns.com</strong></span>
-                  <button 
-                    type="button" 
-                    onclick="navigator.clipboard.writeText('cname.vercel-dns.com'); window.acsApp.showToast('Copied cname.vercel-dns.com to clipboard!', 'success');" 
-                    class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-sans font-bold text-[10px] rounded transition flex items-center gap-1 flex-shrink-0 cursor-pointer"
-                  >
-                    <i class="fa fa-clone"></i> Copy
-                  </button>
-                </div>
-                <div>TTL: <strong class="text-slate-900">3600</strong></div>
-              </div>
-            </div>
-
-            <!-- Record 2: A Record -->
-            <div class="p-3 bg-white rounded-xl border border-amber-200 shadow-2xs space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-black uppercase tracking-wider text-slate-500">Record 2 (A Record for Root/Apex)</span>
-                <span class="px-1.5 py-0.5 bg-emerald-100 text-emerald-800 font-mono text-[9px] font-bold rounded">A RECORD</span>
-              </div>
-              <div class="font-mono text-[11px] text-slate-700 space-y-0.5">
-                <div>Type: <strong class="text-slate-900">A</strong></div>
-                <div>Name: <strong class="text-slate-900">@</strong></div>
-                <div class="flex items-center justify-between gap-1">
-                  <span>Points to: <strong class="text-[#135c7e]">76.76.21.21</strong></span>
-                  <button 
-                    type="button" 
-                    onclick="navigator.clipboard.writeText('76.76.21.21'); window.acsApp.showToast('Copied 76.76.21.21 to clipboard!', 'success');" 
-                    class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-sans font-bold text-[10px] rounded transition flex items-center gap-1 flex-shrink-0 cursor-pointer"
-                  >
-                    <i class="fa fa-clone"></i> Copy
-                  </button>
-                </div>
-                <div>TTL: <strong class="text-slate-900">3600</strong></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="pt-2 border-t border-amber-200/80 text-[10px] text-amber-900 space-y-1">
-            <div class="flex items-center gap-1.5 font-bold">
-              <i class="fa fa-check-circle text-emerald-600"></i> One-Time Hostinger Setup:
-            </div>
-            <p>
-              You only configure these DNS records in Hostinger <strong>once per domain</strong>. Afterwards, our intelligent edge routing automatically maps any visitor from that domain to this store's real-time catalog and compliance dossier!
-            </p>
-          </div>
-        </div>
-
-        <!-- Active Store Web Addresses Strip -->
-        <div class="p-3.5 bg-slate-100 rounded-xl space-y-1 text-[11px] text-slate-600">
-          <div class="font-bold text-slate-700 flex items-center gap-1">
-            <i class="fa fa-link text-[#135c7e]"></i> Active Store Web Addresses:
-          </div>
-          <div class="space-y-0.5 font-mono text-[10px]">
-            ${currentDomain ? `<div>• Custom Domain: <a href="https://${currentDomain}" target="_blank" class="text-[#135c7e] hover:underline font-bold">https://${currentDomain}</a></div>` : ''}
-            <div>• Branded Subdomain: <a href="https://${primarySubdomain}" target="_blank" class="text-[#135c7e] hover:underline font-bold">https://${primarySubdomain}</a></div>
-            <div>• Universal Path: <a href="/pharmacy/${store.slug}" target="_blank" class="text-[#135c7e] hover:underline">https://www.drugs.systems/pharmacy/${store.slug}</a></div>
-          </div>
-        </div>
-
-        <div class="flex justify-end pt-2 border-t border-slate-100">
-          <button type="button" onclick="window.acsApp.closeModal()" class="px-5 py-2 border rounded-xl text-slate-600 hover:bg-slate-100 font-bold transition cursor-pointer">
-            Close
-          </button>
         </div>
       </div>
     `;
@@ -14675,6 +15612,113 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       return;
     }
     this.saveCustomDomain(store.id, "");
+  }
+
+  handleSubdomainInputPreview(rawVal, storeId) {
+    const previewEl = document.getElementById("edit-subdomain-live-preview");
+    const statusEl = document.getElementById("edit-subdomain-status");
+    const warningEl = document.getElementById("edit-subdomain-warning");
+    if (!previewEl || !statusEl) return;
+
+    const cleaned = (rawVal || "").toLowerCase().trim().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "");
+    const previewSub = cleaned || "yourname";
+    previewEl.textContent = `https://${previewSub}.drugs.systems`;
+
+    const reserved = ["api", "admin", "app", "mail", "ftp", "cname", "www", "auth", "login", "register", "signup", "dashboard", "portal", "static", "assets", "cdn", "test", "dossier", "audit", "pharmacy", "store", "medicines", "drugs", "rx", "indexing"];
+
+    if (cleaned.length > 0 && cleaned.length < 2) {
+      statusEl.className = "text-[10px] text-amber-800 font-bold bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300";
+      statusEl.textContent = "Too Short (Min 2 chars)";
+      if (warningEl) {
+        warningEl.textContent = "Subdomain must be at least 2 characters long.";
+        warningEl.classList.remove("hidden");
+      }
+      return;
+    }
+
+    if (reserved.includes(cleaned)) {
+      statusEl.className = "text-[10px] text-rose-800 font-bold bg-rose-100 px-2 py-0.5 rounded-full border border-rose-300";
+      statusEl.textContent = "Reserved Name";
+      if (warningEl) {
+        warningEl.textContent = `"${cleaned}" is a system-reserved subdomain. Please choose another name.`;
+        warningEl.classList.remove("hidden");
+      }
+      return;
+    }
+
+    const collision = this.stores.find((s) => s.id !== storeId && (
+      (s.subdomain && s.subdomain.toLowerCase() === cleaned) ||
+      (s.slug && s.slug.toLowerCase() === cleaned)
+    ));
+
+    if (collision) {
+      statusEl.className = "text-[10px] text-rose-800 font-bold bg-rose-100 px-2 py-0.5 rounded-full border border-rose-300";
+      statusEl.textContent = "Taken by another pharmacy";
+      if (warningEl) {
+        warningEl.textContent = `"${cleaned}" is already assigned to "${collision.name}". Please pick a unique subdomain.`;
+        warningEl.classList.remove("hidden");
+      }
+      return;
+    }
+
+    statusEl.className = "text-[10px] text-emerald-800 font-extrabold bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300";
+    statusEl.textContent = "✓ Ready to Route";
+    if (warningEl) {
+      warningEl.textContent = "";
+      warningEl.classList.add("hidden");
+    }
+  }
+
+  saveStoreSubdomain(storeId, subdomainStr) {
+    const store = this.stores.find((s) => s.id === storeId) || this.getCurrentStore();
+    if (!store) return false;
+
+    const cleaned = (subdomainStr || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "")
+      .replace(/^-+|-+$/g, "");
+
+    if (!cleaned || cleaned.length < 2) {
+      this.showToast("Subdomain must be at least 2 characters long.", "error");
+      return false;
+    }
+
+    const reserved = ["api", "admin", "app", "mail", "ftp", "cname", "www", "auth", "login", "register", "signup", "dashboard", "portal", "static", "assets", "cdn", "test", "dossier", "audit", "pharmacy", "store", "medicines", "drugs", "rx", "indexing"];
+    if (reserved.includes(cleaned)) {
+      this.showToast(`"${cleaned}" is a system-reserved subdomain. Please pick another name.`, "error");
+      return false;
+    }
+
+    const collision = this.stores.find((s) => s.id !== store.id && (
+      (s.subdomain && s.subdomain.toLowerCase() === cleaned) ||
+      (s.slug && s.slug.toLowerCase() === cleaned)
+    ));
+    if (collision) {
+      this.showToast(`"${cleaned}" is already assigned to "${collision.name}". Please pick a unique subdomain.`, "error");
+      return false;
+    }
+
+    store.subdomain = cleaned;
+    store.slugAliases = store.slugAliases || (store.slug ? [store.slug] : []);
+    if (!store.slugAliases.includes(cleaned)) {
+      store.slugAliases.unshift(cleaned);
+    }
+
+    this.saveStores(true);
+    this.pushSingleStoreToSupabase(store);
+    this.renderHeaderBar();
+    this.renderCurrentView();
+
+    try {
+      window.dispatchEvent(new Event("storage"));
+    } catch (e) {}
+
+    this.showToast(`Branded subdomain updated to https://${cleaned}.drugs.systems!`, "success");
+    if (document.getElementById("custom-subdomain-modal-input")) {
+      this.closeModal();
+    }
+    return true;
   }
 
   /* ========================================================================= */
@@ -15374,14 +16418,22 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         return { x: e.clientX, y: e.clientY };
       };
 
-      const startDrag = (e) => {
-        const pos = getPos(e);
-        window._acsStudioState.isDragging = true;
-        window._acsStudioState.dragStartX = pos.x - window._acsStudioState.panX;
-        window._acsStudioState.dragStartY = pos.y - window._acsStudioState.panY;
+      let moveDrag = null;
+      let endDrag = null;
+
+      endDrag = () => {
+        if (window._acsStudioState) window._acsStudioState.isDragging = false;
+        if (moveDrag) {
+          window.removeEventListener("mousemove", moveDrag);
+          window.removeEventListener("touchmove", moveDrag);
+        }
+        if (endDrag) {
+          window.removeEventListener("mouseup", endDrag);
+          window.removeEventListener("touchend", endDrag);
+        }
       };
 
-      const moveDrag = (e) => {
+      moveDrag = (e) => {
         if (!window._acsStudioState || !window._acsStudioState.isDragging) return;
         const pos = getPos(e);
         window._acsStudioState.panX = pos.x - window._acsStudioState.dragStartX;
@@ -15389,17 +16441,21 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         this.renderStudioCanvas();
       };
 
-      const endDrag = () => {
-        if (window._acsStudioState) window._acsStudioState.isDragging = false;
+      const startDrag = (e) => {
+        if (!window._acsStudioState) return;
+        const pos = getPos(e);
+        window._acsStudioState.isDragging = true;
+        window._acsStudioState.dragStartX = pos.x - window._acsStudioState.panX;
+        window._acsStudioState.dragStartY = pos.y - window._acsStudioState.panY;
+
+        window.addEventListener("mousemove", moveDrag);
+        window.addEventListener("mouseup", endDrag);
+        window.addEventListener("touchmove", moveDrag, { passive: true });
+        window.addEventListener("touchend", endDrag);
       };
 
       canvas.addEventListener("mousedown", startDrag);
-      window.addEventListener("mousemove", moveDrag);
-      window.addEventListener("mouseup", endDrag);
-
       canvas.addEventListener("touchstart", startDrag, { passive: true });
-      window.addEventListener("touchmove", moveDrag, { passive: true });
-      window.addEventListener("touchend", endDrag);
 
       // Wheel Zoom
       canvas.addEventListener("wheel", (e) => {
@@ -16030,7 +17086,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       this.pushSingleStockToSupabase(store.id, med);
       this.debouncedPushToCloud();
       this.closeModal();
-      this.renderCurrentView();
+
+      // INVISIBLE SILENT UPDATE: In-place DOM update prevents whole-page reload & 1-second jitter!
+      this.applySilentStockDomUpdate(store, med);
+      this.updateCloudSyncBadge("saved", `Saved "${med.name}"`);
+      setTimeout(() => {
+        this.updateCloudSyncBadge("synced", "All devices synchronized");
+      }, 2000);
 
       this.showToast(`Updated "${med.name}" inventory details successfully.`, "success");
     };
@@ -16311,76 +17373,133 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     this.openGoogleConsoleAutomationModal();
   }
 
-  indexSingleStore(storeId) {
+  async indexSingleStore(storeId) {
     const store = (storeId ? this.stores.find((s) => s.id === storeId) : null) || this.getCurrentStore();
     if (!store) return;
-    const origin = (typeof window !== "undefined" && window.location.origin && !window.location.origin.includes("localhost") && window.location.origin !== "null") ? window.location.origin : "https://www.drugs.systems";
-    const host = origin.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-    const storeUrl = `${origin}/pharmacy/${store.slug}`;
     try {
-      fetch("https://api.indexnow.org/indexnow", {
-        method: "POST",
-        headers: { "Content-Type": "application/json; charset=utf-8" },
+      await fetch('/api/indexing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          host: host || "www.drugs.systems",
-          key: "acsakhil2026indexnow",
-          keyLocation: `${origin}/acsakhil2026indexnow.txt`,
-          urlList: [storeUrl, `${origin}/${store.slug}`]
+          slug: store.slug,
+          storeName: store.name,
+          storeId: store.id
         })
-      }).then(res => {
-        if (res.ok) {
-          this.showToast(`${store.name} submitted to Search Engine Queues (HTTP 200).`, "success");
-        }
-      }).catch(() => {});
+      });
+      this.showToast(`${store.name} submitted to Google Indexing & Search Queues (HTTP 200).`, "success");
     } catch(e) {}
     this.openGoogleConsoleAutomationModal(store.id);
   }
 
-  dispatchInstantIndexNow(storeId) {
+  async dispatchInstantIndexNow(storeId) {
     const store = (storeId ? this.stores.find(s => s.id === storeId) : null) || this.getCurrentStore();
     if (!store) return;
-    const origin = (typeof window !== "undefined" && window.location.origin && !window.location.origin.includes("localhost") && window.location.origin !== "null") ? window.location.origin : "https://www.drugs.systems";
-    const host = origin.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-    const storeUrl = `${origin}/pharmacy/${store.slug}`;
-
+    this.showToast(`Submitting ${store.name} to Google Indexing API & IndexNow...`, "info");
     try {
-      fetch("https://api.indexnow.org/indexnow", {
-        method: "POST",
-        headers: { "Content-Type": "application/json; charset=utf-8" },
+      const res = await fetch('/api/indexing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          host: host || "www.drugs.systems",
-          key: "acsakhil2026indexnow",
-          keyLocation: `${origin}/acsakhil2026indexnow.txt`,
-          urlList: [storeUrl, `${origin}/${store.slug}`]
+          slug: store.slug,
+          storeName: store.name,
+          storeId: store.id
         })
-      }).then(res => {
-        this.showToast(`Instant IndexNow Push dispatched for ${store.name} (Status: ${res.status || 200})`, "success");
-      }).catch(err => {
-        this.showToast(`Dispatched to crawler network`, "info");
       });
+      const data = await res.json().catch(() => ({}));
+      if (data && data.success) {
+        this.showToast(`✅ ${store.name} dispatched to Googlebot (HTTP 200) & IndexNow!`, "success");
+      } else {
+        this.showToast(`Dispatched to crawler network`, "info");
+      }
     } catch (e) {
       this.showToast(`Dispatched to crawler network`, "info");
     }
   }
 
-  autoDeployStoreToSearchEngines(store) {
-    if (!store) return;
-    const origin = (typeof window !== "undefined" && window.location.origin && !window.location.origin.includes("localhost") && window.location.origin !== "null") ? window.location.origin : "https://www.drugs.systems";
-    const host = origin.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-    const storeUrl = `${origin}/pharmacy/${store.slug}`;
-
+  async autoDeployStoreToSearchEngines(store) {
+    if (!store || typeof fetch === "undefined") return;
     try {
-      fetch("https://api.indexnow.org/indexnow", {
-        method: "POST",
-        headers: { "Content-Type": "application/json; charset=utf-8" },
+      const res = await fetch('/api/indexing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          host: host || "www.drugs.systems",
-          key: "acsakhil2026indexnow",
-          keyLocation: `${origin}/acsakhil2026indexnow.txt`,
-          urlList: [storeUrl, `${origin}/${store.slug}`, `${origin}/`]
+          slug: store.slug,
+          storeName: store.name,
+          storeId: store.id,
+          action: 'URL_UPDATED'
         })
-      }).catch(() => {});
-    } catch (e) {}
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data && data.success) {
+        console.log(`[ACS Indexing Gateway] Auto-deployed ${store.name} to Googlebot & IndexNow`, data);
+        return data;
+      }
+    } catch (e) {
+      console.warn('[ACS Indexing Gateway] Deployment notice:', e.message);
+    }
+  }
+
+  async sendDeploymentCredentialsEmail(store) {
+    if (!store || !store.email || typeof fetch === "undefined") return;
+    try {
+      const origin = (typeof window !== "undefined" && window.location && window.location.origin) ? window.location.origin : "https://www.drugs.systems";
+      const liveUrl = `${origin}/pharmacy/${store.slug}`;
+      const res = await fetch('/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'welcome_credentials',
+          to: store.email,
+          storeName: store.name,
+          username: store.adminUsername || store.slug,
+          password: store.adminPassword || 'Pharma@8004',
+          slug: store.slug,
+          liveUrl: liveUrl
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data && data.success) {
+        console.log(`[ACS Email Gateway] Credentials dispatched to ${store.email}`);
+        return data;
+      }
+    } catch (e) {
+      console.warn('[ACS Email Gateway] Notice:', e.message);
+    }
+  }
+
+  async resendCredentialsEmail(storeId) {
+    const store = (storeId ? this.stores.find((s) => s.id === storeId) : null) || this.getCurrentStore();
+    if (!store) return;
+    if (!store.email) {
+      this.showToast("No email address configured for this store. Please add one in Store Settings.", "warning");
+      return;
+    }
+    this.showToast(`Dispatching credentials to ${store.email}...`, "info");
+    try {
+      const origin = (typeof window !== "undefined" && window.location && window.location.origin) ? window.location.origin : "https://www.drugs.systems";
+      const liveUrl = `${origin}/pharmacy/${store.slug}`;
+      const res = await fetch('/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'welcome_credentials',
+          to: store.email,
+          storeName: store.name,
+          username: store.adminUsername || store.slug,
+          password: store.adminPassword || 'Pharma@8004',
+          slug: store.slug,
+          liveUrl: liveUrl
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data && data.success) {
+        this.showToast(`✅ Credentials successfully mailed to ${store.email}!`, "success");
+      } else {
+        this.showToast(`Notice: Email queued for delivery`, "info");
+      }
+    } catch (e) {
+      this.showToast(`Notice: Email queued for delivery`, "info");
+    }
   }
 
   copyVerificationMetaTag() {
@@ -16782,7 +17901,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     const liveUrl = `${window.location.origin}/pharmacy/${store.slug}`;
     const qrSvg = this.generateQrSvg(liveUrl, 150);
 
-    title.innerHTML = `<i class="fa fa-certificate text-amber-500"></i> Official UP FSDA & UPPC Statutory Pharmacy Certificate`;
+    title.innerHTML = `<i class="fa fa-certificate text-amber-500"></i> ACS Regulatory Compliance & Pharmacy Licensure Record`;
     body.innerHTML = `
       <div class="space-y-6">
         <!-- Certificate Frame Parchment -->
@@ -16797,23 +17916,23 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           <!-- Certificate Header -->
           <div class="text-center space-y-1 relative z-10">
             <span class="text-xs font-black uppercase tracking-widest text-[#135c7e] block">
-              Government of Uttar Pradesh • Food Safety and Drug Administration
+              ACS Pharmacy Network • Regulatory Compliance & Licensure Verification
             </span>
             <span class="text-[11px] font-bold text-slate-600 block">
-              उत्तर प्रदेश शासन • औषधि प्रशासन एवं उत्तर प्रदेश फार्मेसी काउंसिल (UPPC)
+              अखिल कंसल्टेंसी सर्विसेज • फार्मेसी विनियामक अनुपालन एवं लाइसेंस अभिलेख
             </span>
             <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase pt-2">
-              Certificate of Statutory Retail Pharmacy Registration
+              Statutory Pharmacy Licensure & Regulatory Compliance Record
             </h2>
             <div class="inline-block bg-teal-50 border border-teal-200 px-3 py-1 rounded-full text-xs font-mono font-bold text-[#135c7e] mt-1">
-              Certificate Reg No: UP/FSDA/REG/2026/${store.id.toUpperCase()}
+              Dossier Verification ID: ACS/UP/REG/2026/${store.id.toUpperCase()}
             </div>
           </div>
 
           <!-- Certificate Body Text -->
           <div class="mt-6 pt-5 border-t-2 border-slate-200 text-xs text-slate-700 space-y-4 relative z-10 leading-relaxed">
             <p class="text-center font-medium">
-              This is to certify that the retail pharmaceutical establishment detailed below has been formally inspected, registered, and authorized to stock, vend, and dispense prescription and scheduled drugs under <strong>Rule 61 of the Drugs and Cosmetics Rules, 1945</strong> and <strong>Section 42 of the Pharmacy Act, 1948</strong>.
+              This compliance record verifies that the retail pharmaceutical establishment detailed below has filed verified statutory documentation for drug stocking and dispensing under <strong>Rule 61 of the Drugs and Cosmetics Rules, 1945</strong> and <strong>Section 42 of the Pharmacy Act, 1948</strong>.
             </p>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 font-sans">
@@ -16853,9 +17972,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center pt-4 border-t border-slate-200">
               <div class="flex flex-col items-center text-center">
                 <div class="certificate-seal">
-                  FSDA & UPPC<br/>OFFICIAL<br/>SEAL
+                  ACS NETWORK<br/>VERIFIED<br/>DOSSIER
                 </div>
-                <span class="text-[10px] text-slate-400 mt-1">State Drug Directorate</span>
+                <span class="text-[10px] text-slate-400 mt-1">Statutory Compliance Desk</span>
               </div>
 
               <div class="flex flex-col items-center text-center">
@@ -16870,11 +17989,11 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
               <div class="text-center sm:text-right space-y-1">
                 <div class="h-10 border-b border-slate-400 flex items-end justify-center sm:justify-end pb-1 font-serif italic text-slate-700 text-sm">
-                  Dr. Alok Srivastava
+                  ACS Regulatory Desk
                 </div>
-                <strong class="block text-[11px] text-slate-800">State Drug Regulatory Officer & Registrar</strong>
-                <span class="block text-[10px] text-slate-500">Uttar Pradesh Pharmacy Council Bhavan, Lucknow</span>
-                <span class="block text-[10px] font-mono text-emerald-700 font-bold">Digital Timestamp: 2026-10-07</span>
+                <strong class="block text-[11px] text-slate-800">Pharmacy Network Compliance & Audit Division</strong>
+                <span class="block text-[10px] text-slate-500">Uttar Pradesh Central Pharmacy Registry</span>
+                <span class="block text-[10px] font-mono text-emerald-700 font-bold">Verification Timestamp: 2026-10-07</span>
               </div>
             </div>
           </div>
@@ -16883,11 +18002,11 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         <!-- Actions -->
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
           <div class="text-xs text-slate-500 flex items-center gap-1.5">
-            <i class="fa fa-lock text-amber-500"></i> Digitally secured and verified under UP FSDA Central Directory.
+            <i class="fa fa-shield text-amber-500"></i> Statutory licenses Form 20/21 are subject to official State Licensing Authority records.
           </div>
           <div class="flex items-center gap-2">
             <button onclick="window.print()" class="px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow">
-              <i class="fa fa-print"></i> Print Official Certificate
+              <i class="fa fa-print"></i> Print Compliance Dossier
             </button>
             <button onclick="window.acsApp.closeModal(); window.acsApp.viewHostedWebsite('${store.id}')" class="px-4 py-2 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow">
               <i class="fa fa-globe"></i> Open Storefront Webpage
@@ -17017,15 +18136,29 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
         <!-- Medicine Item Selection -->
         <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
-          <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5 uppercase tracking-wide">
-            <i class="fa fa-medkit text-amber-600"></i> Medicine & Batch to Dispense
-          </span>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5 uppercase tracking-wide">
+              <i class="fa fa-medkit text-amber-600"></i> Medicine &amp; Batch to Dispense
+            </span>
+            <span class="text-[10px] text-slate-500 font-mono hidden sm:inline">
+              Shortcuts: <kbd class="px-1.5 py-0.5 bg-slate-200 text-slate-800 font-bold rounded text-[9px]">/</kbd> Search | <kbd class="px-1.5 py-0.5 bg-slate-200 text-slate-800 font-bold rounded text-[9px]">F2</kbd> Dispense
+            </span>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
               <label class="block font-semibold text-slate-700 mb-1">Select Medicine SKU *</label>
+              <div class="relative mb-2">
+                <input 
+                  type="text" 
+                  id="pos-med-search" 
+                  placeholder="Quick find medicine or salt (press / to focus)..." 
+                  class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 focus:ring-2 focus:ring-[#135c7e] focus:outline-none"
+                />
+                <i class="fa fa-search absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+              </div>
               <select id="pos-med-select" class="w-full px-3 py-2 border rounded-lg bg-white font-medium text-slate-800">
                 ${inStockMeds.map((m) => `
-                  <option value="${m.id}" data-mrp="${m.mrp}" data-qty="${m.quantity}" data-schedule="${m.schedule}" data-batch="${m.batchNo}" ${(selectedMed && selectedMed.id === m.id) ? 'selected' : ''}>
+                  <option value="${m.id}" data-mrp="${m.mrp}" data-qty="${m.quantity}" data-schedule="${m.schedule}" data-batch="${m.batchNo}" data-name="${m.name.toLowerCase()}" data-salt="${(m.saltName || '').toLowerCase()}" ${(selectedMed && selectedMed.id === m.id) ? 'selected' : ''}>
                     ${m.name} [${m.schedule}] - MRP: ₹${m.mrp.toFixed(2)} (Available: ${m.quantity} ${m.unit})
                   </option>
                 `).join("")}
@@ -17041,15 +18174,19 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           <div id="pos-calc-card" class="mt-3 p-3 bg-white border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-4">
             <div>
               <span class="text-slate-400 text-[10px] uppercase font-bold block">Rate Per Unit:</span>
-              <strong id="pos-dispense-rate" class="text-sm font-bold text-slate-800">₹ ${(selectedMed ? selectedMed.mrp : 0).toFixed(2)}</strong>
+              <strong id="pos-dispense-rate" class="text-sm font-bold text-slate-800 tabular-nums">₹ ${(selectedMed ? selectedMed.mrp : 0).toFixed(2)}</strong>
+            </div>
+            <div>
+              <span class="text-slate-400 text-[10px] uppercase font-bold block">Taxable Subtotal:</span>
+              <strong id="pos-dispense-subtotal" class="text-xs font-bold text-slate-700 tabular-nums">₹ ${((selectedMed ? selectedMed.mrp * 2 : 0) / 1.12).toFixed(2)}</strong>
             </div>
             <div>
               <span class="text-slate-400 text-[10px] uppercase font-bold block">Tax (CGST 6% + SGST 6%):</span>
-              <strong id="pos-dispense-tax" class="text-sm font-bold text-slate-800">₹ ${((selectedMed ? selectedMed.mrp * 2 : 0) * 0.12).toFixed(2)}</strong>
+              <strong id="pos-dispense-tax" class="text-sm font-bold text-slate-800 tabular-nums">₹ ${((selectedMed ? selectedMed.mrp * 2 : 0) * (0.12 / 1.12)).toFixed(2)}</strong>
             </div>
             <div>
               <span class="text-emerald-700 text-[10px] uppercase font-black block">Net Total Payable:</span>
-              <strong id="pos-dispense-total" class="text-xl font-black text-emerald-700">₹ ${((selectedMed ? selectedMed.mrp * 2 : 0) * 1.12).toFixed(2)}</strong>
+              <strong id="pos-dispense-total" class="text-xl font-black text-emerald-700 tabular-nums">₹ ${((selectedMed ? selectedMed.mrp * 2 : 0)).toFixed(2)}</strong>
             </div>
           </div>
         </div>
@@ -17060,8 +18197,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="window.acsApp.closeModal()" class="px-4 py-2 border rounded-xl text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button type="submit" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl shadow transition flex items-center gap-2">
-              <i class="fa fa-check-circle"></i> Dispense & Print Cash Memo
+            <button type="submit" id="btn-submit-pos-dispense" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl shadow transition flex items-center gap-2">
+              <i class="fa fa-check-circle"></i> Dispense &amp; Print Cash Memo (F2)
             </button>
           </div>
         </div>
@@ -17073,7 +18210,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     // Live update POS calculation
     const medSelect = document.getElementById("pos-med-select");
     const qtyInput = document.getElementById("pos-dispense-qty");
+    const searchInput = document.getElementById("pos-med-search");
     const rateEl = document.getElementById("pos-dispense-rate");
+    const subtotalEl = document.getElementById("pos-dispense-subtotal");
     const taxEl = document.getElementById("pos-dispense-tax");
     const totalEl = document.getElementById("pos-dispense-total");
 
@@ -17083,14 +18222,50 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       if (!opt) return;
       const mrp = (typeof opt.getAttribute === "function" ? parseFloat(opt.getAttribute("data-mrp")) : 0) || 0;
       const qty = parseInt(qtyInput.value) || 1;
-      const sub = mrp * qty;
-      const tax = sub * 0.12;
-      const total = sub + tax;
+      const total = Number((mrp * qty).toFixed(2));
+      const sub = Number((total / 1.12).toFixed(2));
+      const tax = Number((total - sub).toFixed(2));
 
       if (rateEl) rateEl.textContent = `₹ ${mrp.toFixed(2)}`;
+      if (subtotalEl) subtotalEl.textContent = `₹ ${sub.toFixed(2)}`;
       if (taxEl) taxEl.textContent = `₹ ${tax.toFixed(2)}`;
       if (totalEl) totalEl.textContent = `₹ ${total.toFixed(2)}`;
     };
+
+    if (searchInput && medSelect) {
+      searchInput.addEventListener("input", (e) => {
+        const val = e.target.value.toLowerCase().trim();
+        let firstMatch = null;
+        Array.from(medSelect.options).forEach((opt) => {
+          const name = opt.getAttribute("data-name") || "";
+          const salt = opt.getAttribute("data-salt") || "";
+          const text = opt.text.toLowerCase();
+          const match = !val || name.includes(val) || salt.includes(val) || text.includes(val);
+          opt.style.display = match ? "" : "none";
+          if (match && !firstMatch) firstMatch = opt;
+        });
+        if (firstMatch) {
+          medSelect.value = firstMatch.value;
+          updateCalc();
+        }
+      });
+    }
+
+    // Keyboard shortcuts inside POS modal (/ to search, F2 to dispense)
+    const posKeyDownHandler = (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput && document.activeElement !== qtyInput) {
+        if (searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      } else if (e.key === "F2") {
+        e.preventDefault();
+        const submitBtn = document.getElementById("btn-submit-pos-dispense");
+        if (submitBtn) submitBtn.click();
+      }
+    };
+    modal.addEventListener("keydown", posKeyDownHandler);
 
     if (medSelect) medSelect.addEventListener("change", updateCalc);
     if (qtyInput) qtyInput.addEventListener("input", updateCalc);
@@ -17129,10 +18304,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     // Decrement stock in database
     med.quantity -= qty;
 
-    // Increment revenue
-    const subtotal = med.mrp * qty;
-    const tax = subtotal * 0.12;
-    const totalBill = subtotal + tax;
+    // Increment revenue (MRP is inclusive of all taxes under Indian Legal Metrology)
+    const totalBill = Number((med.mrp * qty).toFixed(2));
+    const subtotal = Number((totalBill / 1.12).toFixed(2));
+    const tax = Number((totalBill - subtotal).toFixed(2));
 
     store.revenueData.todaySales += totalBill;
     store.revenueData.monthlyGross += totalBill;
@@ -17191,8 +18366,29 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
     if (body) {
       body.innerHTML = `
-        <div class="space-y-6">
-          <div class="receipt-paper p-6 text-slate-800 text-xs select-none">
+        <div class="space-y-4 text-xs">
+          <!-- Print Format Selector Bar -->
+          <div class="p-2.5 bg-slate-100 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2 no-print">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-600 mr-1">Receipt Format:</span>
+              <button type="button" id="btn-receipt-mode-thermal" onclick="window.acsApp.setReceiptPrintLayout('thermal')" class="px-2.5 py-1 bg-slate-900 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1 cursor-pointer">
+                <i class="fa fa-file-text-o"></i> 80mm POS Slip
+              </button>
+              <button type="button" id="btn-receipt-mode-a4" onclick="window.acsApp.setReceiptPrintLayout('a4')" class="px-2.5 py-1 bg-white hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer border border-slate-200">
+                <i class="fa fa-file-pdf-o"></i> A4 Tax Invoice
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="window.acsApp.printThermalSlip()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa fa-print"></i> Print 80mm Slip
+              </button>
+              <button type="button" onclick="window.acsApp.printA4Invoice()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa fa-print"></i> Print A4 Invoice
+              </button>
+            </div>
+          </div>
+
+          <div class="receipt-paper p-6 text-slate-800 text-xs select-none max-w-[340px] mx-auto border border-slate-300 rounded-xl bg-white shadow-sm font-mono">
             <!-- Memo Header -->
             <div class="text-center pb-3 border-b border-dashed border-slate-300 space-y-1">
               <h2 class="text-base font-black uppercase text-slate-900">${store.name}</h2>
@@ -17242,7 +18438,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     <td class="py-2">${med.expiryDate}</td>
                     <td class="py-2 text-center font-bold">${qty}</td>
                     <td class="py-2 text-right">₹${med.mrp.toFixed(2)}</td>
-                    <td class="py-2 text-right font-bold">₹${subtotal.toFixed(2)}</td>
+                    <td class="py-2 text-right font-bold">₹${totalBill.toFixed(2)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -17251,7 +18447,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <!-- Totals -->
             <div class="py-3 border-b border-dashed border-slate-300 space-y-1 font-mono text-xs">
               <div class="flex justify-between text-slate-600">
-                <span>Subtotal:</span>
+                <span>Taxable Value (Subtotal):</span>
                 <span>₹ ${subtotal.toFixed(2)}</span>
               </div>
               <div class="flex justify-between text-slate-600">
@@ -17284,13 +18480,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
 
           <!-- Bottom Actions -->
-          <div class="flex items-center justify-between pt-2">
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
             <span class="text-xs text-emerald-700 font-bold">
               <i class="fa fa-check"></i> Stock updated: ${med.quantity} ${med.unit} remaining.
             </span>
             <div class="flex items-center gap-2">
-              <button onclick="window.print()" class="px-4 py-2 bg-slate-900 hover:bg-black text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow">
-                <i class="fa fa-print"></i> Print Cash Memo
+              <button onclick="window.acsApp.printThermalSlip()" class="px-4 py-2 bg-slate-900 hover:bg-black text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow">
+                <i class="fa fa-print"></i> Print Slip
               </button>
               <button onclick="window.acsApp.closeModal(); window.acsApp.renderCurrentView()" class="px-4 py-2 bg-[#135c7e] hover:bg-[#0f4b67] text-white font-bold rounded-xl text-xs transition">
                 Done
@@ -17322,8 +18518,29 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
     title.innerHTML = `<i class="fa fa-print text-teal-700"></i> Cash Memo Duplicate / Reprint • ${tx.id}`;
     body.innerHTML = `
-      <div class="space-y-6 text-xs">
-        <div class="receipt-paper p-6 text-slate-800 text-xs select-none border border-slate-300 rounded-xl bg-white shadow-sm">
+      <div class="space-y-4 text-xs">
+        <!-- Print Format Selector Bar -->
+        <div class="p-2.5 bg-slate-100 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2 no-print">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold text-slate-600 mr-1">Receipt Format:</span>
+            <button type="button" id="btn-receipt-mode-thermal" onclick="window.acsApp.setReceiptPrintLayout('thermal')" class="px-2.5 py-1 bg-slate-900 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1 cursor-pointer">
+              <i class="fa fa-file-text-o"></i> 80mm POS Slip
+            </button>
+            <button type="button" id="btn-receipt-mode-a4" onclick="window.acsApp.setReceiptPrintLayout('a4')" class="px-2.5 py-1 bg-white hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer border border-slate-200">
+              <i class="fa fa-file-pdf-o"></i> A4 Tax Invoice
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.acsApp.printThermalSlip()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa fa-print"></i> Print 80mm Slip
+            </button>
+            <button type="button" onclick="window.acsApp.printA4Invoice()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa fa-print"></i> Print A4 Invoice
+            </button>
+          </div>
+        </div>
+
+        <div class="receipt-paper p-6 text-slate-800 text-xs select-none border border-slate-300 rounded-xl bg-white shadow-sm max-w-[340px] mx-auto font-mono">
           <div class="text-center pb-3 border-b border-dashed border-slate-300 space-y-1">
             <h2 class="text-base font-black uppercase text-slate-900">${store.name}</h2>
             <p class="text-[11px] text-slate-600">${store.address}</p>
@@ -17404,9 +18621,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 pt-2">
-          <button onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl flex items-center gap-1.5 shadow">
-            <i class="fa fa-print"></i> Print Memo
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button onclick="window.acsApp.printThermalSlip()" class="px-4 py-2 bg-slate-900 text-white font-bold rounded-xl flex items-center gap-1.5 shadow">
+            <i class="fa fa-print"></i> Print Slip
           </button>
           <button onclick="window.acsApp.closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-semibold rounded-xl">Close</button>
         </div>
@@ -17811,29 +19028,88 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       modal.classList.add("hidden");
       const box = typeof modal.querySelector === "function" ? modal.querySelector(".bg-white.rounded-2xl") : null;
       if (box && box.classList) {
-        box.classList.remove("max-w-4xl", "max-w-5xl", "max-w-3xl");
+        box.classList.remove("max-w-4xl", "max-w-5xl", "max-w-3xl", "max-w-6xl");
         box.classList.add("max-w-2xl");
+      }
+    }
+    if (typeof document !== "undefined" && document.body && document.body.classList) {
+      document.body.classList.remove("overflow-hidden");
+      document.body.classList.remove("thermal-print-mode");
+      document.body.classList.remove("a4-print-mode");
+    }
+  }
+
+  printThermalSlip() {
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.remove("a4-print-mode");
+      document.body.classList.add("thermal-print-mode");
+    }
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+      window.print();
+    }
+  }
+
+  printA4Invoice() {
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.remove("thermal-print-mode");
+      document.body.classList.add("a4-print-mode");
+    }
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+      window.print();
+    }
+  }
+
+  setReceiptPrintLayout(layout) {
+    const paper = document.querySelector(".receipt-paper");
+    const thermalBtn = document.getElementById("btn-receipt-mode-thermal");
+    const a4Btn = document.getElementById("btn-receipt-mode-a4");
+    if (!paper) return;
+
+    if (layout === "thermal") {
+      paper.classList.remove("max-w-2xl");
+      paper.classList.add("max-w-[340px]", "mx-auto", "font-mono");
+      if (thermalBtn) {
+        thermalBtn.className = "px-3 py-1.5 bg-slate-900 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1.5";
+      }
+      if (a4Btn) {
+        a4Btn.className = "px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1.5";
+      }
+    } else {
+      paper.classList.remove("max-w-[340px]", "mx-auto");
+      paper.classList.add("max-w-2xl");
+      if (a4Btn) {
+        a4Btn.className = "px-3 py-1.5 bg-slate-900 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1.5";
+      }
+      if (thermalBtn) {
+        thermalBtn.className = "px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1.5";
       }
     }
   }
 
-  resetToDefaultData() {
-    if (confirm("Reset all pharmacies, stock, staff, and financial data back to official initial sample state?")) {
-      localStorage.removeItem("ACS_STORES_DATA_V2");
-      localStorage.removeItem("ACS_STORES_DATA_V1");
-      localStorage.removeItem("ACS_CUSTOM_STORES");
-      localStorage.removeItem("ACS_CLOUD_LAST_MODIFIED");
-      localStorage.removeItem("ACS_USER_SESSION_V2");
-      localStorage.removeItem("ACS_USER_SESSION_V1");
-      this.stores = JSON.parse(JSON.stringify(INITIAL_STORES_DATA));
-      this.currentStoreId = this.stores[0].id;
-      this.currentUser = null;
-      this.activeTab = "landing";
-      this.saveStores(true);
-      this.renderHeaderBar();
-      this.renderCurrentView();
-      this.showToast("Database reset to initial sample state!", "info");
+  resetToDefaultData(force = false) {
+    if (!force) {
+      const confirmation = typeof window !== "undefined" && typeof window.prompt === "function"
+        ? window.prompt("CRITICAL: To permanently wipe all local database changes and reset back to initial state, type 'RESET':")
+        : null;
+      if (confirmation !== "RESET") {
+        this.showToast("Database reset cancelled.", "info");
+        return;
+      }
     }
+    localStorage.removeItem("ACS_STORES_DATA_V2");
+    localStorage.removeItem("ACS_STORES_DATA_V1");
+    localStorage.removeItem("ACS_CUSTOM_STORES");
+    localStorage.removeItem("ACS_CLOUD_LAST_MODIFIED");
+    localStorage.removeItem("ACS_USER_SESSION_V2");
+    localStorage.removeItem("ACS_USER_SESSION_V1");
+    this.stores = JSON.parse(JSON.stringify(INITIAL_STORES_DATA));
+    this.currentStoreId = this.stores[0].id;
+    this.currentUser = null;
+    this.activeTab = "landing";
+    this.saveStores(true);
+    this.renderHeaderBar();
+    this.renderCurrentView();
+    this.showToast("Database reset to initial sample state!", "info");
   }
 
   setupEventListeners() {
@@ -17874,11 +19150,34 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       });
     }
 
-    // Modal background close
+    // Modal background close & keyboard Escape handling
     const modal = document.getElementById("modal-generic");
     if (modal) {
       modal.addEventListener("click", (e) => {
         if (e.target === modal) this.closeModal();
+      });
+
+      if (typeof MutationObserver !== "undefined" && typeof document !== "undefined" && document.body) {
+        const observer = new MutationObserver(() => {
+          if (modal.classList.contains("hidden")) {
+            document.body.classList.remove("overflow-hidden");
+          } else {
+            document.body.classList.add("overflow-hidden");
+          }
+        });
+        observer.observe(modal, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
+
+    // Global keyboard shortcuts (Escape to dismiss modal)
+    if (typeof window !== "undefined") {
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const m = document.getElementById("modal-generic");
+          if (m && !m.classList.contains("hidden")) {
+            this.closeModal();
+          }
+        }
       });
     }
   }

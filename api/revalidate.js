@@ -30,7 +30,6 @@ module.exports = async (req, res) => {
     const pathsToRevalidate = [];
     if (slug) {
       pathsToRevalidate.push(`/pharmacy/${slug}`);
-      pathsToRevalidate.push(`/${slug}`);
     } else {
       pathsToRevalidate.push('/');
       pathsToRevalidate.push('/sitemap.xml');
@@ -49,9 +48,14 @@ module.exports = async (req, res) => {
       }
     }
 
-    // 2. Automated Search Engine Ping via IndexNow
+    // 2. Automated Search Engine Ping via IndexNow & Google Indexing API
     const pingUrls = pathsToRevalidate.map(p => `https://${HOST_DOMAIN}${p}`);
     await dispatchIndexNow(pingUrls).catch(e => console.warn('IndexNow notice:', e.message));
+
+    try {
+      const { notifyGoogleIndexing } = require('../google_indexing.js');
+      await notifyGoogleIndexing(pingUrls).catch(e => console.warn('Google Indexing notice:', e.message));
+    } catch (_) {}
 
     return res.status(200).json({
       success: true,

@@ -14,7 +14,8 @@ const https = require('https');
 const crypto = require('crypto');
 
 const baseDir = __dirname;
-const KEY_FILE = path.join(baseDir, 'google-service-account.json');
+const SECRETS_KEY_FILE = path.join(baseDir, 'config', 'secrets', 'google-service-account.json');
+const LEGACY_KEY_FILE = path.join(baseDir, 'google-service-account.json');
 const BASE_ORIGIN = process.env.INDEXING_BASE_ORIGIN || 'https://www.drugs.systems';
 
 function base64UrlEncode(str) {
@@ -131,17 +132,23 @@ function publishUrlToGoogle(accessToken, url, action = 'URL_UPDATED') {
 async function notifyGoogleIndexing(urlsToPublish = null) {
   let credentials = null;
 
-  if (fs.existsSync(KEY_FILE)) {
-    try {
-      credentials = JSON.parse(fs.readFileSync(KEY_FILE, 'utf8'));
-    } catch (e) {
-      console.error(`[Google Indexing API] Error reading ${KEY_FILE}:`, e.message);
-    }
-  } else if (process.env.GOOGLE_SERVICE_ACCOUNT_KEY) {
+  if (process.env.GOOGLE_SERVICE_ACCOUNT_KEY) {
     try {
       credentials = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_KEY);
     } catch (e) {
       console.error('[Google Indexing API] Error parsing GOOGLE_SERVICE_ACCOUNT_KEY:', e.message);
+    }
+  } else if (fs.existsSync(SECRETS_KEY_FILE)) {
+    try {
+      credentials = JSON.parse(fs.readFileSync(SECRETS_KEY_FILE, 'utf8'));
+    } catch (e) {
+      console.error(`[Google Indexing API] Error reading ${SECRETS_KEY_FILE}:`, e.message);
+    }
+  } else if (fs.existsSync(LEGACY_KEY_FILE)) {
+    try {
+      credentials = JSON.parse(fs.readFileSync(LEGACY_KEY_FILE, 'utf8'));
+    } catch (e) {
+      console.error(`[Google Indexing API] Error reading ${LEGACY_KEY_FILE}:`, e.message);
     }
   }
 
@@ -151,7 +158,7 @@ async function notifyGoogleIndexing(urlsToPublish = null) {
     console.log('1. Open Google Cloud Console -> Enable "Web Search Indexing API"');
     console.log('2. Create a Service Account, generate a JSON Key');
     console.log('3. In Google Search Console, add the service account email as an Owner/User');
-    console.log(`4. Place the key file at: ${KEY_FILE}`);
+    console.log(`4. Place the key file at: ${SECRETS_KEY_FILE}`);
     return { status: 'skipped', reason: 'no_key_file' };
   }
 
@@ -164,12 +171,11 @@ async function notifyGoogleIndexing(urlsToPublish = null) {
     if (!targetUrls || !targetUrls.length) {
       // Default to stores from data.js
       const dataCode = fs.readFileSync(path.join(baseDir, 'data.js'), 'utf8');
-      const storesMatch = dataCode.match(/slug:\s*["']([^"']+)["']/g);
-      const slugs = storesMatch ? storesMatch.map(s => s.replace(/slug:\s*["']/, '').replace(/["']/, '')) : [];
+      const storesMatch = dataCode.match(/["']?slug["']?:\s*["']([^"']+)["']/g) || [];
+      const slugs = storesMatch.map(s => s.replace(/.*["']([^"']+)["']$/, '$1'));
       targetUrls = [
         BASE_ORIGIN,
-        ...slugs.map(slug => `${BASE_ORIGIN}/pharmacy/${slug}`),
-        ...slugs.map(slug => `${BASE_ORIGIN}/${slug}`)
+        ...slugs.map(slug => `${BASE_ORIGIN}/pharmacy/${slug}`)
       ];
     }
 

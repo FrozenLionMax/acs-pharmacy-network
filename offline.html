@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline Mode | ACS Pharmacy Network</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #0b1329;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .offline-card {
+      max-width: 480px;
+      width: 100%;
+      background: #151e33;
+      border: 1px solid #23314e;
+      border-radius: 1.25rem;
+      padding: 2.25rem;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fbbf24;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 1.25rem;
+    }
+    .icon {
+      font-size: 3.5rem;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 0.75rem;
+    }
+    p {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.85rem 1.5rem;
+      background: #135c7e;
+      color: #ffffff;
+      border: none;
+      border-radius: 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      text-decoration: none;
+    }
+    .action-btn:hover {
+      background: #0e445e;
+    }
+    .hint {
+      margin-top: 1.25rem;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="offline-card">
+    <div class="badge">
+      <span>●</span> ACS Offline Resilience Engine
+    </div>
+    <div class="icon">📡</div>
+    <h1>Working in Offline Mode</h1>
+    <p>
+      Your internet connection is currently unavailable. Any dispensing entries, stock lookups, or cash memo calculations you record in the POS will be automatically stored in local browser storage and synchronized as soon as network connectivity is restored.
+    </p>
+    <button class="action-btn" onclick="window.location.reload()">
+      Retry Connection
+    </button>
+    <div class="hint">
+      Uttar Pradesh Pharmacy Network • ACS Clinical Compliance Portal
+    </div>
+  </div>
+</body>
+</html>

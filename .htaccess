@@ -1,8 +1,36 @@
+# ==============================================================================
+# ACS Uttar Pradesh Pharmacy Platform - Apache Security Configuration
+# ==============================================================================
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # 1. Block access to hidden directories (.git, .env, etc.)
+  RewriteRule "(^|/)\.(?!well-known)" - [F]
+
+  # 2. Block access to sensitive file extensions (database, secrets, scripts)
+  <FilesMatch "(?i)\.(sql|py|env|json|md|log|bak|config|sh|bat)$">
+    # Allow public PWA manifest and IndexNow files only
+    <RequireAny>
+      Require expr "%{REQUEST_URI} =~ m#^/(manifest\.json|indexnow\.json)$#"
+      Require all denied
+    </RequireAny>
+  </FilesMatch>
+
+  # 3. Block directory listing
+  Options -Indexes
+
+  # 4. SPA Fallback routing
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set X-XSS-Protection "1; mode=block"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>

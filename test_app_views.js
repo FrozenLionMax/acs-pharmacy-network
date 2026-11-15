@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const repoDir = 'c:\\Users\\Acer\\Desktop\\medical data';
+const repoDir = path.resolve(__dirname);
 const dataCode = fs.readFileSync(path.join(repoDir, 'data.js'), 'utf8');
 const appCode = fs.readFileSync(path.join(repoDir, 'app.js'), 'utf8');
 
@@ -1460,15 +1460,15 @@ try {
     throw new Error('Custom domain aliases were not injected into slugAliases!');
   }
 
-  // 2. Open Custom Domain Modal & verify Hostinger DNS instructions
+  // 2. Open Subdomain Modal & verify automated subdomain controls
   app.openCustomDomainModal('store-up-2112');
   const domainModalTitle = mockElements['modal-generic-title'].innerHTML;
   const domainModalBody = mockElements['modal-generic-body'].innerHTML;
-  if (!domainModalTitle.includes('Custom Domain') || !domainModalBody.includes('cname.vercel-dns.com') || !domainModalBody.includes('76.76.21.21')) {
-    throw new Error('Custom Domain & Hostinger DNS modal did not render expected DNS records!');
+  if (!domainModalTitle.includes('Branded Pharmacy Web Address') || !domainModalBody.includes('custom-subdomain-modal-input')) {
+    throw new Error('Branded Pharmacy Web Address modal did not render expected subdomain controls!');
   }
-  if (!domainModalBody.includes('Record 1 (CNAME for www)') || !domainModalBody.includes('Record 2 (A Record for Root/Apex)')) {
-    throw new Error('DNS Zone configuration cards missing in modal!');
+  if (!domainModalBody.includes('drugs.systems') || !domainModalBody.includes('Update Subdomain &amp; Sync')) {
+    throw new Error('Subdomain update controls missing in modal!');
   }
 
   // 3. Test Routing resolution with apex custom domain
@@ -1487,10 +1487,10 @@ try {
     throw new Error(`WWW custom domain /audit routing failed! Store: ${app.currentStoreId}, SubTab: ${app.hostedSubTab}`);
   }
 
-  // 5. Test Store Detail View HTML rendering with custom domain
+  // 5. Test Store Detail View HTML rendering with branded subdomain
   const detailHtml = app.getStoreDetailViewHtml(ajayStore);
-  if (!detailHtml.includes('Custom Domain: ajaymedicines.in') || !detailHtml.includes('openCustomDomainModal')) {
-    throw new Error('Store detail view HTML missing custom domain banner or DNS button!');
+  if (!detailHtml.includes('Branded Subdomain') || !detailHtml.includes('openCustomDomainModal')) {
+    throw new Error('Store detail view HTML missing branded subdomain banner or customize button!');
   }
 
   // 6. Test domain removal and cleanup
@@ -1503,6 +1503,49 @@ try {
   mockWindow.location.hostname = 'www.drugs.systems';
   mockWindow.location.pathname = '/';
   console.log('Custom Domain & Hostinger DNS Setup Suite verified 100% successfully!');
+
+  // --- Testing Branded Subdomain Customizer & Subdomain Hostname Routing Suite ---
+  const subDeoriaStore = app.stores.find(s => s.id === 'store-up-001');
+  if (!subDeoriaStore) throw new Error('Deoria Drug House not found for subdomain testing!');
+
+  // 1. Test saving custom branded subdomain
+  const saveSubResult = app.saveStoreSubdomain('store-up-001', 'deoriadrughouse');
+  if (!saveSubResult || subDeoriaStore.subdomain !== 'deoriadrughouse') {
+    throw new Error(`Failed to save custom subdomain! Result: ${saveSubResult}, Subdomain: ${subDeoriaStore.subdomain}`);
+  }
+
+  // 2. Test reserved keyword rejection
+  const reservedResult = app.saveStoreSubdomain('store-up-001', 'admin');
+  if (reservedResult !== false || subDeoriaStore.subdomain === 'admin') {
+    throw new Error('Reserved subdomain "admin" was not rejected!');
+  }
+
+  // 3. Test subdomain routing (e.g. https://deoriadrughouse.drugs.systems)
+  mockWindow.location.hostname = 'deoriadrughouse.drugs.systems';
+  mockWindow.location.pathname = '/';
+  app.checkUrlRouting();
+  if (app.currentStoreId !== 'store-up-001' || app.activeTab !== 'hosted-site') {
+    throw new Error(`Subdomain routing failed for deoriadrughouse.drugs.systems! CurrentStoreId: ${app.currentStoreId}, ActiveTab: ${app.activeTab}`);
+  }
+
+  // 4. Test Kushwaha clinic/medical routing (e.g. https://kushwaha.drugs.systems)
+  mockWindow.location.hostname = 'kushwaha.drugs.systems';
+  mockWindow.location.pathname = '/';
+  app.checkUrlRouting();
+  if (app.currentStoreId !== 'store-up-003' || app.activeTab !== 'hosted-site') {
+    throw new Error(`Subdomain routing failed for kushwaha.drugs.systems! CurrentStoreId: ${app.currentStoreId}`);
+  }
+
+  // 5. Test openEditStoreModal renders subdomain customizer input & live preview
+  app.openEditStoreModal('store-up-001');
+  const editModalBody = mockElements['modal-generic-body'].innerHTML;
+  if (!editModalBody.includes('id="edit-store-subdomain"') || !editModalBody.includes('edit-subdomain-live-preview')) {
+    throw new Error('Edit store modal does not render the custom subdomain input or live preview!');
+  }
+
+  mockWindow.location.hostname = 'www.drugs.systems';
+  mockWindow.location.pathname = '/';
+  console.log('Branded Subdomain Customizer & Subdomain Hostname Routing Suite verified 100% successfully!');
 
   // --- Testing On-Demand SEO Cache Revalidation Endpoint ---
   const revalidateHandler = require('./api/revalidate.js');
@@ -1522,6 +1565,54 @@ try {
     throw new Error('On-Demand SEO Cache Revalidation endpoint failed!');
   }
   console.log('On-Demand SEO Cache Revalidation Endpoint (/api/revalidate) verified successfully!');
+
+  // --- Testing Transactional Email Gateway & Password Reset Suite ---
+  const emailHandler = require('./api/email.js');
+  let emailStatusCode = 0;
+  let emailResponse = null;
+
+  // 1. Test Welcome Credentials Email
+  await emailHandler({
+    method: 'POST',
+    body: {
+      action: 'welcome_credentials',
+      to: 'rajeev@medicos.com',
+      storeName: 'Rajeev Medicos',
+      username: 'rajeev-medicos',
+      password: 'Pharma@Temp123',
+      slug: 'rajeev-medicos'
+    }
+  }, {
+    headers: {},
+    setHeader(k, v) { this.headers[k] = v; },
+    status(code) { emailStatusCode = code; return this; },
+    json(data) { emailResponse = data; }
+  });
+
+  if (emailStatusCode !== 200 || !emailResponse?.success || emailResponse.action !== 'welcome_credentials') {
+    throw new Error('Email gateway failed welcome credentials dispatch!');
+  }
+  console.log('Transactional Email Gateway (Welcome Credentials) verified successfully!');
+
+  // 2. Test Password Reset Modal & Methods
+  app.openForgotPasswordModal();
+  const forgotForm = mockElements['modal-generic-body'].innerHTML;
+  if (!forgotForm.includes('forgot-pass-identifier') || !forgotForm.includes('handleForgotPasswordSubmit')) {
+    throw new Error('Forgot Password modal did not render expected form elements!');
+  }
+
+  // 3. Test Forgot Password Submit for Rajeev Medicos
+  const forgotInput = { value: 'rajeev@medicos.com' };
+  const mockStatusBox = { className: '', innerHTML: '' };
+  mockElements['forgot-pass-identifier'] = forgotInput;
+  mockElements['forgot-pass-status'] = mockStatusBox;
+  
+  await app.handleForgotPasswordSubmit();
+  const rajeevStore = app.stores.find(s => s.slug === 'rajeev-medicos');
+  if (!rajeevStore.adminPassword || !rajeevStore.adminPassword.startsWith('Pharma@')) {
+    throw new Error('handleForgotPasswordSubmit failed to generate new temporary password!');
+  }
+  console.log('Automated Password Reset & Email Dispatch Suite verified successfully!');
 
   console.log('Supabase Cloud Database integration suite verified successfully!');
 

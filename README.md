@@ -117,11 +117,11 @@ npm test
 
 ---
 
-## Operational Credentials
+## Operational Security & Authentication
 
-For system access within the owner portal:
-- **Default Network Administrator**: `akhil@acs.com` / `akhil123`
-- **Store-specific Owner Login**: Store Slug / Phone Number with store administrator password (`Pharma@8004`)
+- **Store Owner & Pharmacist Access**: Managed via Supabase Auth and verified license credentials.
+- **Environment Configuration**: Copy `.env.example` to `.env` to configure Supabase endpoints and API tokens.
+- **Administrative Access**: Admin roles are managed via secure role-based access control (RBAC). Never commit plaintext credentials to version control.
 
 ---
 

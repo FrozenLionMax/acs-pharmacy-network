@@ -1,11 +1,15 @@
 {
   "name": "acs-uttar-pradesh-pharmacy",
-  "version": "1.1.0",
+  "version": "2.0.0",
+  "private": true,
   "description": "Akhil Consultancy Services (ACS) - Uttar Pradesh Pharmacy Network & Compliance Platform",
   "scripts": {
-    "start": "python server.py",
+    "start": "python server.py || python3 server.py",
     "build": "node build_static_seo.js",
     "index:google": "node google_indexing.js",
     "test": "node test_app_views.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }

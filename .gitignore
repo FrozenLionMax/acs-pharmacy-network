@@ -1,6 +1,38 @@
-.vercel
-__pycache__/
-*.log
-.DS_Store
+# Dependencies
+node_modules/
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+*.env
 google-service-account.json
 *gserviceaccount*.json
+
+# Database & Schema Backups
+*.sql
+supabase_complete_setup.sql
+
+# Production Build Artifacts
+dist/
+build/
+.vercel
+
+# Python Cache & Virtual Environments
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# System & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
+
+# Test Artifacts & Fixtures
+trial_*.jpg
+trial_*.xlsx
+trial_*.csv

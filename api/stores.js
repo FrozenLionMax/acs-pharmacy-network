@@ -116,7 +116,6 @@ function fetchFromSupabase() {
                 is24x7: s.is_24x7,
                 photoUrl: s.photo_url,
                 galleryPhotos: s.gallery_photos || [],
-                pin: s.pin || '1998',
                 status: s.status || 'Active',
                 rating: parseFloat(s.rating || 4.9),
                 stocks: (s.medicine_stocks || []).map(m => ({

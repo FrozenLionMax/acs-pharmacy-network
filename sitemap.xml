@@ -3,150 +3,84 @@
   <!-- ACS Central Gateway -->
   <url>
     <loc>https://www.drugs.systems/</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <!-- Deoria Drug House -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/deoria-drug-house</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/deoria-drug-house</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  <!-- Maa Vindhyavasini Medicos & Healthcare -->
+  <!-- Maa Vindhyavasini Medicos &amp; Healthcare -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/maa-vindhyavasini-medicos-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/maa-vindhyavasini-medicos-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  <!-- Kushwaha Medical Store & Surgical -->
+  <!-- Kushwaha Medical Store &amp; Surgical -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/kushwaha-medical-store-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/kushwaha-medical-store-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  <!-- Raghav Chemist & Druggists -->
+  <!-- Raghav Chemist &amp; Druggists -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/raghav-chemist-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/raghav-chemist-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  <!-- Ganga Medical Hall & Healthcare -->
+  <!-- Ganga Medical Hall &amp; Healthcare -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/ganga-medical-hall-kanpur</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/ganga-medical-hall-kanpur</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  <!-- Awadh Care Chemist & Surgical -->
+  <!-- Awadh Care Chemist &amp; Surgical -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/awadh-care-chemist-lucknow</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/awadh-care-chemist-lucknow</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <!-- Apoorva Tripathi Medicos -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/apoorva-tripathi-medicos-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/apoorva-tripathi-medicos-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <!-- Kapoor Medicos -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/kapoor-medicos</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/kapoor-medicos</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <!-- Ajay Medicines, Deoria -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/ajay-medicines-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/ajay-medicines-deoria</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  <!-- Rajeev medicos -->
+  <!-- Rajeev Medicos -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/rajeev-medicos</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/rajeev-medicos</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <!-- Tech -->
   <url>
     <loc>https://www.drugs.systems/pharmacy/tech</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.drugs.systems/tech</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>

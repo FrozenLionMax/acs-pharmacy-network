@@ -10,8 +10,7 @@ const INITIAL_STORES_DATA = [
     "slugAliases": [
       "deoria-drug-house",
       "deoria-drug",
-      "akhil-deoria",
-      "sanjeevani-medicos"
+      "akhil-deoria"
     ],
     "name": "Deoria Drug House",
     "district": "Deoria",
@@ -256,7 +255,7 @@ const INITIAL_STORES_DATA = [
         "docName": "Dr. K.N. Pandey, MD (Medicine)",
         "docReg": "UPMC-M-29180",
         "rxId": "RX-DEO-H1-8812",
-        "medId": "med-ddh-005",
+        "medId": "med-ddh-006",
         "medName": "Azithral 500 Tablet",
         "saltName": "Azithromycin 500mg",
         "batchNo": "BAT-AZI-8821",
@@ -265,9 +264,9 @@ const INITIAL_STORES_DATA = [
         "quantity": 2,
         "unit": "Strips (5 tabs)",
         "mrp": 132,
-        "subtotal": 264,
-        "tax": 31.68,
-        "totalBill": 295.68,
+        "subtotal": 235.71,
+        "tax": 28.29,
+        "totalBill": 264.00,
         "pharmacistName": "Akhileshwar Tripathi",
         "pharmacistReg": "UPPC-PH-29841"
       }
@@ -550,6 +549,21 @@ const INITIAL_STORES_DATA = [
         "schedule": "OTC",
         "rackLocation": "Rack B-01",
         "minAlertThreshold": 40
+      },
+      {
+        "id": "med-mvm-05",
+        "name": "Azithral 500 Tablet",
+        "saltName": "Azithromycin 500mg",
+        "manufacturer": "Alembic Pharmaceuticals",
+        "batchNo": "BAT-AZI-9901",
+        "expiryDate": "2027-06-30",
+        "quantity": 50,
+        "unit": "Strips (5 tabs)",
+        "mrp": 132,
+        "purchaseRate": 98,
+        "schedule": "Schedule H1",
+        "rackLocation": "Rack A-03",
+        "minAlertThreshold": 15
       }
     ],
     "slugAliases": [
@@ -591,7 +605,7 @@ const INITIAL_STORES_DATA = [
         "docName": "Dr. R.K. Mishra, MD",
         "docReg": "UPMC-M-34190",
         "rxId": "RX-MVM-H1-4192",
-        "medId": "med-mvm-01",
+        "medId": "med-mvm-05",
         "medName": "Azithral 500 Tablet",
         "saltName": "Azithromycin 500mg",
         "batchNo": "BAT-AZI-9901",
@@ -600,9 +614,9 @@ const INITIAL_STORES_DATA = [
         "quantity": 2,
         "unit": "Strips (5 tabs)",
         "mrp": 132,
-        "subtotal": 264,
-        "tax": 31.68,
-        "totalBill": 295.68,
+        "subtotal": 235.71,
+        "tax": 28.29,
+        "totalBill": 264.00,
         "pharmacistName": "Vivek Mishra",
         "pharmacistReg": "UPPC-PH-33120"
       }
@@ -830,6 +844,21 @@ const INITIAL_STORES_DATA = [
         "schedule": "Schedule H",
         "rackLocation": "Rack B-02",
         "minAlertThreshold": 35
+      },
+      {
+        "id": "med-kms-04",
+        "name": "Taxim-O 200 Tablet",
+        "saltName": "Cefixime 200mg",
+        "manufacturer": "Alkem Laboratories",
+        "batchNo": "BAT-TAX-2201",
+        "expiryDate": "2027-09-15",
+        "quantity": 60,
+        "unit": "Strips (10 tabs)",
+        "mrp": 168,
+        "purchaseRate": 120,
+        "schedule": "Schedule H1",
+        "rackLocation": "Rack A-03",
+        "minAlertThreshold": 20
       }
     ],
     "slugAliases": [
@@ -859,7 +888,7 @@ const INITIAL_STORES_DATA = [
         "docName": "Dr. S.P. Singh, MS (Ortho)",
         "docReg": "UPMC-M-22104",
         "rxId": "RX-KMS-H1-1049",
-        "medId": "med-kms-01",
+        "medId": "med-kms-04",
         "medName": "Taxim-O 200 Tablet",
         "saltName": "Cefixime 200mg",
         "batchNo": "BAT-TAX-2201",
@@ -868,9 +897,9 @@ const INITIAL_STORES_DATA = [
         "quantity": 2,
         "unit": "Strips (10 tabs)",
         "mrp": 168,
-        "subtotal": 336,
-        "tax": 40.32,
-        "totalBill": 376.32,
+        "subtotal": 300.00,
+        "tax": 36.00,
+        "totalBill": 336.00,
         "pharmacistName": "Ramesh Chandra Kushwaha",
         "pharmacistReg": "UPPC-PH-28109"
       }
@@ -1073,6 +1102,21 @@ const INITIAL_STORES_DATA = [
         "schedule": "Schedule H",
         "rackLocation": "Rack D-02",
         "minAlertThreshold": 20
+      },
+      {
+        "id": "med-rcd-04",
+        "name": "Augmentin 625 Duo Tablet",
+        "saltName": "Amoxicillin + Clavulanate",
+        "manufacturer": "GlaxoSmithKline Pharmaceuticals",
+        "batchNo": "BAT-AUG-7712",
+        "expiryDate": "2027-04-30",
+        "quantity": 75,
+        "unit": "Strips (10 tabs)",
+        "mrp": 223.5,
+        "purchaseRate": 168,
+        "schedule": "Schedule H",
+        "rackLocation": "Rack A-04",
+        "minAlertThreshold": 20
       }
     ],
     "slugAliases": [
@@ -1102,7 +1146,7 @@ const INITIAL_STORES_DATA = [
         "docName": "Dr. Anita Gupta, DGO",
         "docReg": "UPMC-M-44129",
         "rxId": "RX-RAG-H1-6621",
-        "medId": "med-rcd-01",
+        "medId": "med-rcd-04",
         "medName": "Augmentin 625 Duo Tablet",
         "saltName": "Amoxicillin + Clavulanate",
         "batchNo": "BAT-AUG-7712",
@@ -1111,9 +1155,9 @@ const INITIAL_STORES_DATA = [
         "quantity": 1,
         "unit": "Strips (10 tabs)",
         "mrp": 223.5,
-        "subtotal": 223.5,
-        "tax": 26.82,
-        "totalBill": 250.32,
+        "subtotal": 199.55,
+        "tax": 23.95,
+        "totalBill": 223.50,
         "pharmacistName": "Raghavendra Pratap Singh",
         "pharmacistReg": "UPPC-PH-41290"
       }
@@ -1330,6 +1374,21 @@ const INITIAL_STORES_DATA = [
         "schedule": "Schedule H1",
         "rackLocation": "Rack A-05",
         "minAlertThreshold": 20
+      },
+      {
+        "id": "med-gmh-04",
+        "name": "Telma-H 40mg/12.5mg",
+        "saltName": "Telmisartan 40mg + Hydrochlorothiazide 12.5mg",
+        "manufacturer": "Glenmark Pharmaceuticals",
+        "batchNo": "BAT-TEL-8819",
+        "expiryDate": "2027-08-31",
+        "quantity": 90,
+        "unit": "Strips (15 tabs)",
+        "mrp": 245,
+        "purchaseRate": 175,
+        "schedule": "Schedule H",
+        "rackLocation": "Rack B-04",
+        "minAlertThreshold": 20
       }
     ],
     "slugAliases": [
@@ -1359,7 +1418,7 @@ const INITIAL_STORES_DATA = [
         "docName": "Dr. V.K. Agrawal, DM (Cardio)",
         "docReg": "UPMC-M-18721",
         "rxId": "RX-GAN-H1-3310",
-        "medId": "med-gmh-01",
+        "medId": "med-gmh-04",
         "medName": "Telma-H 40mg/12.5mg",
         "saltName": "Telmisartan + Hydrochlorothiazide",
         "batchNo": "BAT-TEL-8819",
@@ -1368,11 +1427,11 @@ const INITIAL_STORES_DATA = [
         "quantity": 3,
         "unit": "Strips (15 tabs)",
         "mrp": 245,
-        "subtotal": 735,
-        "tax": 88.2,
-        "totalBill": 823.2,
-        "pharmacistName": "Alok Kumar Gupta",
-        "pharmacistReg": "UPPC-PH-24156"
+        "subtotal": 656.25,
+        "tax": 78.75,
+        "totalBill": 735.00,
+        "pharmacistName": "Sunil Kumar Gupta",
+        "pharmacistReg": "UPPC-PH-21094"
       }
     ],
     "staffDutyLog": [
@@ -1380,9 +1439,9 @@ const INITIAL_STORES_DATA = [
         "id": "DUTY-GAN-901",
         "timestamp": "08 Oct 2026, 08:30 AM",
         "staffId": "st-gmh-501",
-        "staffName": "Alok Kumar Gupta",
-        "uppcRegNo": "UPPC-PH-24156",
-        "qualification": "B.Pharm (Kanpur Univ)",
+        "staffName": "Sunil Kumar Gupta",
+        "uppcRegNo": "UPPC-PH-21094",
+        "qualification": "B.Pharm (GSVM Medical College Kanpur)",
         "action": "CLOCK_IN",
         "method": "Aadhaar Biometric Match Verified",
         "status": "Present On Duty (Chief Pharmacist)"
@@ -1417,7 +1476,7 @@ const INITIAL_STORES_DATA = [
           "docName": "Dr. V.K. Agrawal, DM",
           "docReg": "UPMC-M-18721",
           "rxId": "RX-GAN-H1-3310",
-          "medId": "med-gmh-01",
+          "medId": "med-gmh-04",
           "medName": "Telma-H 40mg/12.5mg",
           "saltName": "Telmisartan + Hydrochlorothiazide",
           "batchNo": "BAT-TEL-8819",
@@ -1426,9 +1485,9 @@ const INITIAL_STORES_DATA = [
           "quantity": 3,
           "unit": "Strips (15 tabs)",
           "mrp": 245,
-          "totalBill": 823.2,
+          "totalBill": 735.00,
           "mode": "UPI",
-          "pharmacistName": "Alok Kumar Gupta"
+          "pharmacistName": "Sunil Kumar Gupta"
         }
       ],
       "monthlyHistory": [
@@ -1515,12 +1574,12 @@ const INITIAL_STORES_DATA = [
     "staff": [
       {
         "id": "st-acc-601",
-        "name": "Deepak Verma",
-        "role": "Chief Pharmacist",
-        "uppcRegNo": "UPPC-PH-41290",
-        "qualification": "B.Pharm (KGMU Lucknow)",
-        "regDate": "2018-06-15",
-        "validUpto": "2028-06-14",
+        "name": "Dr. Manvendra Pratap Singh",
+        "role": "Director & Chief Pharmacist",
+        "uppcRegNo": "UPPC-PH-19842",
+        "qualification": "Pharm.D, B.Pharm (KGMU Lucknow)",
+        "regDate": "2015-06-15",
+        "validUpto": "2030-06-14",
         "phone": "+91 98390 12894",
         "shift": "Morning (08:00 AM - 04:00 PM)",
         "isAadhaarVerified": true,
@@ -1587,6 +1646,21 @@ const INITIAL_STORES_DATA = [
         "schedule": "Schedule H",
         "rackLocation": "Rack C-02",
         "minAlertThreshold": 40
+      },
+      {
+        "id": "med-acc-04",
+        "name": "Monocef 1g Injection",
+        "saltName": "Ceftriaxone Sodium Sterile 1000mg",
+        "manufacturer": "Aristo Pharmaceuticals",
+        "batchNo": "BAT-MON-4410",
+        "expiryDate": "2027-11-30",
+        "quantity": 120,
+        "unit": "Vials (1g)",
+        "mrp": 68.5,
+        "purchaseRate": 48,
+        "schedule": "Schedule H1",
+        "rackLocation": "Rack B-03",
+        "minAlertThreshold": 30
       }
     ],
     "slugAliases": [
@@ -1617,7 +1691,7 @@ const INITIAL_STORES_DATA = [
         "docName": "Dr. S.K. Bhargava, MCh",
         "docReg": "UPMC-M-15409",
         "rxId": "RX-AWD-H1-9018",
-        "medId": "med-acc-01",
+        "medId": "med-acc-04",
         "medName": "Monocef 1g Injection",
         "saltName": "Ceftriaxone Sodium Sterile 1000mg",
         "batchNo": "BAT-MON-4410",
@@ -1626,9 +1700,9 @@ const INITIAL_STORES_DATA = [
         "quantity": 4,
         "unit": "Vials (1g)",
         "mrp": 68.5,
-        "subtotal": 274,
-        "tax": 32.88,
-        "totalBill": 306.88,
+        "subtotal": 244.64,
+        "tax": 29.36,
+        "totalBill": 274.00,
         "pharmacistName": "Dr. Manvendra Pratap Singh",
         "pharmacistReg": "UPPC-PH-19842"
       }
@@ -1675,7 +1749,7 @@ const INITIAL_STORES_DATA = [
           "docName": "Dr. S.K. Bhargava, MCh",
           "docReg": "UPMC-M-15409",
           "rxId": "RX-AWD-H1-9018",
-          "medId": "med-acc-01",
+          "medId": "med-acc-04",
           "medName": "Monocef 1g Injection",
           "saltName": "Ceftriaxone Sodium Sterile 1000mg",
           "batchNo": "BAT-MON-4410",
@@ -1684,7 +1758,7 @@ const INITIAL_STORES_DATA = [
           "quantity": 4,
           "unit": "Vials (1g)",
           "mrp": 68.5,
-          "totalBill": 306.88,
+          "totalBill": 274.00,
           "mode": "Card",
           "pharmacistName": "Dr. Manvendra Pratap Singh"
         }
@@ -1769,7 +1843,6 @@ const INITIAL_STORES_DATA = [
     "rating": 4.9,
     "photoUrl": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80",
     "adminUsername": "apoorva-tripathi",
-    "adminPassword": "Pharma@8004",
     "isViewOnly": false,
     "staff": [
       {
@@ -1902,30 +1975,30 @@ const INITIAL_STORES_DATA = [
         "docName": "Dr. Rajeshwar Mishra, MD",
         "docReg": "UPMC-M-28910",
         "rxId": "RX-APT-H1-1102",
-        "medId": "med-apt-001",
+        "medId": "med-atm-01",
         "medName": "Augmentin 625 Duo Tablet",
         "saltName": "Amoxicillin 500mg + Potassium Clavulanate 125mg",
-        "batchNo": "BAT-AUG-9912",
+        "batchNo": "BAT-AUG-5501",
         "expiryDate": "2027-08-31",
         "schedule": "Schedule H",
         "quantity": 2,
         "unit": "Strips (10 tabs)",
         "mrp": 220,
-        "subtotal": 440,
-        "tax": 52.8,
-        "totalBill": 492.8,
+        "subtotal": 392.86,
+        "tax": 47.14,
+        "totalBill": 440.00,
         "pharmacistName": "Apoorva Tripathi",
-        "pharmacistReg": "UPPC-PH-44219"
+        "pharmacistReg": "UPPC-PH-49218"
       }
     ],
     "staffDutyLog": [
       {
         "id": "DUTY-APT-901",
         "timestamp": "08 Oct 2026, 08:30 AM",
-        "staffId": "st-apt-701",
+        "staffId": "st-007-1",
         "staffName": "Apoorva Tripathi",
-        "uppcRegNo": "UPPC-PH-44219",
-        "qualification": "B.Pharm, R.Ph (UPPC)",
+        "uppcRegNo": "UPPC-PH-49218",
+        "qualification": "B.Pharm, R.Ph (UP)",
         "action": "CLOCK_IN",
         "method": "Aadhaar Biometric Match Verified",
         "status": "Present On Duty (Chief Pharmacist)"
@@ -1933,10 +2006,10 @@ const INITIAL_STORES_DATA = [
       {
         "id": "DUTY-APT-902",
         "timestamp": "07 Oct 2026, 09:00 AM",
-        "staffId": "st-apt-701",
+        "staffId": "st-007-1",
         "staffName": "Apoorva Tripathi",
-        "uppcRegNo": "UPPC-PH-44219",
-        "qualification": "B.Pharm, R.Ph (UPPC)",
+        "uppcRegNo": "UPPC-PH-49218",
+        "qualification": "B.Pharm, R.Ph (UP)",
         "action": "CLOCK_IN",
         "method": "Aadhaar Biometric Match Verified",
         "status": "Shift Duty Verified"
@@ -1996,16 +2069,16 @@ const INITIAL_STORES_DATA = [
           "docName": "Dr. Rajeshwar Mishra, MD",
           "docReg": "UPMC-M-28910",
           "rxId": "RX-APT-H1-1102",
-          "medId": "med-apt-001",
+          "medId": "med-atm-01",
           "medName": "Augmentin 625 Duo Tablet",
           "saltName": "Amoxicillin 500mg + Potassium Clavulanate 125mg",
-          "batchNo": "BAT-AUG-9912",
+          "batchNo": "BAT-AUG-5501",
           "expiryDate": "2027-08-31",
           "schedule": "Schedule H",
           "quantity": 2,
           "unit": "Strips (10 tabs)",
           "mrp": 220,
-          "totalBill": 492.8,
+          "totalBill": 440.00,
           "mode": "UPI",
           "pharmacistName": "Apoorva Tripathi"
         }
@@ -2096,7 +2169,6 @@ const INITIAL_STORES_DATA = [
     ],
     "rating": 4.9,
     "adminUsername": "kapoor-medicos",
-    "adminPassword": "Pharma@8004",
     "isViewOnly": false,
     "staff": [
       {
@@ -2228,7 +2300,11 @@ const INITIAL_STORES_DATA = [
       ],
       "paymentChannels": { "upi": 62, "cards": 10, "cash": 28 },
       "transactions": []
-    }
+    },
+    "prescriptions": [],
+    "scheduleH1Register": [],
+    "staffDutyLog": [],
+    "purchaseExpenses": []
   },
   {
     "id": "store-up-2112",
@@ -2251,7 +2327,7 @@ const INITIAL_STORES_DATA = [
     "ownerName": "Abhijit",
     "license20": "UP/DEO/2026/20/1203",
     "license21": "UP/DEO/2026/21/1203",
-    "gstin": "09AABCT8192M1Z5",
+    "gstin": "09AJAYM2112M1Z8",
     "establishedYear": "2026",
     "operatingHours": "08:00 AM - 10:30 PM",
     "is24x7": false,
@@ -2266,7 +2342,6 @@ const INITIAL_STORES_DATA = [
         "isPrimary": true
       }
     ],
-    "pin": "1998",
     "status": "Verified",
     "rating": 4.9,
     "staff": [
@@ -2367,7 +2442,11 @@ const INITIAL_STORES_DATA = [
       ],
       "paymentChannels": { "upi": 60, "cards": 8, "cash": 32 },
       "transactions": []
-    }
+    },
+    "prescriptions": [],
+    "scheduleH1Register": [],
+    "staffDutyLog": [],
+    "purchaseExpenses": []
   },
   {
     "id": "store-up-6434",
@@ -2377,11 +2456,11 @@ const INITIAL_STORES_DATA = [
       "rajeev-medicos-deoria",
       "pharmacy-rajeev-medicos"
     ],
-    "name": "Rajeev medicos",
+    "name": "Rajeev Medicos",
     "district": "Deoria",
     "city": "Deoria",
     "address": "Kasia Road, Deoria, Uttar Pradesh - 274001",
-    "mapsUrl": "",
+    "mapsUrl": "https://maps.google.com/?q=Rajeev+Medicos+Kasia+Road+Deoria+Uttar+Pradesh+274001",
     "phone": "+91 78977 88888",
     "whatsapp": "+917897788888",
     "email": "rajeev@medicos.com",
@@ -2392,6 +2471,14 @@ const INITIAL_STORES_DATA = [
     "establishedYear": "2024",
     "operatingHours": "08:00 AM - 10:30 PM",
     "is24x7": true,
+    "customServices": [
+      "24x7 Emergency Kasia Road Medicine Delivery",
+      "Cold Chain Insulin & Critical Vaccine Storage",
+      "Free Blood Pressure & Glucose Screening",
+      "Direct WhatsApp Prescription Fulfillment",
+      "Form 20/21 Certified Statutory Quality Assured"
+    ],
+    "extraNotes": "Rajeev Medicos is a premier UPPC & FSDA licensed retail pharmacy conveniently located on Kasia Road, Deoria, serving the greater Kasia-Deoria medical corridor with 24x7 genuine medicines, temperature-controlled biological storage, and emergency bedside delivery.",
     "photoUrl": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80",
     "galleryPhotos": [
       {
@@ -2399,11 +2486,10 @@ const INITIAL_STORES_DATA = [
         "tag": "Store Front",
         "url": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80",
         "title": "Storefront & Main Signboard",
-        "caption": "Rajeev medicos, Deoria",
+        "caption": "Rajeev Medicos, Kasia Road, Deoria",
         "isPrimary": true
       }
     ],
-    "pin": "1998",
     "status": "Verified",
     "rating": 4.9,
     "staff": [
@@ -2441,50 +2527,178 @@ const INITIAL_STORES_DATA = [
       },
       {
         "id": "med-1794329306435-2",
-        "name": "Paracetamol 650mg",
-        "saltName": "Paracetamol IP 650mg",
-        "manufacturer": "Generic Pharma",
-        "batchNo": "BAT-GEN-101",
-        "expiryDate": "2028-12-31",
-        "schedule": "OTC",
-        "quantity": 100,
-        "unit": "Strips (10 tabs)",
-        "mrp": 30.00,
-        "purchaseRate": 20.00,
+        "name": "Pantocid DSR Capsule",
+        "saltName": "Pantoprazole 40mg + Domperidone 30mg SR",
+        "manufacturer": "Sun Pharmaceutical Industries",
+        "batchNo": "BAT-PNT-8812",
+        "expiryDate": "2027-10-31",
+        "schedule": "Schedule H",
+        "quantity": 120,
+        "unit": "Strips (10 caps)",
+        "mrp": 195.00,
+        "purchaseRate": 142.00,
         "rackLocation": "Rack A-02",
         "minAlertThreshold": 20,
         "freeScheme": ""
       },
       {
         "id": "med-1794329306435-3",
-        "name": "Azithromycin 500mg Tablet",
-        "saltName": "Azithromycin IP 500mg",
-        "manufacturer": "Cipla Ltd",
-        "batchNo": "BAT-AZI-901",
-        "expiryDate": "2027-11-30",
+        "name": "Telma 40mg Tablet",
+        "saltName": "Telmisartan IP 40mg",
+        "manufacturer": "Glenmark Pharmaceuticals",
+        "batchNo": "BAT-TEL-4402",
+        "expiryDate": "2028-03-31",
         "schedule": "Schedule H",
-        "quantity": 60,
-        "unit": "Strips (5 tabs)",
-        "mrp": 115.00,
-        "purchaseRate": 85.00,
+        "quantity": 95,
+        "unit": "Strips (15 tabs)",
+        "mrp": 145.00,
+        "purchaseRate": 105.00,
         "rackLocation": "Rack A-03",
         "minAlertThreshold": 15,
         "freeScheme": ""
       },
       {
         "id": "med-1794329306435-4",
-        "name": "ORS Electrolyte Powder",
-        "saltName": "Oral Rehydration Salts WHO Formula",
-        "manufacturer": "FDC Ltd",
-        "batchNo": "BAT-ORS-304",
-        "expiryDate": "2028-06-30",
-        "schedule": "OTC",
-        "quantity": 150,
-        "unit": "Sachets (21.8g)",
-        "mrp": 21.50,
-        "purchaseRate": 14.00,
+        "name": "Glycomet GP 1 Tablet",
+        "saltName": "Glimepiride 1mg + Metformin 500mg SR",
+        "manufacturer": "USV Private Limited",
+        "batchNo": "BAT-GLY-2190",
+        "expiryDate": "2027-12-31",
+        "schedule": "Schedule H",
+        "quantity": 110,
+        "unit": "Strips (15 tabs)",
+        "mrp": 138.00,
+        "purchaseRate": 98.00,
         "rackLocation": "Rack B-01",
-        "minAlertThreshold": 30,
+        "minAlertThreshold": 20,
+        "freeScheme": ""
+      },
+      {
+        "id": "med-1794329306435-5",
+        "name": "Dolo 650mg Tablet",
+        "saltName": "Paracetamol IP 650mg",
+        "manufacturer": "Micro Labs Ltd",
+        "batchNo": "BAT-DLO-9931",
+        "expiryDate": "2028-11-30",
+        "schedule": "OTC",
+        "quantity": 250,
+        "unit": "Strips (15 tabs)",
+        "mrp": 33.50,
+        "purchaseRate": 22.00,
+        "rackLocation": "Rack B-02",
+        "minAlertThreshold": 40,
+        "freeScheme": ""
+      },
+      {
+        "id": "med-1794329306435-6",
+        "name": "Azithral 500mg Tablet",
+        "saltName": "Azithromycin IP 500mg",
+        "manufacturer": "Alembic Pharmaceuticals",
+        "batchNo": "BAT-AZT-7043",
+        "expiryDate": "2027-09-30",
+        "schedule": "Schedule H",
+        "quantity": 70,
+        "unit": "Strips (5 tabs)",
+        "mrp": 128.00,
+        "purchaseRate": 92.00,
+        "rackLocation": "Rack B-03",
+        "minAlertThreshold": 15,
+        "freeScheme": ""
+      },
+      {
+        "id": "med-1794329306435-7",
+        "name": "Montair LC Tablet",
+        "saltName": "Montelukast 10mg + Levocetirizine 5mg",
+        "manufacturer": "Cipla Ltd",
+        "batchNo": "BAT-MNT-3391",
+        "expiryDate": "2028-01-31",
+        "schedule": "Schedule H",
+        "quantity": 85,
+        "unit": "Strips (10 tabs)",
+        "mrp": 182.00,
+        "purchaseRate": 130.00,
+        "rackLocation": "Rack C-01",
+        "minAlertThreshold": 20,
+        "freeScheme": ""
+      },
+      {
+        "id": "med-1794329306435-8",
+        "name": "Asthalin Respules 2.5mg",
+        "saltName": "Salbutamol 2.5mg Respirator Solution",
+        "manufacturer": "Cipla Ltd",
+        "batchNo": "BAT-AST-1120",
+        "expiryDate": "2027-08-31",
+        "schedule": "Schedule H",
+        "quantity": 60,
+        "unit": "Packs (5 respules)",
+        "mrp": 42.00,
+        "purchaseRate": 29.00,
+        "rackLocation": "Rack C-02",
+        "minAlertThreshold": 15,
+        "freeScheme": ""
+      },
+      {
+        "id": "med-1794329306435-9",
+        "name": "Betadine 10% Ointment 20g",
+        "saltName": "Povidone Iodine IP 10% w/w",
+        "manufacturer": "Win-Medicare Ltd",
+        "batchNo": "BAT-BET-6640",
+        "expiryDate": "2028-05-31",
+        "schedule": "OTC",
+        "quantity": 50,
+        "unit": "Tubes (20g)",
+        "mrp": 125.00,
+        "purchaseRate": 88.00,
+        "rackLocation": "Rack C-03",
+        "minAlertThreshold": 10,
+        "freeScheme": ""
+      },
+      {
+        "id": "med-1794329306435-10",
+        "name": "Calpol 250 Peadiatric Suspension",
+        "saltName": "Paracetamol 250mg / 5ml Syrup",
+        "manufacturer": "GlaxoSmithKline Pharmaceuticals",
+        "batchNo": "BAT-CLP-5021",
+        "expiryDate": "2027-10-31",
+        "schedule": "OTC",
+        "quantity": 65,
+        "unit": "Bottles (60ml)",
+        "mrp": 54.00,
+        "purchaseRate": 38.00,
+        "rackLocation": "Rack D-01",
+        "minAlertThreshold": 15,
+        "freeScheme": ""
+      },
+      {
+        "id": "med-1794329306435-11",
+        "name": "Prolyte ORS Ready Drink 200ml",
+        "saltName": "WHO Recommended ORS Liquid Formula (Apple)",
+        "manufacturer": "Cipla Health Ltd",
+        "batchNo": "BAT-PRL-8821",
+        "expiryDate": "2028-04-30",
+        "schedule": "OTC",
+        "quantity": 120,
+        "unit": "Tetrapacks (200ml)",
+        "mrp": 33.00,
+        "purchaseRate": 23.50,
+        "rackLocation": "Rack D-02",
+        "minAlertThreshold": 25,
+        "freeScheme": ""
+      },
+      {
+        "id": "med-1794329306435-12",
+        "name": "Volini Pain Relief Gel 30g",
+        "saltName": "Diclofenac Diethylamine + Linseed Oil + Methyl Salicylate",
+        "manufacturer": "Sun Pharmaceutical Industries",
+        "batchNo": "BAT-VOL-4419",
+        "expiryDate": "2028-09-30",
+        "schedule": "OTC",
+        "quantity": 45,
+        "unit": "Tubes (30g)",
+        "mrp": 130.00,
+        "purchaseRate": 94.00,
+        "rackLocation": "Rack D-03",
+        "minAlertThreshold": 10,
         "freeScheme": ""
       }
     ],
@@ -2504,10 +2718,15 @@ const INITIAL_STORES_DATA = [
       ],
       "paymentChannels": { "upi": 58, "cards": 7, "cash": 35 },
       "transactions": []
-    }
+    },
+    "prescriptions": [],
+    "scheduleH1Register": [],
+    "staffDutyLog": [],
+    "purchaseExpenses": []
   },
   {
     "id": "store-up-5908",
+    "isDemo": true,
     "slug": "tech",
     "slugAliases": [
       "tech",
@@ -2540,7 +2759,6 @@ const INITIAL_STORES_DATA = [
         "isPrimary": true
       }
     ],
-    "pin": "1998",
     "status": "Verified",
     "rating": 4.9,
     "staff": [
@@ -2593,7 +2811,11 @@ const INITIAL_STORES_DATA = [
       ],
       "paymentChannels": { "upi": 65, "cards": 5, "cash": 30 },
       "transactions": []
-    }
+    },
+    "prescriptions": [],
+    "scheduleH1Register": [],
+    "staffDutyLog": [],
+    "purchaseExpenses": []
   }
 ];
 

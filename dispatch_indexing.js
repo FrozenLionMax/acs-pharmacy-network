@@ -1,24 +1,21 @@
+const fs = require('fs');
+const path = require('path');
 const https = require('https');
+
+const dataCode = fs.readFileSync(path.join(__dirname, 'data.js'), 'utf8');
+const storesMatch = dataCode.match(/["']?slug["']?:\s*["']([^"']+)["']/g) || [];
+const slugs = storesMatch.map(s => s.replace(/.*["']([^"']+)["']$/, '$1'));
+
+const canonicalUrls = [
+  "https://www.drugs.systems/",
+  ...slugs.map(slug => `https://www.drugs.systems/pharmacy/${slug}`)
+];
 
 const payload = {
   host: "www.drugs.systems",
-  key: "acsakhil2026indexnow",
+  key: "drugs-systems-indexnow-key-2026",
   keyLocation: "https://www.drugs.systems/acsakhil2026indexnow.txt",
-  urlList: [
-    "https://www.drugs.systems/",
-    "https://www.drugs.systems/pharmacy/deoria-drug-house",
-    "https://www.drugs.systems/deoria-drug-house",
-    "https://www.drugs.systems/pharmacy/maa-vindhyavasini-medicos-deoria",
-    "https://www.drugs.systems/maa-vindhyavasini-medicos-deoria",
-    "https://www.drugs.systems/pharmacy/kushwaha-medical-store-deoria",
-    "https://www.drugs.systems/kushwaha-medical-store-deoria",
-    "https://www.drugs.systems/pharmacy/raghav-chemist-deoria",
-    "https://www.drugs.systems/raghav-chemist-deoria",
-    "https://www.drugs.systems/pharmacy/ganga-medical-hall-kanpur",
-    "https://www.drugs.systems/ganga-medical-hall-kanpur",
-    "https://www.drugs.systems/pharmacy/awadh-care-chemist-lucknow",
-    "https://www.drugs.systems/awadh-care-chemist-lucknow"
-  ]
+  urlList: canonicalUrls
 };
 
 const engines = [

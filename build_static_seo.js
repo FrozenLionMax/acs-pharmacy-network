@@ -140,127 +140,69 @@ stores.forEach((store) => {
   html = html.replace('<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6">', '<main class="w-full p-0 m-0 max-w-none flex-1">');
 
 
-  // Write static file in pharmacy/<slug>/index.html and pharmacy/<slug>.html
+  // Write canonical static file in pharmacy/<slug>/index.html
   const targetDir = path.join(baseDir, 'pharmacy', store.slug);
   fs.mkdirSync(targetDir, { recursive: true });
   fs.writeFileSync(path.join(targetDir, 'index.html'), html, 'utf8');
-  fs.writeFileSync(path.join(baseDir, 'pharmacy', `${store.slug}.html`), html, 'utf8');
-  console.log(`Generated: pharmacy/${store.slug}/index.html & pharmacy/${store.slug}.html (${html.length} bytes)`);
-
-  // Also write top-level alias (e.g. /deoria-drug-house/index.html and /deoria-drug-house.html)
-  const aliasDir = path.join(baseDir, store.slug);
-  fs.mkdirSync(aliasDir, { recursive: true });
-  fs.writeFileSync(path.join(aliasDir, 'index.html'), html, 'utf8');
-  fs.writeFileSync(path.join(baseDir, `${store.slug}.html`), html, 'utf8');
-  console.log(`Generated Alias: ${store.slug}/index.html & ${store.slug}.html`);
-
-  // Also write all slugAliases
-  if (Array.isArray(store.slugAliases)) {
-    store.slugAliases.forEach(alias => {
-      if (alias && alias !== store.slug) {
-        const pDir = path.join(baseDir, 'pharmacy', alias);
-        fs.mkdirSync(pDir, { recursive: true });
-        fs.writeFileSync(path.join(pDir, 'index.html'), html, 'utf8');
-        fs.writeFileSync(path.join(baseDir, 'pharmacy', `${alias}.html`), html, 'utf8');
-
-        const topDir = path.join(baseDir, alias);
-        fs.mkdirSync(topDir, { recursive: true });
-        fs.writeFileSync(path.join(topDir, 'index.html'), html, 'utf8');
-        fs.writeFileSync(path.join(baseDir, `${alias}.html`), html, 'utf8');
-      }
-    });
-  }
+  console.log(`Generated canonical: pharmacy/${store.slug}/index.html (${html.length} bytes)`);
 });
 
-  const https = require('https');
+const https = require('https');
 
-  // Dynamically generate master sitemap.xml with all stores
-  let sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
-  sitemapXml += `  <!-- ACS Central Gateway -->\n  <url>\n    <loc>${baseOrigin}/</loc>\n    <lastmod>${currentDate}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
+// Dynamically generate master sitemap.xml with canonical URLs only
+let sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
+sitemapXml += `  <!-- ACS Central Gateway -->\n  <url>\n    <loc>${baseOrigin}/</loc>\n    <lastmod>${currentDate}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
 
-  const allIndexedUrls = [`${baseOrigin}/`];
+const allIndexedUrls = [`${baseOrigin}/`];
 
-  stores.forEach(store => {
-    const storeUrl = `${baseOrigin}/pharmacy/${store.slug}`;
-    allIndexedUrls.push(storeUrl);
-    allIndexedUrls.push(`${baseOrigin}/${store.slug}`);
+stores.forEach(store => {
+  const storeUrl = `${baseOrigin}/pharmacy/${store.slug}`;
+  allIndexedUrls.push(storeUrl);
+  const escapedName = (store.name || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-    sitemapXml += `  <!-- ${store.name} -->\n  <url>\n    <loc>${storeUrl}</loc>\n    <lastmod>${currentDate}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
-    sitemapXml += `  <url>\n    <loc>${baseOrigin}/${store.slug}</loc>\n    <lastmod>${currentDate}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>\n`;
-  });
+  sitemapXml += `  <!-- ${escapedName} -->\n  <url>\n    <loc>${storeUrl}</loc>\n    <lastmod>${currentDate}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>\n`;
+});
 
-  sitemapXml += `</urlset>\n`;
-  fs.writeFileSync(path.join(baseDir, 'sitemap.xml'), sitemapXml, 'utf8');
-  console.log(`Generated dynamic sitemap.xml with ${stores.length} pharmacies and ${allIndexedUrls.length} indexed URLs!`);
+sitemapXml += `</urlset>\n`;
+fs.writeFileSync(path.join(baseDir, 'sitemap.xml'), sitemapXml, 'utf8');
+console.log(`Generated canonical sitemap.xml with ${stores.length} pharmacies and ${allIndexedUrls.length} indexed URLs!`);
 
-  // Write indexnow.json
-  const indexNowPayload = {
-    host: "www.drugs.systems",
-    key: "acsakhil2026indexnow",
-    keyLocation: "https://www.drugs.systems/acsakhil2026indexnow.txt",
-    urlList: allIndexedUrls
-  };
-  fs.writeFileSync(path.join(baseDir, 'indexnow.json'), JSON.stringify(indexNowPayload, null, 2), 'utf8');
-  console.log(`Generated indexnow.json for automated search engine submission.`);
+// Write indexnow.json with canonical URLs
+const indexNowPayload = {
+  host: "www.drugs.systems",
+  key: "acsakhil2026indexnow",
+  keyLocation: "https://www.drugs.systems/acsakhil2026indexnow.txt",
+  urlList: allIndexedUrls
+};
+fs.writeFileSync(path.join(baseDir, 'indexnow.json'), JSON.stringify(indexNowPayload, null, 2), 'utf8');
+console.log(`Generated indexnow.json for automated search engine submission.`);
 
-  // Auto-ping IndexNow API for instant search engine notification
-  try {
-    const reqData = JSON.stringify(indexNowPayload);
-    const req = https.request({
-      hostname: 'api.indexnow.org',
-      port: 443,
-      path: '/indexnow',
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Content-Length': Buffer.byteLength(reqData)
-      }
-    }, (res) => {
-      console.log(`Automated IndexNow Dispatch: Search engines notified with HTTP status ${res.statusCode}`);
-    });
-    req.on('error', (err) => {
-      console.log(`IndexNow ping notice: ${err.message}`);
-    });
-    req.write(reqData);
-    req.end();
-  } catch (e) {
-    console.log(`IndexNow notification skipped: ${e.message}`);
-  }
+// Generate live RSS Feed (feed.xml) for rapid search indexing with proper XML escaping
+let rssXml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n`;
+rssXml += `  <title>ACS Uttar Pradesh Pharmacy Network - Live Stores</title>\n`;
+rssXml += `  <link>${baseOrigin}</link>\n`;
+rssXml += `  <description>Live directory of licensed retail pharmacies and digital medicine stocks across Uttar Pradesh</description>\n`;
+rssXml += `  <language>en-in</language>\n`;
+rssXml += `  <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>\n`;
+rssXml += `  <atom:link href="${baseOrigin}/feed.xml" rel="self" type="application/rss+xml" />\n`;
 
-  // Generate live RSS Feed (feed.xml) for rapid Google/Bing feed indexing
-  let rssXml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n`;
-  rssXml += `  <title>ACS Uttar Pradesh Pharmacy Network - Live Stores</title>\n`;
-  rssXml += `  <link>${baseOrigin}</link>\n`;
-  rssXml += `  <description>Live directory of licensed retail pharmacies and digital medicine stocks across Uttar Pradesh</description>\n`;
-  rssXml += `  <language>en-in</language>\n`;
-  rssXml += `  <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>\n`;
-  rssXml += `  <atom:link href="${baseOrigin}/feed.xml" rel="self" type="application/rss+xml" />\n`;
+stores.forEach(store => {
+  const sUrl = `${baseOrigin}/pharmacy/${store.slug}`;
+  const escapedName = (store.name || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escapedAddress = (store.address || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  rssXml += `  <item>\n`;
+  rssXml += `    <title>${escapedName} (${store.district || 'UP'})</title>\n`;
+  rssXml += `    <link>${sUrl}</link>\n`;
+  rssXml += `    <guid isPermaLink="true">${sUrl}</guid>\n`;
+  rssXml += `    <pubDate>${new Date().toUTCString()}</pubDate>\n`;
+  rssXml += `    <description>${escapedName} located at ${escapedAddress}. Licensed retail pharmacy with live stock and Form 20/21 compliance.</description>\n`;
+  rssXml += `  </item>\n`;
+});
+rssXml += `</channel>\n</rss>\n`;
+fs.writeFileSync(path.join(baseDir, 'feed.xml'), rssXml, 'utf8');
 
-  stores.forEach(store => {
-    const sUrl = `${baseOrigin}/pharmacy/${store.slug}`;
-    rssXml += `  <item>\n`;
-    rssXml += `    <title>${store.name} (${store.district || 'UP'})</title>\n`;
-    rssXml += `    <link>${sUrl}</link>\n`;
-    rssXml += `    <guid isPermaLink="true">${sUrl}</guid>\n`;
-    rssXml += `    <pubDate>${new Date().toUTCString()}</pubDate>\n`;
-    rssXml += `    <description>${store.name} located at ${store.address}. Licensed retail pharmacy with live stock and Form 20/21 compliance.</description>\n`;
-    rssXml += `  </item>\n`;
-  });
-  rssXml += `</channel>\n</rss>\n`;
-  fs.writeFileSync(path.join(baseDir, 'feed.xml'), rssXml, 'utf8');
-  // Pre-render root index.html with live directory for immediate Googlebot crawlability
-  app.activeTab = 'landing';
-  app.landingSubTab = 'gateway';
-  const preRenderedLandingHtml = app.getLandingPageViewHtml();
-  let preRenderedIndex = indexTemplate.replace(
-    /<div id="main-view-container">[\s\S]*?<\/div>(?=\s*<\/main>)/,
-    `<div id="main-view-container">\n${preRenderedLandingHtml}\n</div>`
-  );
-  fs.writeFileSync(path.join(baseDir, 'index.html'), preRenderedIndex, 'utf8');
-  console.log(`Pre-rendered root index.html with ${stores.length} pharmacies (${preRenderedIndex.length} bytes)!`);
-
-  // Generate public HTML Sitemap & Directory Hub (/sitemap.html and /pharmacy/index.html)
-  const sitemapHtml = `<!DOCTYPE html>
+// Generate public HTML Sitemap & Directory Hub (/sitemap.html and /pharmacy/index.html)
+const sitemapHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -277,7 +219,10 @@ stores.forEach((store) => {
       <p class="text-slate-600 text-sm mt-1">Search, verify Form 20/21 drug licenses, and check registered UPPC pharmacists on duty across ${stores.length} verified chemist stores.</p>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      ${stores.map(s => `
+      ${stores.map(s => {
+        const escapedName = (s.name || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const escapedAddr = (s.address || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -287,9 +232,9 @@ stores.forEach((store) => {
               <span class="text-xs font-mono font-bold text-slate-500">${s.district}, UP</span>
             </div>
             <h2 class="text-xl font-bold text-slate-900 mb-1">
-              <a href="/pharmacy/${s.slug}" class="text-[#135c7e] hover:underline">${s.name}</a>
+              <a href="/pharmacy/${s.slug}" class="text-[#135c7e] hover:underline">${escapedName}</a>
             </h2>
-            <p class="text-xs text-slate-500 mb-4">${s.address}</p>
+            <p class="text-xs text-slate-500 mb-4">${escapedAddr}</p>
             <div class="text-xs space-y-1.5 text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
               <div><strong class="text-slate-900">Form 20 Drug License:</strong> <span class="font-mono">${s.license20}</span></div>
               <div><strong class="text-slate-900">Form 21 Drug License:</strong> <span class="font-mono">${s.license21}</span></div>
@@ -307,7 +252,7 @@ stores.forEach((store) => {
             </a>
           </div>
         </div>
-      `).join('')}
+      `}).join('')}
     </div>
     <div class="mt-12 text-center text-xs text-slate-500 border-t border-slate-200 pt-6">
       <a href="/" class="text-[#135c7e] font-bold hover:underline">&larr; Return to Central Portal Gateway</a>
@@ -315,23 +260,52 @@ stores.forEach((store) => {
   </div>
 </body>
 </html>`;
-  fs.writeFileSync(path.join(baseDir, 'sitemap.html'), sitemapHtml, 'utf8');
-  fs.writeFileSync(path.join(baseDir, 'pharmacy', 'index.html'), sitemapHtml, 'utf8');
-  console.log(`Generated public HTML sitemap & pharmacy index hub (/sitemap.html & /pharmacy/index.html)!`);
+fs.writeFileSync(path.join(baseDir, 'sitemap.html'), sitemapHtml, 'utf8');
+fs.writeFileSync(path.join(baseDir, 'pharmacy', 'index.html'), sitemapHtml, 'utf8');
+console.log(`Generated public HTML sitemap & pharmacy index hub (/sitemap.html & /pharmacy/index.html)!`);
 
-  // Call Google Indexing API automation
+// Ping IndexNow and notify Google Indexing
+async function finalizeBuild() {
+  await new Promise((resolve) => {
+    try {
+      const reqData = JSON.stringify(indexNowPayload);
+      const req = https.request({
+        hostname: 'api.indexnow.org',
+        port: 443,
+        path: '/indexnow',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Length': Buffer.byteLength(reqData)
+        }
+      }, (res) => {
+        console.log(`Automated IndexNow Dispatch: Search engines notified with HTTP status ${res.statusCode}`);
+        resolve();
+      });
+      req.on('error', (err) => {
+        console.log(`IndexNow ping notice: ${err.message}`);
+        resolve();
+      });
+      req.write(reqData);
+      req.end();
+    } catch (e) {
+      console.log(`IndexNow notification skipped: ${e.message}`);
+      resolve();
+    }
+  });
+
   try {
     const { notifyGoogleIndexing } = require('./google_indexing.js');
-    notifyGoogleIndexing(allIndexedUrls).then(() => {
-      console.log('Static SEO Pre-rendering & Automated Indexing build completed successfully!');
-      process.exit(0);
-    }).catch(e => {
-      console.log('[Google Indexing API Notice]:', e.message);
-      process.exit(0);
-    });
+    await notifyGoogleIndexing(allIndexedUrls);
+    console.log('Static SEO Pre-rendering & Automated Indexing build completed successfully!');
   } catch (e) {
-    console.log('[Google Indexing API Skipped]:', e.message);
-    process.exit(0);
+    console.log('[Google Indexing API notice]:', e.message);
   }
+}
+
+finalizeBuild().then(() => {
+  console.log('Static SEO build completed.');
+  process.exit(0);
+});
 
 
