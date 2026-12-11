@@ -9424,8 +9424,17 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <span class="font-bold flex items-center gap-1.5">
               <i class="fa fa-info-circle text-[#135c7e]"></i> Tip: Cashier mode active. Edit Buying Cost (CP ₹), Selling Price (MRP ₹), or Stock Quantity directly. Changes auto-save instantly.
             </span>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
               <span id="stock-showing-count" class="text-[11px] text-slate-500 font-mono">Showing ${filteredStocks.length} of ${store.stocks.length} SKUs</span>
+              <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 shadow-2xs">
+                <button type="button" onclick="const el = this.closest('.bg-white.rounded-2xl').querySelector('.stock-desktop-table'); if(el) el.scrollBy({left: -260, behavior: 'smooth'});" class="px-1.5 py-0.5 text-slate-600 hover:text-[#135c7e] hover:bg-slate-100 rounded text-[11px] font-bold cursor-pointer" title="Scroll table left">
+                  <i class="fa fa-chevron-left"></i>
+                </button>
+                <span class="text-[10px] text-slate-400 font-semibold px-1">Swipe / Scroll</span>
+                <button type="button" onclick="const el = this.closest('.bg-white.rounded-2xl').querySelector('.stock-desktop-table'); if(el) el.scrollBy({left: 260, behavior: 'smooth'});" class="px-1.5 py-0.5 text-slate-600 hover:text-[#135c7e] hover:bg-slate-100 rounded text-[11px] font-bold cursor-pointer" title="Scroll table right">
+                  <i class="fa fa-chevron-right"></i>
+                </button>
+              </div>
               <button onclick="window.acsApp.openColumnCustomizerModal()" class="text-blue-700 hover:underline font-bold text-[11px] inline-flex items-center gap-1">
                 <i class="fa fa-sliders"></i> Customize View
               </button>
@@ -9433,7 +9442,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
 
           <!-- DESKTOP TABLE VIEW -->
-          <div class="stock-desktop-table overflow-x-auto">
+          <div class="stock-desktop-table w-full overflow-x-auto" style="-webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; scrollbar-width: thin;">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
