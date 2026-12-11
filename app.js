@@ -8423,32 +8423,32 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     const districtOptions = ["ALL", ...new Set(this.stores.map((s) => s.district))];
 
     return `
-      <div class="space-y-6 animate-fade-in">
+      <div class="space-y-3.5 sm:space-y-4 animate-fade-in">
         <!-- Top Section Bar -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm">
           <div>
             <div class="flex items-center gap-2">
               <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-teal-50 text-teal-800 font-bold text-sm">
                 <i class="fa fa-hospital-o"></i>
               </span>
-              <h2 class="text-xl font-bold text-slate-800">Uttar Pradesh Pharmacy Store Directory</h2>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-800">Uttar Pradesh Pharmacy Store Directory</h2>
             </div>
-            <p class="text-sm text-slate-500 mt-1">
-              State-wide administrative registry of licensed retail & wholesale drugstores hosted on ACS.
+            <p class="text-xs text-slate-500 mt-0.5">
+              Licensed retail &amp; wholesale UP drugstores hosted on ACS.
             </p>
           </div>
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <button onclick="window.acsApp.openGoogleConsoleAutomationModal()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-black text-amber-400 border border-amber-400/40 px-3.5 py-2.5 rounded-lg font-bold shadow-sm transition text-xs cursor-pointer" title="Search Engine Indexing & Schema Automation">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="window.acsApp.openGoogleConsoleAutomationModal()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-black text-amber-400 border border-amber-400/40 px-3 py-2 rounded-lg font-bold shadow-sm transition text-xs cursor-pointer" title="Search Engine Indexing & Schema Automation">
               <i class="fa fa-google text-amber-400"></i> Googlebot &amp; Schema Hub
             </button>
-            <button id="btn-open-add-store" class="inline-flex items-center gap-2 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition">
+            <button id="btn-open-add-store" class="inline-flex items-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-medium shadow-sm transition">
               <i class="fa fa-plus-circle"></i> Onboard New Pharmacy
             </button>
           </div>
         </div>
 
         <!-- Filter & Search Controls -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3 bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <div class="relative md:col-span-2">
             <i class="fa fa-search absolute left-3.5 top-3.5 text-slate-400"></i>
             <input 
@@ -8468,16 +8468,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         </div>
 
         <!-- Stores Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
           ${filtered.length === 0 ? `
-            <div class="col-span-full p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
-              <i class="fa fa-building-o text-4xl text-slate-300 mb-3"></i>
+            <div class="col-span-full p-8 text-center bg-white rounded-xl border border-dashed border-slate-300">
+              <i class="fa fa-building-o text-3xl text-slate-300 mb-2"></i>
               <h4 class="text-base font-semibold text-slate-700">No Pharmacy Stores Found</h4>
-              <p class="text-sm text-slate-500 mt-1">Try adjusting your search terms or district filters.</p>
+              <p class="text-xs text-slate-500 mt-1">Try adjusting your search terms or district filters.</p>
             </div>
           ` : filtered.map((store) => `
             <div class="portal-card portal-card-interactive flex flex-col overflow-hidden bg-white">
-              <div class="relative h-48 bg-slate-100 overflow-hidden group">
+              <div class="relative h-36 sm:h-40 bg-slate-100 overflow-hidden group">
                 <img src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src='https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80'" />
                 <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
                   <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-sm">
@@ -8494,15 +8494,15 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 </div>
               </div>
 
-              <div class="p-5 flex-1 flex flex-col justify-between">
+              <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 class="font-bold text-lg text-slate-900 line-clamp-1">${store.name}</h3>
-                  <p class="text-xs text-slate-500 mt-1 flex items-start gap-1">
+                  <h3 class="font-bold text-base sm:text-lg text-slate-900 line-clamp-1">${store.name}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5 flex items-start gap-1">
                     <i class="fa fa-location-arrow text-[#135c7e] mt-0.5"></i>
                     <span class="line-clamp-2">${store.address}</span>
                   </p>
 
-                  <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                  <div class="mt-2.5 pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <span class="text-slate-400 block">Form 20 License:</span>
                       <span class="font-semibold text-slate-700">${store.license20}</span>
@@ -9090,35 +9090,35 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
 
           <!-- Storefront & Facility Photography Suite Card -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm space-y-3 sm:space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-              <div class="flex items-center gap-2.5">
-                <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-base shadow-xs flex-shrink-0">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-2.5 sm:space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-sm shadow-xs flex-shrink-0">
                   <i class="fa fa-picture-o text-amber-600"></i>
                 </span>
                 <div>
                   <h3 class="font-extrabold text-slate-900 text-sm">Premises &amp; Facility Photos</h3>
-                  <span class="text-[10px] text-slate-500 font-medium">1 Display Photo + ${(store.galleryPhotos || []).filter(p => !p.isPrimary).length} Extra Facility Photos (${(store.galleryPhotos || []).length} Total)</span>
+                  <span class="text-[10px] text-slate-500 font-medium">1 Display + ${(store.galleryPhotos || []).filter(p => !p.isPrimary).length} Extra (${(store.galleryPhotos || []).length} Total)</span>
                 </div>
               </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" onclick="document.getElementById('input-store-detail-add-photo').click()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="document.getElementById('input-store-detail-add-photo').click()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs cursor-pointer">
                   <i class="fa fa-upload text-amber-300"></i> + Add Photo
                 </button>
                 <input type="file" id="input-store-detail-add-photo" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], 'Facility Photo', 'Facility', false)" />
-                <button type="button" onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+                <button type="button" onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" class="px-2.5 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer">
                   <i class="fa fa-picture-o"></i> Manage Photos
                 </button>
               </div>
             </div>
 
             <!-- Primary Display Photo -->
-            <div class="space-y-1.5">
+            <div class="space-y-1">
               <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Main Display Photo (Hero Cover &amp; Google Listing):</span>
-                <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Public Display Active</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Main Display Photo</span>
+                <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Public Active</span>
               </div>
-              <div class="rounded-xl overflow-hidden border border-slate-200 h-44 bg-slate-900 relative group shadow-xs">
+              <div class="rounded-xl overflow-hidden border border-slate-200 h-32 sm:h-40 bg-slate-900 relative group shadow-xs">
                 <img src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80'" />
                 <div class="absolute bottom-2 left-2 bg-black/80 backdrop-blur-xs text-white text-[11px] px-2.5 py-1 rounded-lg font-bold flex items-center gap-1.5 shadow">
                   <i class="fa fa-camera text-amber-400"></i> Storefront Facade &amp; Signboard
@@ -9136,20 +9136,17 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </div>
 
             <!-- Extra Facility Photos Grid (Up to 5 + Extras) -->
-            <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="space-y-1.5 pt-2 border-t border-slate-100">
               <div class="flex items-center justify-between">
-                <div>
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">2. Extra Facility Photos:</span>
-                  <span class="text-[10px] text-slate-400">Showcasing medicine racks, dispensing counter, cold storage, signboard, and licensure wall.</span>
-                </div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">2. Extra Facility Photos</span>
                 <span class="text-[10px] font-mono text-teal-800 font-bold bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
                   ${(store.galleryPhotos || []).filter(p => !p.isPrimary).length} Extra Photos
                 </span>
               </div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 ${((store.galleryPhotos || []).filter(p => !p.isPrimary)).map((p, idx) => `
-                  <div class="relative h-28 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-2xs flex flex-col justify-between">
+                  <div class="relative h-20 sm:h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-2xs flex flex-col justify-between">
                     <img src="${p.url}" alt="${p.title || 'Facility Photo'}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition duration-300" />
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
                     
@@ -9177,7 +9174,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 `).join("")}
 
                 <!-- Inviting Add Photo Tile (Always Available) -->
-                <div onclick="document.getElementById('input-store-detail-tile-photo').click()" class="h-28 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-500 bg-teal-50/50 hover:bg-teal-50 flex flex-col items-center justify-center text-teal-800 transition cursor-pointer p-2 group shadow-2xs">
+                <div onclick="document.getElementById('input-store-detail-tile-photo').click()" class="h-20 sm:h-24 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-500 bg-teal-50/50 hover:bg-teal-50 flex flex-col items-center justify-center text-teal-800 transition cursor-pointer p-1.5 group shadow-2xs">
                   <i class="fa fa-plus-circle text-xl text-teal-600 group-hover:scale-110 transition mb-1"></i>
                   <span class="text-[10px] font-black text-center leading-tight">+ Add Photo</span>
                   <span class="text-[8px] text-teal-600 text-center mt-0.5">Device Upload</span>
@@ -9187,9 +9184,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </div>
 
             <!-- Quick 1-Click Official Certified Presets Bar -->
-            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-              <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Or 1-Click Add Official UP Pharmacy Certified Photos:</span>
-              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+            <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+              <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Quick Add Certified Photos:</span>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 <button type="button" onclick="window.acsApp.addGalleryPhoto('${store.id}', 'https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=1200&q=80', 'Clean Dispensing Desk', 'Front billing and consultation area')" class="p-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-400 rounded-lg text-left transition flex items-center gap-1.5 group cursor-pointer">
                   <img src="https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&q=80" class="w-8 h-8 rounded object-cover flex-shrink-0" />
                   <span class="text-[10px] font-bold text-slate-700 group-hover:text-teal-800 truncate">+ Dispensing</span>
@@ -9217,24 +9214,24 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               </div>
             </div>
 
-            <div class="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
-              <div class="flex items-center justify-between py-1 border-b border-slate-100">
+            <div class="space-y-1 text-xs text-slate-600 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between py-0.5 border-b border-slate-100">
                 <span class="text-slate-500">Established Year:</span>
                 <span class="font-semibold text-slate-800">${store.establishedYear}</span>
               </div>
-              <div class="flex items-center justify-between py-1 border-b border-slate-100">
+              <div class="flex items-center justify-between py-0.5 border-b border-slate-100">
                 <span class="text-slate-500">Official Email:</span>
                 <a href="mailto:${store.email}" class="font-medium text-[#135c7e] hover:underline">${store.email}</a>
               </div>
-              <div class="flex items-center justify-between py-1">
+              <div class="flex items-center justify-between py-0.5">
                 <span class="text-slate-500">UP District:</span>
                 <span class="font-semibold text-slate-800">${store.district}</span>
               </div>
             </div>
 
-            <div class="p-3 bg-teal-50 border border-teal-200 rounded-lg text-xs text-teal-900 flex items-start gap-2">
+            <div class="p-2 sm:p-2.5 bg-teal-50 border border-teal-200 rounded-lg text-[11px] text-teal-900 flex items-start gap-2">
               <i class="fa fa-info-circle text-teal-700 mt-0.5"></i>
-              <span>All premises photos and pharmacist registers are subject to periodic audit by UP Drug Inspectorate.</span>
+              <span>Premises photos &amp; pharmacist registers are subject to UP Drug Inspectorate audit.</span>
             </div>
           </div>
         </div>
@@ -9480,16 +9477,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
-                  <th class="py-3 px-2.5 min-w-[160px]">Medicine &amp; Brand</th>
-                  ${colPrefs.salt ? `<th class="py-3 px-2 min-w-[125px]">Generic Salt / Composition</th>` : ''}
-                  ${colPrefs.batch || colPrefs.rack ? `<th class="py-3 px-2 min-w-[110px]">Batch &amp; Rack</th>` : ''}
-                  ${colPrefs.exp ? `<th class="py-3 px-2 min-w-[85px]">Expiry</th>` : ''}
-                  ${colPrefs.sched ? `<th class="py-3 px-1.5 min-w-[68px]">Schedule</th>` : ''}
-                  <th class="py-3 px-2 min-w-[132px] text-center">Stock</th>
-                  ${colPrefs.buyCost ? `<th class="py-3 px-2 min-w-[96px]">Buying Cost (CP)</th>` : ''}
-                  ${colPrefs.sellMrp ? `<th class="py-3 px-2 min-w-[96px]">Selling Price (MRP)</th>` : ''}
-                  ${colPrefs.freeScheme ? `<th class="py-3 px-1.5 min-w-[70px] text-center">Free</th>` : ''}
-                  <th class="py-3 px-2 text-right min-w-[72px]">Actions</th>
+                  <th class="py-2 px-2.5 min-w-[160px]">Medicine &amp; Brand</th>
+                  ${colPrefs.salt ? `<th class="py-2 px-2 min-w-[125px]">Generic Salt / Composition</th>` : ''}
+                  ${colPrefs.batch || colPrefs.rack ? `<th class="py-2 px-2 min-w-[110px]">Batch &amp; Rack</th>` : ''}
+                  ${colPrefs.exp ? `<th class="py-2 px-2 min-w-[85px]">Expiry</th>` : ''}
+                  ${colPrefs.sched ? `<th class="py-2 px-1.5 min-w-[68px]">Schedule</th>` : ''}
+                  <th class="py-2 px-2 min-w-[132px] text-center">Stock</th>
+                  ${colPrefs.buyCost ? `<th class="py-2 px-2 min-w-[96px]">Buying Cost (CP)</th>` : ''}
+                  ${colPrefs.sellMrp ? `<th class="py-2 px-2 min-w-[96px]">Selling Price (MRP)</th>` : ''}
+                  ${colPrefs.freeScheme ? `<th class="py-2 px-1.5 min-w-[70px] text-center">Free</th>` : ''}
+                  <th class="py-2 px-2 text-right min-w-[72px]">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -9519,27 +9516,27 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
                   return `
                     <tr class="hover:bg-slate-50/80 transition" data-stock-item="${m.id}">
-                      <td class="py-2.5 px-2.5">
+                      <td class="py-1.5 px-2.5">
                         <div class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug">${this.highlightMatch(m.name, q)}</div>
                         ${colPrefs.mfg ? `<div class="text-[10px] text-slate-400 mt-0.5">${m.manufacturer}</div>` : ''}
                       </td>
 
                       ${colPrefs.salt ? `
-                        <td class="py-2.5 px-2">
+                        <td class="py-1.5 px-2">
                           <span class="text-[11px] text-slate-600 font-mono leading-tight block">${this.highlightMatch(m.saltName, q)}</span>
                         </td>
                       ` : ''}
 
                       ${colPrefs.batch || colPrefs.rack ? `
-                        <td class="py-2.5 px-2">
+                        <td class="py-1.5 px-2">
                           ${colPrefs.batch ? `<div class="font-mono font-bold text-slate-700 text-[11px]">${this.highlightMatch(m.batchNo, q)}</div>` : ''}
                           ${colPrefs.rack ? `
-                            <div class="mt-1 flex items-center gap-1">
+                            <div class="mt-0.5 flex items-center gap-1">
                               <span class="text-[10px] text-slate-400 font-semibold">Rack:</span>
-                              <input 
-                                type="text" 
+                              <input
+                                type="text"
                                 data-stock-rack="${m.id}"
-                                value="${m.rackLocation || 'Shelf'}" 
+                                value="${m.rackLocation || 'Shelf'}"
                                 onchange="window.acsApp.updateStockInline('${m.id}', 'rackLocation', this.value)"
                                 class="w-16 px-1 py-0.5 bg-slate-100 hover:bg-white focus:bg-white border border-slate-200 rounded font-mono text-[10px] text-slate-700 font-bold focus:ring-1 focus:ring-[#135c7e] transition"
                                 title="Click to edit rack location"
@@ -12202,67 +12199,67 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       store.staff[0];
 
     return `
-      <div class="space-y-6 animate-fade-in">
+      <div class="space-y-3.5 sm:space-y-4 animate-fade-in">
         <!-- Staff Top Management Bar -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm">
           <div>
             <div class="flex items-center gap-2">
-              <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-50 text-blue-800 font-bold text-sm shadow-xs">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-800 font-bold text-sm shadow-xs">
                 <i class="fa fa-user-md"></i>
               </span>
-              <h2 class="text-xl font-bold text-slate-800">Pharmacist & Staff Roster</h2>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-800">Pharmacist & Staff Roster</h2>
             </div>
-            <p class="text-xs text-slate-500 mt-1">
-              Registered Pharmacists and staff roster for <strong>${store.name}</strong> as mandated under the Pharmacy Act 1948.
+            <p class="text-xs text-slate-500 mt-0.5">
+              Registered Pharmacists &amp; staff for <strong>${store.name}</strong> (Pharmacy Act 1948).
             </p>
           </div>
 
-          <button id="btn-add-staff" class="inline-flex items-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition">
+          <button id="btn-add-staff" class="inline-flex items-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm transition">
             <i class="fa fa-user-plus"></i> Add Staff / Pharmacist
           </button>
         </div>
 
         <!-- Live Statutory Shift & Pharmacist Duty Presence Board -->
-        <div class="bg-gradient-to-r from-[#0d3b51] via-[#135c7e] to-[#1c4d75] text-white p-5 rounded-2xl shadow-md border border-teal-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="inline-flex items-center gap-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Real-Time Shift Attendance & Biometrics
+        <div class="bg-gradient-to-r from-[#0d3b51] via-[#135c7e] to-[#1c4d75] text-white p-3.5 sm:p-4 rounded-xl shadow-md border border-teal-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live Shift Attendance
             </div>
-            <h3 class="text-lg font-black tracking-tight text-white flex items-center gap-2">
+            <h3 class="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
               <i class="fa fa-user-md text-amber-400"></i> Active Registered Pharmacist on Duty: ${activeDutyStaff ? activeDutyStaff.name : 'Qualified Incharge'}
             </h3>
-            <p class="text-xs text-teal-100 max-w-2xl leading-relaxed">
+            <p class="text-xs text-teal-100 max-w-2xl leading-snug">
               UPPC Reg: <strong class="text-amber-300 font-mono">${activeDutyStaff ? activeDutyStaff.uppcRegNo : 'UPPC-PH-Verified'}</strong> • Shift: <strong>${activeDutyStaff ? activeDutyStaff.shift : 'Active Duty'}</strong> • Biometric Clock-in: <strong>${activeDutyStaff ? (activeDutyStaff.dutyCheckInTime || '08:30 AM Logged') : 'Verified'}</strong>
             </p>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
-            <span class="bg-emerald-500 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+            <span class="bg-emerald-500 text-slate-950 font-black text-xs px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1.5">
               <i class="fa fa-check-circle"></i> Section 42 Compliant
             </span>
           </div>
         </div>
 
         <!-- Pharmacist Statutory Warning Callout -->
-        <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-3">
-          <i class="fa fa-shield text-amber-600 text-lg mt-0.5"></i>
+        <div class="p-2.5 sm:p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] sm:text-xs text-amber-900 flex items-start gap-2.5">
+          <i class="fa fa-shield text-amber-600 text-base mt-0.5"></i>
           <div>
-            <strong class="font-bold block text-sm">Pharmacy Act Statutory Compliance:</strong>
-            It is mandatory that a registered pharmacist whose registration is active with the <strong>Uttar Pradesh Pharmacy Council (UPPC)</strong> remains personally present during all medicine dispensing hours. Non-compliance invites suspension under Form 20/21 rules.
+            <strong class="font-bold">Pharmacy Act Statutory Compliance:</strong>
+            Active <strong>Uttar Pradesh Pharmacy Council (UPPC)</strong> registered pharmacist presence is mandatory during all dispensing hours (Form 20/21).
           </div>
         </div>
 
         <!-- Staff Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
           ${store.staff.length === 0 ? `
-            <div class="col-span-full p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
-              <i class="fa fa-users text-4xl text-slate-300 mb-2"></i>
+            <div class="col-span-full p-8 text-center bg-white rounded-xl border border-dashed border-slate-300">
+              <i class="fa fa-users text-3xl text-slate-300 mb-2"></i>
               <h4 class="text-base font-semibold text-slate-700">No Staff Members Registered</h4>
               <p class="text-xs text-slate-500 mt-1">Click "Add Staff / Pharmacist" above to enroll personnel.</p>
             </div>
           ` : store.staff.map((st) => {
             const isPharmacist = st.uppcRegNo && st.uppcRegNo.startsWith("UPPC");
             return `
-              <div class="portal-card bg-white p-5 flex flex-col justify-between">
+              <div class="portal-card bg-white p-3.5 sm:p-4 flex flex-col justify-between">
                 <div>
                   <div class="flex items-start justify-between gap-2">
                     <div class="flex items-center gap-3">
@@ -12287,7 +12284,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </span>
                   </div>
 
-                  <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+                  <div class="mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5 text-xs">
                     <div class="flex items-center justify-between py-1 bg-slate-50 px-2 rounded">
                       <span class="text-slate-500 font-medium">UPPC Registration:</span>
                       <span class="font-mono font-bold ${isPharmacist ? 'text-[#135c7e]' : 'text-slate-400'}">
@@ -12319,12 +12316,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                   </div>
 
                   <!-- Real-Time Duty Attendance Status & Toggle -->
-                  <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
-                  ${st.address ? `
-                    <div class="text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200/70">
-                      <div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>
-                    </div>
-                  ` : ''}
+                  <div class="mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-1.5">
                       ${st.isOnDuty ? `
@@ -12349,9 +12341,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 </div>
                 </div>
 
-                <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+                <div class="mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5">
                   ${st.address ? `
-                    <div class="text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200/70">
+                    <div class="text-[11px] bg-slate-50 p-1.5 rounded-lg border border-slate-200/70">
                       <div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>
                     </div>
                   ` : ''}
