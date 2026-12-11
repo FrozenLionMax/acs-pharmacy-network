@@ -3101,7 +3101,7 @@ class ACSApp {
         </div>
 
         <!-- Deployed Pharmacy Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           ${filteredStores.length === 0 ? `
             <div class="col-span-full bg-white rounded-2xl p-12 text-center border border-dashed border-slate-300">
               <i class="fa fa-globe text-4xl text-slate-300 mb-2"></i>
@@ -3203,7 +3203,6 @@ class ACSApp {
                     </div>
                   </div>
                 </div>
-                </div>
 
                 <!-- Card Actions -->
                 <div class="p-4 bg-slate-50/80 border-t border-slate-100 flex flex-col gap-2">
@@ -3256,7 +3255,6 @@ class ACSApp {
                       <i class="fa fa-location-arrow text-rose-600"></i> Map
                     </a>
                   </div>
-                </div>
                 </div>
               </div>
             `;
