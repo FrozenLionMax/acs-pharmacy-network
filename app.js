@@ -3524,19 +3524,9 @@ class ACSApp {
 
             <div id="landing-admin-error" class="hidden text-rose-600 text-[11px] font-medium bg-rose-50 border border-rose-200 rounded p-2"></div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
-            <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <span>Aadhaar Number</span>
-              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold"><i class="fa fa-lock"></i> Owner Only</span>
-            </label>
-            <input type="text" id="staff-aadhaar-number" maxlength="14" placeholder="e.g. 1234 5678 9012" class="w-full px-3 py-2 border rounded-lg font-mono" />
-            <span class="text-[10px] text-slate-400">Private: visible only to pharmacy owner, never public</span>
-          </div>
+            <div>
+          <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
+          <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
         </div>
 
         <div class="pt-2">
@@ -4723,12 +4713,6 @@ class ACSApp {
                             <div class="flex items-start justify-between gap-2">
                               <span class="text-slate-500 flex-shrink-0">Address:</span>
                               <span class="text-slate-700 text-right break-words">${st.address}</span>
-                            </div>
-                          ` : ''}
-                          ${st.aadhaarNumber ? `
-                            <div class="flex items-center justify-between bg-amber-50/70 px-2 py-1 rounded border border-amber-200/70">
-                              <span class="text-amber-900 font-semibold flex items-center gap-1"><i class="fa fa-lock text-amber-600"></i> Aadhaar (Owner Only):</span>
-                              <span class="font-mono font-bold text-slate-800">${st.aadhaarNumber}</span>
                             </div>
                           ` : ''}
                         </div>
@@ -11907,19 +11891,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           <i class="fa fa-exclamation-triangle"></i> No item found with batch/code: "${code}"
         </div>
         <p class="text-[11px] text-amber-800">This batch does not exist in your pharmacy database yet.</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
-            <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <span>Aadhaar Number</span>
-              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold"><i class="fa fa-lock"></i> Owner Only</span>
-            </label>
-            <input type="text" id="staff-aadhaar-number" maxlength="14" placeholder="e.g. 1234 5678 9012" class="w-full px-3 py-2 border rounded-lg font-mono" />
-            <span class="text-[10px] text-slate-400">Private: visible only to pharmacy owner, never public</span>
-          </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
+          <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
         </div>
 
         <div class="pt-2">
@@ -12313,10 +12287,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
                   <!-- Real-Time Duty Attendance Status & Toggle -->
                   <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
-                  ${st.address || st.aadhaarNumber ? `
-                    <div class="text-[11px] space-y-1 bg-slate-50 p-2 rounded-lg border border-slate-200/70">
-                      ${st.address ? `<div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>` : ''}
-                      ${st.aadhaarNumber ? `<div class="text-amber-900 flex items-center justify-between"><span class="font-semibold flex items-center gap-1"><i class="fa fa-lock text-amber-600"></i> Aadhaar (Owner Only):</span> <span class="font-mono font-bold">${st.aadhaarNumber}</span></div>` : ''}
+                  ${st.address ? `
+                    <div class="text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200/70">
+                      <div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>
                     </div>
                   ` : ''}
                 <div class="flex items-center justify-between">
@@ -12344,10 +12317,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 </div>
 
                 <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
-                  ${st.address || st.aadhaarNumber ? `
-                    <div class="text-[11px] space-y-1 bg-slate-50 p-2 rounded-lg border border-slate-200/70">
-                      ${st.address ? `<div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>` : ''}
-                      ${st.aadhaarNumber ? `<div class="text-amber-900 flex items-center justify-between"><span class="font-semibold flex items-center gap-1"><i class="fa fa-lock text-amber-600"></i> Aadhaar (Owner Only):</span> <span class="font-mono font-bold">${st.aadhaarNumber}</span></div>` : ''}
+                  ${st.address ? `
+                    <div class="text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200/70">
+                      <div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>
                     </div>
                   ` : ''}
                 <div class="flex items-center justify-between">
@@ -17246,19 +17218,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
-            <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <span>Aadhaar Number</span>
-              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold"><i class="fa fa-lock"></i> Owner Only</span>
-            </label>
-            <input type="text" id="staff-aadhaar-number" maxlength="14" placeholder="e.g. 1234 5678 9012" class="w-full px-3 py-2 border rounded-lg font-mono" />
-            <span class="text-[10px] text-slate-400">Private: visible only to pharmacy owner, never public</span>
-          </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
+          <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
         </div>
 
         <div class="pt-2">
@@ -17296,7 +17258,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         phone: document.getElementById("staff-phone").value,
         shift: document.getElementById("staff-shift").value,
         address: (document.getElementById("staff-address")?.value || "").trim(),
-        aadhaarNumber: (document.getElementById("staff-aadhaar-number")?.value || "").trim(),
         isAadhaarVerified: document.getElementById("staff-aadhaar").checked,
         isOnDuty: false,
         status: "Active"
@@ -17373,19 +17334,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
-            <input type="text" id="edit-staff-address" value="${st.address || ''}" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <span>Aadhaar Number</span>
-              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold"><i class="fa fa-lock"></i> Owner Only</span>
-            </label>
-            <input type="text" id="edit-staff-aadhaar-number" maxlength="14" value="${st.aadhaarNumber || ''}" placeholder="e.g. 1234 5678 9012" class="w-full px-3 py-2 border rounded-lg font-mono" />
-            <span class="text-[10px] text-slate-400">Private: visible only to pharmacy owner, never public</span>
-          </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
+          <input type="text" id="edit-staff-address" value="${st.address || ''}" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -17430,7 +17381,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       st.phone = document.getElementById("edit-staff-phone").value.trim();
       st.shift = document.getElementById("edit-staff-shift").value.trim();
       st.address = (document.getElementById("edit-staff-address")?.value || "").trim();
-      st.aadhaarNumber = (document.getElementById("edit-staff-aadhaar-number")?.value || "").trim();
       st.status = document.getElementById("edit-staff-status").value;
       st.isAadhaarVerified = document.getElementById("edit-staff-aadhaar").checked;
 
