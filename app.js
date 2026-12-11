@@ -9240,13 +9240,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
 
           <!-- MOBILE RESPONSIVE SWIPE CARDS (Optional toggle on mobile) -->
-          <div class="stock-mobile-cards ${this.stockViewMode === 'cards' ? '' : 'hidden'} divide-y divide-slate-100 p-2 space-y-3">
-            <div id="stock-empty-mobile-card" style="${filteredStocks.length === 0 ? '' : 'display:none;'}" class="py-12 text-center text-slate-400">
-              <i class="fa fa-cubes text-4xl mb-2 text-slate-300 block"></i>
-              No medicine records found matching your filters.
-              <div class="mt-3">
-                <button onclick="window.acsApp.resetAllStockFilters();" class="px-3.5 py-1.5 bg-[#135c7e] text-white rounded-lg text-xs font-bold shadow-xs">
-                  Reset All Filters
+          <div class="stock-mobile-cards ${this.stockViewMode === 'cards' ? '' : 'hidden'} grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 p-2.5">
+            <div id="stock-empty-mobile-card" style="${filteredStocks.length === 0 ? '' : 'display:none;'}" class="col-span-full py-10 text-center text-slate-400 text-xs">
+              <i class="fa fa-cubes text-3xl mb-2 text-slate-300 block"></i>
+              No medicine records found.
+              <div class="mt-2">
+                <button onclick="window.acsApp.resetAllStockFilters();" class="px-3 py-1 bg-[#135c7e] text-white rounded-lg text-xs font-bold">
+                  Reset Filters
                 </button>
               </div>
             </div>
@@ -9255,119 +9255,75 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               const expDate = new Date(m.expiryDate);
               const diffMonths = (expDate.getFullYear() - 2026) * 12 + (expDate.getMonth() - 9);
               const isExpiringSoon = diffMonths <= 3;
-              const dosage = this.getDosageIconInfo ? this.getDosageIconInfo(m) : { icon: 'fa-cube', bg: 'bg-teal-50', text: 'text-teal-700' };
 
               return `
-                <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3" data-stock-item="${m.id}">
-                  <!-- Header: Name & Schedule -->
+                <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2 text-xs" data-stock-item="${m.id}">
+                  <!-- Header -->
                   <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-start gap-2.5">
-                      <span class="w-8 h-8 rounded-xl ${dosage.bg || 'bg-teal-50'} ${dosage.text || 'text-teal-700'} flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 shadow-2xs">
-                        <i class="fa ${dosage.icon || 'fa-medkit'}"></i>
-                      </span>
-                      <div>
-                        <div class="font-extrabold text-slate-900 text-sm leading-tight">${this.highlightMatch(m.name, q)}</div>
-                        <div class="text-[11px] text-slate-500 font-mono mt-0.5">${this.highlightMatch(m.saltName, q)}</div>
-                        <div class="text-[10px] text-slate-400">${m.manufacturer}</div>
-                      </div>
+                    <div class="min-w-0">
+                      <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug truncate">${this.highlightMatch(m.name, q)}</div>
+                      <div class="text-[10px] text-slate-500 font-mono truncate">${this.highlightMatch(m.saltName, q)} • ${m.manufacturer}</div>
                     </div>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold ${m.schedule.includes('H1') ? 'bg-purple-100 text-purple-800' : m.schedule.includes('H') ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} flex-shrink-0">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0 ${m.schedule.includes('H1') ? 'bg-purple-50 text-purple-800 border border-purple-200' : m.schedule.includes('H') ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
                       ${m.schedule}
                     </span>
                   </div>
 
-                  <!-- Details Pill Strip -->
-                  <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span class="px-2 py-0.5 bg-slate-100 rounded-lg font-mono font-bold text-slate-700">
-                      Bat: ${this.highlightMatch(m.batchNo, q)}
-                    </span>
-                    <span class="px-2 py-0.5 rounded-lg font-mono ${isExpiringSoon ? 'bg-amber-100 text-amber-900 font-bold' : 'bg-slate-100 text-slate-600'}">
-                      Exp: ${m.expiryDate}
-                    </span>
-                    <div class="flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-lg font-mono text-slate-700">
-                      <span>Rack:</span>
+                  <!-- Meta Row -->
+                  <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                    <span class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-semibold">${this.highlightMatch(m.batchNo, q)}</span>
+                    <span class="px-1.5 py-0.5 rounded ${isExpiringSoon ? 'bg-amber-100 text-amber-900 font-bold' : 'bg-slate-100 text-slate-600'}">${m.expiryDate}</span>
+                    <label class="inline-flex items-center gap-1 bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">
+                      <span>Rack</span>
                       <input 
                         type="text" 
                         data-stock-rack="${m.id}"
                         value="${m.rackLocation || 'Shelf'}" 
                         onchange="window.acsApp.updateStockInline('${m.id}', 'rackLocation', this.value)"
-                        class="w-16 bg-white border border-slate-300 rounded px-1 py-0.5 text-[10px] font-bold"
+                        class="w-12 bg-white border border-slate-300 rounded px-1 py-0 text-[10px] font-bold text-slate-800"
                       />
+                    </label>
+                  </div>
+
+                  <!-- Compact Qty & Prices -->
+                  <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div class="inline-flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                      <button onclick="window.acsApp.adjustStockQty('${m.id}', -1)" class="stepper-btn w-6 h-6 rounded bg-white hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center cursor-pointer" aria-label="Decrease quantity by 1">-</button>
+                      <input 
+                        type="number" 
+                        min="0" 
+                        data-stock-qty="${m.id}"
+                        value="${m.quantity}" 
+                        onchange="window.acsApp.updateStockInline('${m.id}', 'quantity', this.value)"
+                        class="w-9 text-center bg-transparent font-black ${isLow ? 'text-rose-600' : 'text-slate-900'} text-xs outline-none"
+                      />
+                      <button onclick="window.acsApp.adjustStockQty('${m.id}', 1)" class="stepper-btn w-6 h-6 rounded bg-white hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center cursor-pointer" aria-label="Increase quantity by 1">+</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 text-[10px]">
+                      <label class="flex items-center gap-0.5 text-slate-500">
+                        <span>CP ₹</span>
+                        <input type="number" step="0.1" min="0" data-stock-purchase="${m.id}" value="${m.purchaseRate.toFixed(2)}" onchange="window.acsApp.updateStockInline('${m.id}', 'purchaseRate', this.value)" class="w-12 bg-slate-100 px-1 py-0.5 rounded text-right font-bold text-slate-800 text-[11px]" />
+                      </label>
+                      <label class="flex items-center gap-0.5 text-emerald-700 font-bold">
+                        <span>MRP ₹</span>
+                        <input type="number" step="0.1" min="0" data-stock-mrp="${m.id}" value="${m.mrp.toFixed(2)}" onchange="window.acsApp.updateStockInline('${m.id}', 'mrp', this.value)" class="w-12 bg-emerald-50 border border-emerald-200 px-1 py-0.5 rounded text-right font-black text-emerald-800 text-[11px]" />
+                      </label>
                     </div>
                   </div>
 
-                  <!-- Cashier Stepper & Prices with Ergonomic Touch Targets (40px+) -->
-                  <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-3 items-center">
-                    <div>
-                      <span class="text-[10px] text-slate-400 block mb-1 font-semibold">Stock (${m.unit || 'Strips'})</span>
-                      <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                        <button onclick="window.acsApp.adjustStockQty('${m.id}', -1)" class="stepper-btn w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white active:bg-slate-200 text-slate-800 font-black text-base shadow-xs flex items-center justify-center cursor-pointer" aria-label="Decrease quantity by 1">-</button>
-                        <input 
-                          type="number" 
-                          min="0" 
-                          data-stock-qty="${m.id}"
-                          value="${m.quantity}" 
-                          onchange="window.acsApp.updateStockInline('${m.id}', 'quantity', this.value)"
-                          class="w-12 text-center bg-transparent font-black ${isLow ? 'text-rose-600' : 'text-slate-900'} text-xs outline-none"
-                        />
-                        <button onclick="window.acsApp.adjustStockQty('${m.id}', 1)" class="stepper-btn w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white active:bg-slate-200 text-slate-800 font-black text-base shadow-xs flex items-center justify-center cursor-pointer" aria-label="Increase quantity by 1">+</button>
-                      </div>
-                    </div>
-
-                    <div class="space-y-1">
-                      <div class="flex items-center justify-between text-[11px]">
-                        <span class="text-slate-400">Buy CP:</span>
-                        <div class="flex items-center gap-0.5">
-                          <span class="text-slate-500 font-bold">₹</span>
-                          <input 
-                            type="number" 
-                            step="0.1" 
-                            min="0" 
-                            data-stock-purchase="${m.id}"
-                            value="${m.purchaseRate.toFixed(2)}" 
-                            onchange="window.acsApp.updateStockInline('${m.id}', 'purchaseRate', this.value)"
-                            class="w-16 bg-slate-100 px-1 py-1 rounded text-right font-bold text-slate-800 text-xs"
-                          />
-                        </div>
-                      </div>
-                      <div class="flex items-center justify-between text-[11px]">
-                        <span class="text-emerald-700 font-bold">Sell MRP:</span>
-                        <div class="flex items-center gap-0.5">
-                          <span class="text-emerald-700 font-bold">₹</span>
-                          <input 
-                            type="number" 
-                            step="0.1" 
-                            min="0" 
-                            data-stock-mrp="${m.id}"
-                            value="${m.mrp.toFixed(2)}" 
-                            onchange="window.acsApp.updateStockInline('${m.id}', 'mrp', this.value)"
-                            class="w-16 bg-emerald-50 border border-emerald-200 px-1 py-1 rounded text-right font-black text-emerald-800 text-xs"
-                          />
-                        </div>
-                      </div>
-                      <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
-                        <span class="text-amber-800 font-bold flex items-center gap-1"><i class="fa fa-gift text-amber-600"></i> Free:</span>
-                        <input 
-                          type="text" 
-                          data-stock-free="${m.id}"
-                          value="${this.formatFreeScheme(m.freeScheme) || ''}" 
-                          placeholder="+1 (or blank)" 
-                          onchange="window.acsApp.updateStockInline('${m.id}', 'freeScheme', this.value)"
-                          class="w-20 bg-amber-50 border border-amber-200 px-1.5 py-1 rounded text-right font-bold text-amber-950 text-xs placeholder:text-slate-300 focus:bg-white"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Actions Bar (Accessible 40px touch targets) -->
-                  <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span class="text-[10px] text-slate-400 font-mono">ID: ${m.id}</span>
-                    <div class="flex items-center gap-2">
-                      <button onclick="window.acsApp.openEditMedicineModal('${m.id}')" class="px-3.5 py-2 min-h-[38px] bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                  <!-- Free Scheme + Actions -->
+                  <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <label class="inline-flex items-center gap-1 text-[10px] text-amber-800 font-semibold">
+                      <span>Free:</span>
+                      <input type="text" data-stock-free="${m.id}" value="${this.formatFreeScheme(m.freeScheme) || ''}" placeholder="+1" onchange="window.acsApp.updateStockInline('${m.id}', 'freeScheme', this.value)" class="w-12 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded text-center font-bold text-amber-950 text-[10px] placeholder:text-slate-300" />
+                    </label>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="window.acsApp.openEditMedicineModal('${m.id}')" class="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer">
                         <i class="fa fa-pencil"></i> Edit
                       </button>
-                      <button onclick="window.acsApp.deleteMedicine('${m.id}')" class="px-3.5 py-2 min-h-[38px] bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa fa-trash"></i> Delete
+                      <button onclick="window.acsApp.deleteMedicine('${m.id}')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                        <i class="fa fa-trash"></i>
                       </button>
                     </div>
                   </div>
