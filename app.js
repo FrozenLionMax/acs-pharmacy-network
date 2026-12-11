@@ -1463,7 +1463,7 @@ class ACSApp {
     return this.authenticate("akhil@acs.com", "akhil123");
   }
 
-  loginAsAdmin(adminName = "Dr. Alok Srivastava", password = "") {
+  loginAsAdmin(adminName = "System Administrator", password = "") {
     const cleanPass = (password || "").trim();
     if (password !== undefined && password !== null && password !== "") {
       const validAdminKeys = ["AcsAdmin@2026", "admin123"];
@@ -1474,8 +1474,8 @@ class ACSApp {
     }
     this.currentUser = {
       role: "admin",
-      name: adminName,
-      designation: "State Drug Regulatory Officer & Registrar"
+      name: adminName || "System Administrator",
+      designation: "UP Pharmacy Network Admin"
     };
     this.activeTab = "directory";
     this.saveUserSession();
@@ -1850,19 +1850,28 @@ class ACSApp {
     }
 
     if (this.currentUser) {
+      const isAdmin = this.currentUser.role === "admin";
+      const headerTopLabel = isAdmin
+        ? "State Admin Console"
+        : (this.currentUser.storeName || (this.getCurrentStore() ? this.getCurrentStore().name : "Pharmacy Portal"));
+      const headerBottomLabel = isAdmin
+        ? (this.currentUser.name || "System Administrator")
+        : (this.currentUser.name || "Owner");
+      const dashboardTab = isAdmin ? "directory" : "store-detail";
+
       if (authContainer) {
         authContainer.innerHTML = `
           <div class="flex items-center gap-2">
             <div class="bg-white/10 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-xl border border-white/15 text-right max-w-[170px] sm:max-w-none">
               <span class="text-[9px] sm:text-[10px] uppercase font-black text-amber-300 block truncate">
-                ${this.currentUser.storeName || (this.getCurrentStore() ? this.getCurrentStore().name : 'Pharmacy Portal')}
+                ${headerTopLabel}
               </span>
               <span class="font-bold text-white text-[11px] block truncate">
-                <i class="fa fa-user-circle text-teal-200 mr-1"></i>${this.currentUser.name || 'Owner'}
+                <i class="fa ${isAdmin ? 'fa-shield' : 'fa-user-circle'} text-teal-200 mr-1"></i>${headerBottomLabel}
               </span>
             </div>
             ${this.activeTab === 'landing' ? `
-              <button onclick="window.acsApp.switchTab('store-detail')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1 shadow-sm cursor-pointer" title="Open Store Management Portal">
+              <button onclick="window.acsApp.switchTab('${dashboardTab}')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1 shadow-sm cursor-pointer" title="Open Dashboard">
                 <i class="fa fa-dashboard"></i> <span class="hidden sm:inline">Dashboard</span>
               </button>
             ` : ''}
@@ -3754,9 +3763,9 @@ class ACSApp {
         const adminPassInput = document.getElementById("landing-admin-password");
         const adminErrEl = document.getElementById("landing-admin-error");
         if (btnAdminLogin && adminPassInput) {
-          btnAdminLogin.addEventListener("click", () => {
+          const submitAdmin = () => {
             const pw = adminPassInput.value;
-            if (this.loginAsAdmin("Dr. Alok Srivastava", pw)) {
+            if (this.loginAsAdmin("System Administrator", pw)) {
               if (adminErrEl) adminErrEl.classList.add("hidden");
             } else {
               if (adminErrEl) {
@@ -3764,6 +3773,10 @@ class ACSApp {
                 adminErrEl.classList.remove("hidden");
               }
             }
+          };
+          btnAdminLogin.addEventListener("click", submitAdmin);
+          adminPassInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); submitAdmin(); }
           });
         }
       }
