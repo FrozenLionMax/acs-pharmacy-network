@@ -2994,28 +2994,28 @@ class ACSApp {
     const isShowcase = this.landingSubTab === "showcase";
 
     return `
-      <div class="space-y-8 animate-fade-in -mt-2">
+      <div class="space-y-4 sm:space-y-7 animate-fade-in -mt-1 sm:-mt-2">
         <!-- Top Sub-Navigation Switcher -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <div class="inline-flex items-center gap-1.5 p-1 bg-slate-200/90 rounded-2xl text-xs font-bold shadow-xs flex-wrap sm:flex-nowrap">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200 pb-2.5 sm:pb-3">
+          <div class="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-200/90 rounded-2xl text-[11px] sm:text-xs font-bold shadow-xs w-full sm:w-auto">
             <button 
               onclick="window.acsApp.setLandingSubTab('gateway')" 
-              class="px-4 py-2 rounded-xl transition flex items-center gap-2 ${!isShowcase ? 'bg-[#135c7e] text-white shadow font-black' : 'text-slate-600 hover:text-slate-900'}"
+              class="px-2.5 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${!isShowcase ? 'bg-[#135c7e] text-white shadow font-black' : 'text-slate-600 hover:text-slate-900'}"
             >
               <i class="fa fa-lock"></i>
-              <span>Portal Access Gateway</span>
+              <span class="truncate">Portal Gateway</span>
             </button>
             <button 
               onclick="window.acsApp.setLandingSubTab('showcase')" 
-              class="px-4 py-2 rounded-xl transition flex items-center gap-2 ${isShowcase ? 'bg-[#135c7e] text-white shadow font-black' : 'text-slate-600 hover:text-slate-900'}"
+              class="px-2.5 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${isShowcase ? 'bg-[#135c7e] text-white shadow font-black' : 'text-slate-600 hover:text-slate-900'}"
             >
               <i class="fa fa-hospital-o"></i>
-              <span>Public UP Pharmacy Directory</span>
-              <span class="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full text-[10px] font-black">${this.stores.length} VERIFIED</span>
+              <span class="truncate">UP Directory</span>
+              <span class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black flex-shrink-0">${this.stores.length}</span>
             </button>
           </div>
 
-          <div class="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+          <div class="hidden sm:flex items-center gap-2 self-start sm:self-auto">
             <div class="flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
               <span>${this.stores.length} Licensed UP Pharmacies Online</span>
@@ -3266,91 +3266,91 @@ class ACSApp {
 
   getGatewayViewHtml() {
     return `
-      <div class="space-y-10 animate-fade-in">
+      <div class="space-y-5 sm:space-y-8 animate-fade-in">
         <!-- Deployed Showcase Banner Shortcut -->
-        <div class="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md border border-amber-300">
-          <div class="flex items-center gap-3">
-            <span class="w-10 h-10 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center text-lg flex-shrink-0 shadow">
+        <div class="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 p-3 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shadow-md border border-amber-300">
+          <div class="flex items-center gap-2.5 sm:gap-3">
+            <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center text-sm sm:text-lg flex-shrink-0 shadow">
               <i class="fa fa-hospital-o"></i>
             </span>
-            <div>
-              <strong class="text-slate-950 text-sm font-black block">Featured Flagship Pharmacy: Deoria Drug House (Akhileshwar Tripathi)</strong>
-              <span class="text-slate-900 text-xs font-medium">Subhash Chowk, Station Road, Deoria • UP FSDA Licensed • UPPC-PH-29841 Verified</span>
+            <div class="min-w-0">
+              <strong class="text-slate-950 text-xs sm:text-sm font-black block truncate">Featured: Deoria Drug House (Akhileshwar Tripathi)</strong>
+              <span class="text-slate-900 text-[10px] sm:text-xs font-medium block truncate">Subhash Chowk, Deoria • UPPC-PH-29841 Verified</span>
             </div>
           </div>
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="grid grid-cols-2 sm:flex items-center gap-2">
             <button 
               onclick="window.acsApp.viewHostedWebsite('store-up-001')" 
-              class="bg-slate-950 hover:bg-slate-900 text-white text-xs font-black px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm"
+              class="bg-slate-950 hover:bg-slate-900 text-white text-[11px] sm:text-xs font-black px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
             >
               <i class="fa fa-external-link text-amber-400"></i>
-              <span>Visit Deoria Drug House Live</span>
+              <span class="truncate">Visit Store Live</span>
             </button>
             <button 
               onclick="window.acsApp.setLandingSubTab('showcase')" 
-              class="bg-white/80 hover:bg-white text-slate-950 text-xs font-bold px-3 py-2.5 rounded-xl transition flex items-center gap-1.5"
+              class="bg-white/85 hover:bg-white text-slate-950 text-[11px] sm:text-xs font-bold px-3 py-2 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer"
             >
-              <span>All ${this.stores.length} Pharmacies</span>
+              <span>All ${this.stores.length} Stores</span>
               <i class="fa fa-arrow-right"></i>
             </button>
           </div>
         </div>
 
         <!-- Hero Section with Dual Columns -->
-        <div class="bg-gradient-to-br from-[#0e445e] via-[#135c7e] to-[#1e3e6b] text-white rounded-3xl p-6 sm:p-10 shadow-xl overflow-hidden relative">
+        <div class="bg-gradient-to-br from-[#0e445e] via-[#135c7e] to-[#1e3e6b] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 lg:p-10 shadow-xl overflow-hidden relative">
           <!-- Background Subtle Pattern -->
           <div class="absolute -right-20 -bottom-20 w-96 h-96 rounded-full bg-white/5 pointer-events-none"></div>
           <div class="absolute right-40 top-10 w-48 h-48 rounded-full bg-amber-400/10 pointer-events-none"></div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center relative z-10">
             <!-- Left Hero Content -->
-            <div class="lg:col-span-7 space-y-5">
-              <div class="inline-flex items-center gap-2 bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3.5 py-1 rounded-full text-xs font-bold tracking-wide">
-                <i class="fa fa-shield"></i> State Pharmacy & Medicine Data Registry
+            <div class="lg:col-span-7 space-y-3 sm:space-y-5">
+              <div class="inline-flex items-center gap-2 bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wide">
+                <i class="fa fa-shield"></i> State Pharmacy &amp; Medicine Data Registry
               </div>
-              <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight">
+              <h1 class="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
                 Verify UP Pharmacies.<br />
                 <span class="text-amber-400">Search Real Medicine Stocks</span>, Staff &amp; Licenses.
               </h1>
-              <p class="text-teal-100 text-sm sm:text-base leading-relaxed max-w-xl">
-                The official public verification portal for Uttar Pradesh retail pharmacies. Search any licensed chemist across Lucknow, Kanpur, Deoria, and all UP districts to verify Form 20/21 drug licenses, on-duty UPPC registered pharmacists, and live retail medicine availability.
+              <p class="text-teal-100 text-xs sm:text-base leading-relaxed max-w-xl">
+                The official public verification portal for Uttar Pradesh retail pharmacies. Verify Form 20/21 drug licenses, on-duty UPPC pharmacists, and live medicine availability.
               </p>
 
               <!-- Hero Action Buttons -->
-              <div class="flex items-center gap-3 pt-2 flex-wrap">
-                <button onclick="window.acsApp.showDeploymentPage()" class="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-slate-950 text-xs sm:text-sm font-black px-6 py-3.5 rounded-2xl shadow-xl transition flex items-center gap-2.5 transform hover:-translate-y-0.5 border border-amber-200 cursor-pointer" title="Deploy your own verified pharmacy website live in 60 seconds">
-                  <i class="fa fa-rocket text-base text-slate-950"></i>
-                  <span>Deploy Your Pharmacy Website (Free Instant Live)</span>
+              <div class="flex items-center gap-2 sm:gap-3 pt-1 flex-wrap">
+                <button onclick="window.acsApp.showDeploymentPage()" class="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-slate-950 text-[11px] sm:text-sm font-black px-4 sm:px-6 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl shadow-xl transition flex items-center gap-2 border border-amber-200 cursor-pointer" title="Deploy your own verified pharmacy website live in 60 seconds">
+                  <i class="fa fa-rocket text-sm sm:text-base text-slate-950"></i>
+                  <span>Deploy Pharmacy Website (Free)</span>
                 </button>
-                <button onclick="window.acsApp.setLandingSubTab('showcase')" class="bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold px-4 sm:px-5 py-3.5 rounded-2xl transition flex items-center gap-2 border border-white/20 cursor-pointer">
+                <button onclick="window.acsApp.setLandingSubTab('showcase')" class="bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-sm font-bold px-3.5 sm:px-5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl transition flex items-center gap-1.5 border border-white/20 cursor-pointer">
                   <i class="fa fa-search"></i>
-                  <span>Browse ${this.stores.length} Verified Stores</span>
+                  <span>Browse ${this.stores.length} Stores</span>
                 </button>
               </div>
 
-              <!-- Live Stat Badges -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10">
-                <div class="bg-white/10 backdrop-blur-md p-3 rounded-xl text-center">
-                  <span class="text-xl sm:text-2xl font-black text-amber-300 block">1,280+</span>
-                  <span class="text-[11px] text-teal-100 font-medium">Licensed Stores</span>
+              <!-- Live Stat Badges (Compact 4-in-a-row even on mobile) -->
+              <div class="grid grid-cols-4 gap-1.5 sm:gap-3 pt-3 border-t border-white/10">
+                <div class="bg-white/10 backdrop-blur-md p-2 sm:p-3 rounded-xl text-center">
+                  <span class="text-sm sm:text-2xl font-black text-amber-300 block">1,280+</span>
+                  <span class="text-[9px] sm:text-[11px] text-teal-100 font-medium leading-tight block">Stores</span>
                 </div>
-                <div class="bg-white/10 backdrop-blur-md p-3 rounded-xl text-center">
-                  <span class="text-xl sm:text-2xl font-black text-amber-300 block">5,120+</span>
-                  <span class="text-[11px] text-teal-100 font-medium">UPPC Pharmacists</span>
+                <div class="bg-white/10 backdrop-blur-md p-2 sm:p-3 rounded-xl text-center">
+                  <span class="text-sm sm:text-2xl font-black text-amber-300 block">5,120+</span>
+                  <span class="text-[9px] sm:text-[11px] text-teal-100 font-medium leading-tight block">Pharmacists</span>
                 </div>
-                <div class="bg-white/10 backdrop-blur-md p-3 rounded-xl text-center">
-                  <span class="text-xl sm:text-2xl font-black text-amber-300 block">1.4L+</span>
-                  <span class="text-[11px] text-teal-100 font-medium">Medicine Batches</span>
+                <div class="bg-white/10 backdrop-blur-md p-2 sm:p-3 rounded-xl text-center">
+                  <span class="text-sm sm:text-2xl font-black text-amber-300 block">1.4L+</span>
+                  <span class="text-[9px] sm:text-[11px] text-teal-100 font-medium leading-tight block">Batches</span>
                 </div>
-                <div class="bg-white/10 backdrop-blur-md p-3 rounded-xl text-center">
-                  <span class="text-xl sm:text-2xl font-black text-amber-300 block">75</span>
-                  <span class="text-[11px] text-teal-100 font-medium">UP Districts</span>
+                <div class="bg-white/10 backdrop-blur-md p-2 sm:p-3 rounded-xl text-center">
+                  <span class="text-sm sm:text-2xl font-black text-amber-300 block">75</span>
+                  <span class="text-[9px] sm:text-[11px] text-teal-100 font-medium leading-tight block">Districts</span>
                 </div>
               </div>
             </div>
 
             <!-- Right Hero: 2-Role Login Box -->
-            <div class="lg:col-span-5 bg-white text-slate-800 rounded-2xl p-6 shadow-2xl border border-slate-100">
+            <div class="lg:col-span-5 bg-white text-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl border border-slate-100">
               <div class="text-center pb-4 border-b border-slate-100">
                 <span class="w-10 h-10 rounded-xl bg-teal-50 text-[#135c7e] inline-flex items-center justify-center text-lg font-black mb-2">
                   <i class="fa fa-lock"></i>
@@ -3378,77 +3378,77 @@ class ACSApp {
         </div>
 
         <!-- 4 Pillars Section: Why Host with ACS -->
-        <div class="space-y-6">
+        <div class="space-y-4 sm:space-y-6">
           <div class="text-center max-w-2xl mx-auto">
-            <span class="text-xs font-bold uppercase tracking-wider text-[#135c7e] bg-teal-50 px-3 py-1 rounded-full">
+            <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#135c7e] bg-teal-50 px-3 py-1 rounded-full">
               Complete Digital Ecosystem
             </span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+            <h2 class="text-xl sm:text-3xl font-extrabold text-slate-900 mt-1.5 sm:mt-2">
               Everything Your Pharmacy Needs in One Platform
             </h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            <p class="text-[11px] sm:text-sm text-slate-500 mt-0.5 sm:mt-1">
               From instant hosted customer websites to stringent Pharmacy Act compliance.
             </p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div class="portal-card p-6 bg-white flex flex-col justify-between">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+            <div class="portal-card p-3 sm:p-6 bg-white flex flex-col justify-between">
               <div>
-                <div class="w-12 h-12 rounded-xl bg-teal-50 text-[#135c7e] flex items-center justify-center text-xl mb-4">
+                <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-teal-50 text-[#135c7e] flex items-center justify-center text-base sm:text-xl mb-2.5 sm:mb-4">
                   <i class="fa fa-globe"></i>
                 </div>
-                <h4 class="font-bold text-slate-900 text-base">Your Own Hosted Website</h4>
-                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-                  Every pharmacy gets a dedicated live public website with storefront photos, Form 20/21 license numbers, WhatsApp ordering, and patient prescription uploads.
+                <h4 class="font-bold text-slate-900 text-xs sm:text-base leading-snug">Hosted Website</h4>
+                <p class="text-[11px] sm:text-xs text-slate-600 mt-1 sm:mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none">
+                  Dedicated public website with storefront photos, Form 20/21 licenses, WhatsApp ordering, and prescription uploads.
                 </p>
               </div>
-              <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-[#135c7e]">
-                Live Instant URL Preview &rarr;
+              <div class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-[#135c7e]">
+                Live URL Preview &rarr;
               </div>
             </div>
 
-            <div class="portal-card p-6 bg-white flex flex-col justify-between">
+            <div class="portal-card p-3 sm:p-6 bg-white flex flex-col justify-between">
               <div>
-                <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-xl mb-4">
+                <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-base sm:text-xl mb-2.5 sm:mb-4">
                   <i class="fa fa-user-md"></i>
                 </div>
-                <h4 class="font-bold text-slate-900 text-base">UPPC Pharmacist Vault</h4>
-                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-                  Log on-duty registered pharmacists with authentic UPPC numbers, shift timings, degree qualifications, and Aadhaar-linked verification for state inspections.
+                <h4 class="font-bold text-slate-900 text-xs sm:text-base leading-snug">Pharmacist Vault</h4>
+                <p class="text-[11px] sm:text-xs text-slate-600 mt-1 sm:mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none">
+                  Log on-duty registered pharmacists with authentic UPPC numbers, shift timings, and qualifications for inspections.
                 </p>
               </div>
-              <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-blue-700">
-                Section 42 Pharmacy Act &rarr;
+              <div class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-blue-700">
+                Section 42 Act &rarr;
               </div>
             </div>
 
-            <div class="portal-card p-6 bg-white flex flex-col justify-between">
+            <div class="portal-card p-3 sm:p-6 bg-white flex flex-col justify-between">
               <div>
-                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl mb-4">
+                <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-base sm:text-xl mb-2.5 sm:mb-4">
                   <i class="fa fa-cubes"></i>
                 </div>
-                <h4 class="font-bold text-slate-900 text-base">Schedule H/H1 Batch Stock</h4>
-                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-                  Real-time stock register with manufacturer, batch codes, expiration alerts, schedule classification, and 1-click CSV bulk import/export.
+                <h4 class="font-bold text-slate-900 text-xs sm:text-base leading-snug">H/H1 Batch Stock</h4>
+                <p class="text-[11px] sm:text-xs text-slate-600 mt-1 sm:mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none">
+                  Real-time stock register with manufacturer, batch codes, expiry alerts, schedule tags, and CSV import/export.
                 </p>
               </div>
-              <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-emerald-700">
-                Low Stock & Expiry Alerts &rarr;
+              <div class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-emerald-700">
+                Expiry Alerts &rarr;
               </div>
             </div>
 
-            <div class="portal-card p-6 bg-white flex flex-col justify-between">
+            <div class="portal-card p-3 sm:p-6 bg-white flex flex-col justify-between">
               <div>
-                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-xl mb-4">
+                <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-base sm:text-xl mb-2.5 sm:mb-4">
                   <i class="fa fa-lock"></i>
                 </div>
-                <h4 class="font-bold text-slate-900 text-base">Private Financial Ledger</h4>
-                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-                  Track daily turnover, digital vs. cash transactions, and GST accounting. Keep figures masked with the on-demand Financial Privacy Lock.
+                <h4 class="font-bold text-slate-900 text-xs sm:text-base leading-snug">Financial Ledger</h4>
+                <p class="text-[11px] sm:text-xs text-slate-600 mt-1 sm:mt-2 leading-relaxed line-clamp-3 sm:line-clamp-none">
+                  Track daily turnover, digital vs. cash transactions, and GST accounting with on-demand privacy lock.
                 </p>
               </div>
-              <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-amber-700">
-                Eye Toggle Privacy Mask &rarr;
+              <div class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-amber-700">
+                Privacy Mask &rarr;
               </div>
             </div>
           </div>
