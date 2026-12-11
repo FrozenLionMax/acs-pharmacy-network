@@ -1380,23 +1380,47 @@
   <!-- ========================================== -->
   <!-- GOVERNMENT PORTAL FOOTER                   -->
   <!-- ========================================== -->
-  <footer class="bg-[#0b3447] text-slate-300 py-5 sm:py-6 border-t-4 border-amber-400 no-print mt-6">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div class="flex items-center gap-2.5 flex-wrap">
-          <span class="w-6 h-6 rounded bg-amber-400 text-slate-900 flex items-center justify-center font-black text-xs">A</span>
-          <span class="text-white font-bold text-sm">Akhil Consultancy Services (ACS)</span>
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] font-semibold">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            Live Network
-          </span>
+  <footer class="bg-[#0b3447] text-slate-300 py-6 border-t-4 border-amber-400 no-print mt-6">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-white font-bold text-sm">
+            <span class="w-6 h-6 rounded bg-amber-400 text-slate-900 flex items-center justify-center font-black text-xs">A</span>
+            <span>Akhil Consultancy Services (ACS)</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] font-semibold">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live
+            </span>
+          </div>
+          <p class="text-slate-400 leading-relaxed max-w-md">
+            Uttar Pradesh Pharmacy Network — hosting verified Form 20/21 medical storefronts, UPPC pharmacist registries, and live medicine availability.
+          </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-300 text-xs font-medium">
-          <a href="javascript:void(0)" onclick="window.acsApp.openDeployedShowcase()" class="hover:text-amber-400 transition">Directory</a>
-          <a href="javascript:void(0)" onclick="window.acsApp.switchTab('verify')" class="hover:text-amber-400 transition">License Verifier</a>
-          <a href="javascript:void(0)" onclick="window.acsApp.showDeploymentPage()" class="hover:text-amber-400 transition">Deploy Website</a>
-          <a href="javascript:void(0)" onclick="window.acsApp.openLoginModal()" class="hover:text-amber-400 transition">Login</a>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-white font-bold text-[11px] uppercase tracking-wider mb-2">Platform</h4>
+            <ul class="space-y-1 text-slate-300">
+              <li><a href="javascript:void(0)" onclick="window.acsApp.openDeployedShowcase()" class="hover:text-amber-400 transition">Pharmacy Directory</a></li>
+              <li><a href="javascript:void(0)" onclick="window.acsApp.switchTab('verify')" class="hover:text-amber-400 transition">License Verifier</a></li>
+              <li><a href="javascript:void(0)" onclick="window.acsApp.showDeploymentPage()" class="hover:text-amber-400 transition">Deploy Website</a></li>
+              <li><a href="javascript:void(0)" onclick="window.acsApp.openLoginModal()" class="hover:text-amber-400 transition">Pharmacist Login</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="text-white font-bold text-[11px] uppercase tracking-wider mb-2">Company &amp; Legal</h4>
+            <ul class="space-y-1 text-slate-300">
+              <li><a href="javascript:void(0)" onclick="window.acsApp.switchTab('about')" class="hover:text-amber-400 transition">About Us</a></li>
+              <li><a href="javascript:void(0)" onclick="window.acsApp.switchTab('terms')" class="hover:text-amber-400 transition">Terms &amp; Conditions</a></li>
+              <li><a href="javascript:void(0)" onclick="window.acsApp.switchTab('privacy')" class="hover:text-amber-400 transition">Privacy Policy</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 text-slate-400">
+          <h4 class="text-white font-bold text-[11px] uppercase tracking-wider mb-2">Regulatory &amp; Support</h4>
+          <div>UP Pharmacy Council &amp; FSDA Compliant Registry</div>
+          <div>Lucknow, Uttar Pradesh • Helpline: <span class="text-slate-200 font-medium">0522-4150500</span></div>
+          <div>Support: <a href="mailto:support@drugs.systems" class="text-amber-300 hover:underline">support@drugs.systems</a></div>
         </div>
       </div>
 
@@ -1408,6 +1432,8 @@
           <span>Drugs &amp; Cosmetics Act 1940</span>
           <span>•</span>
           <span>Pharmacy Act 1948</span>
+          <span>•</span>
+          <span>DPDP Act Compliant</span>
         </div>
       </div>
     </div>

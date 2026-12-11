@@ -411,7 +411,7 @@ class ACSApp {
     } else if (path && path !== "/" && path !== "/index.html") {
       const cleanPath = path.replace(/^\/+|\/+$/g, "").trim().toLowerCase();
       const parts = cleanPath.split("/").filter(Boolean);
-      if (parts.length > 0 && !["directory", "login", "landing", "verify", "staff", "revenue"].includes(parts[0].replace(/\.html$/, ""))) {
+      if (parts.length > 0 && !["directory", "login", "landing", "verify", "staff", "revenue", "about", "terms", "privacy"].includes(parts[0].replace(/\.html$/, ""))) {
         if (!slug) {
           slug = (parts[0] === "store" || parts[0] === "p") && parts[1] ? parts[1] : parts[0];
         }
@@ -474,6 +474,12 @@ class ACSApp {
         this.activeTab = "directory";
       } else if (path.startsWith("/verify")) {
         this.activeTab = "verify";
+      } else if (path.startsWith("/about")) {
+        this.activeTab = "about";
+      } else if (path.startsWith("/terms")) {
+        this.activeTab = "terms";
+      } else if (path.startsWith("/privacy")) {
+        this.activeTab = "privacy";
       }
     }
   }
@@ -1867,7 +1873,7 @@ class ACSApp {
         `;
       }
 
-      const isInternalPortalTab = !["landing", "hosted-site"].includes(this.activeTab);
+      const isInternalPortalTab = !["landing", "hosted-site", "about", "terms", "privacy", "deploy-website"].includes(this.activeTab);
       if (navBar) {
         if (isInternalPortalTab) {
           navBar.classList.remove("hidden");
@@ -2113,6 +2119,15 @@ class ACSApp {
       case "verify":
         container.innerHTML = this.getVerifyViewHtml();
         this.bindVerifyEvents();
+        break;
+      case "about":
+        container.innerHTML = this.getAboutViewHtml();
+        break;
+      case "terms":
+        container.innerHTML = this.getTermsViewHtml();
+        break;
+      case "privacy":
+        container.innerHTML = this.getPrivacyViewHtml();
         break;
       default:
         container.innerHTML = this.getLandingPageViewHtml();
@@ -8654,6 +8669,122 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     } else {
       this.viewHostedWebsite(storeId);
     }
+  }
+
+  // ==========================================
+  // INFO & LEGAL PAGES (ABOUT, TERMS, PRIVACY)
+  // ==========================================
+  getAboutViewHtml() {
+    return `
+      <div class="max-w-4xl mx-auto space-y-4 animate-fade-in">
+        <div class="flex items-center justify-between bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">About Drugs Systems &amp; ACS</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Uttar Pradesh Pharmacy Digital Infrastructure</p>
+          </div>
+          <button onclick="window.acsApp.returnToMainPortal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">
+            &larr; Home
+          </button>
+        </div>
+
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <p>
+            <strong>Akhil Consultancy Services (ACS)</strong> operates <strong>drugs.systems</strong> to connect licensed retail and wholesale pharmacies across Uttar Pradesh with patients, prescribers, and regulatory inspectors.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <strong class="block text-slate-900 text-xs mb-1">Verified Storefronts</strong>
+              <span class="text-xs text-slate-600">Every pharmacy displays Form 20/21 licenses, GSTIN, address, and direct WhatsApp ordering.</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <strong class="block text-slate-900 text-xs mb-1">UPPC Pharmacist Roster</strong>
+              <span class="text-xs text-slate-600">Tracks registered pharmacists with valid Uttar Pradesh Pharmacy Council credentials under Section 42.</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <strong class="block text-slate-900 text-xs mb-1">Live Medicine Stock</strong>
+              <span class="text-xs text-slate-600">Real-time batch, expiry, and MRP visibility so patients can check medicine availability before visiting.</span>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-100 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+            <span>Support: <a href="mailto:support@drugs.systems" class="text-[#135c7e] font-semibold hover:underline">support@drugs.systems</a></span>
+            <div class="flex items-center gap-3">
+              <button onclick="window.acsApp.switchTab('terms')" class="text-[#135c7e] font-semibold hover:underline cursor-pointer">Terms &amp; Conditions</button>
+              <button onclick="window.acsApp.switchTab('privacy')" class="text-[#135c7e] font-semibold hover:underline cursor-pointer">Privacy Policy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  getTermsViewHtml() {
+    return `
+      <div class="max-w-4xl mx-auto space-y-4 animate-fade-in">
+        <div class="flex items-center justify-between bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Terms &amp; Conditions</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Effective: 2026 • Akhil Consultancy Services (drugs.systems)</p>
+          </div>
+          <button onclick="window.acsApp.returnToMainPortal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">
+            &larr; Home
+          </button>
+        </div>
+
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-1">1. Platform Scope</h2>
+            <p>drugs.systems provides digital storefront hosting, inventory management, and statutory roster tools for licensed Indian pharmacies. ACS does not directly manufacture, stock, or dispense medicines.</p>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-1">2. Pharmacy Licensing &amp; Prescription Rules</h2>
+            <p>Participating pharmacies are solely responsible for maintaining valid Form 20/21 drug licenses, active UPPC registered pharmacist supervision, and dispensing Schedule H/H1/X medicines strictly against valid prescriptions under the Drugs and Cosmetics Act, 1940 and Pharmacy Act, 1948.</p>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-1">3. Pricing &amp; Stock Accuracy</h2>
+            <p>Stock counts, MRP, and availability shown on pharmacy storefronts are managed by each store owner. Final billing, batch verification, and tax invoices are issued directly by the dispensing pharmacy.</p>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-1">4. Account &amp; Domain Usage</h2>
+            <p>Store owners must keep portal login credentials confidential and ensure uploaded premises photos, staff details, and custom domains accurately represent their licensed establishment.</p>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  getPrivacyViewHtml() {
+    return `
+      <div class="max-w-4xl mx-auto space-y-4 animate-fade-in">
+        <div class="flex items-center justify-between bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Privacy Policy</h1>
+            <p class="text-xs text-slate-500 mt-0.5">DPDP Act Compliant • Akhil Consultancy Services</p>
+          </div>
+          <button onclick="window.acsApp.returnToMainPortal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">
+            &larr; Home
+          </button>
+        </div>
+
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-1">1. Data We Collect</h2>
+            <p>We store pharmacy business details (store name, address, Form 20/21 licenses, GSTIN, contact numbers, premises photos, and medicine stock) and registered staff roster details needed for storefront display and regulatory compliance.</p>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-1">2. Private &amp; Owner-Only Records</h2>
+            <p>Financial ledger numbers, purchase rates (CP), and private staff verification records are restricted to authenticated store owners and are never shown on public patient storefronts.</p>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-1">3. Patient Prescriptions &amp; Contact</h2>
+            <p>Prescription inquiries or WhatsApp orders initiated by patients go directly to the selected pharmacy for medicine verification and fulfillment.</p>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-1">4. Contact</h2>
+            <p>For data updates or removal requests, write to <a href="mailto:support@drugs.systems" class="text-[#135c7e] font-semibold hover:underline">support@drugs.systems</a>.</p>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   // ==========================================
