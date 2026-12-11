@@ -8706,71 +8706,54 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
           const subdomainUrl = `https://${activeSubdomain}.drugs.systems`;
           return `
-            <div class="p-4 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div class="space-y-1.5">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span class="text-[11px] font-black uppercase tracking-wider text-teal-950">Live Public Web Address</span>
-                  <span class="text-[10px] bg-teal-100 text-teal-800 font-extrabold px-2 py-0.5 rounded-full border border-teal-300 flex items-center gap-1">
-                    <i class="fa fa-bolt text-teal-700"></i> Branded Subdomain
-                  </span>
-                </div>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-mono font-black text-[#135c7e] hover:underline bg-white px-3 py-1.5 rounded-xl border border-teal-200 shadow-2xs transition flex items-center gap-2 select-all">
-                    <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
-                  </a>
-                </div>
+            <div class="p-3 sm:p-4 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2 flex-wrap min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
+                <span class="text-[11px] font-black uppercase tracking-wider text-teal-950" title="Branded Subdomain">Live Web Address:</span>
+                <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono font-black text-[#135c7e] hover:underline bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-2xs transition flex items-center gap-1.5 select-all truncate max-w-full">
+                  <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
+                </a>
               </div>
 
-              <div class="flex items-center self-start sm:self-auto">
-                <button 
-                  type="button" 
-                  onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
-                  class="px-5 py-2.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-black rounded-xl text-xs transition flex items-center gap-2 shadow-xs cursor-pointer hover:shadow-md"
-                  title="Edit Domain"
-                >
-                  <i class="fa fa-globe text-teal-200"></i> Custom Domain
-                </button>
-              </div>
+              <button 
+                type="button" 
+                onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
+                class="self-start sm:self-auto px-3.5 py-1.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                title="Edit Domain"
+              >
+                <i class="fa fa-globe text-teal-200"></i> Custom Domain
+              </button>
             </div>
           `;
         })()}
 
         <!-- Prescription Dispensing POS Simulator & Digital Bill Generator Banner -->
-        <div class="bg-gradient-to-r from-teal-900 via-[#135c7e] to-slate-900 text-white p-5 rounded-2xl shadow-md border border-teal-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="inline-flex items-center gap-2 bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
-              <i class="fa fa-shield"></i> Pharmacy Act 1948 • Section 42 Dispensing Counter
-            </div>
-            <h3 class="text-lg font-black tracking-tight text-white flex items-center gap-2">
-              <i class="fa fa-calculator text-amber-400"></i> Prescription Dispensing POS & Digital Cash Memo Generator
+        <div class="bg-gradient-to-r from-teal-900 via-[#135c7e] to-slate-900 text-white p-3.5 sm:p-5 rounded-2xl shadow-md border border-teal-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
+              <i class="fa fa-calculator text-amber-400"></i> Prescription POS &amp; Cash Memo
             </h3>
-            <p class="text-xs text-teal-100 max-w-2xl leading-relaxed">
-              Dispense doctor-prescribed medications, automatically deduct inventory in the live database, compute 12% GST, and instantly print an official statutory Cash Memo / Retail Tax Invoice.
+            <p class="text-[11px] sm:text-xs text-teal-100 mt-0.5">
+              Dispense Rx, auto-deduct stock &amp; print GST tax invoice.
             </p>
           </div>
-          <div class="flex items-center gap-2.5 flex-shrink-0">
-            <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs shadow transition flex items-center gap-2">
-              <i class="fa fa-plus-circle"></i> Launch Prescription Dispense (POS)
-            </button>
-          </div>
+          <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-4 py-2 rounded-xl text-xs shadow transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer">
+            <i class="fa fa-plus-circle"></i> Launch POS
+          </button>
         </div>
 
         <!-- Incoming Patient Prescriptions (Digital Rx Queue) -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-3">
-              <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-base shadow-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-6 space-y-3 sm:space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
                 <i class="fa fa-inbox"></i>
               </span>
-              <div>
-                <div class="flex items-center gap-2">
-                  <h3 class="font-extrabold text-slate-900 text-base">Incoming Patient Prescriptions (Digital Rx Queue)</h3>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${(store.prescriptions || []).filter(r => r.status === 'Pending').length > 0 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-slate-100 text-slate-600'}">
-                    ${(store.prescriptions || []).filter(r => r.status === 'Pending').length} Pending
-                  </span>
-                </div>
-                <p class="text-xs text-slate-500 mt-0.5">Real-time queue of doctor prescriptions uploaded by walk-in & online patients from your hosted portal.</p>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Patient Prescriptions</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${(store.prescriptions || []).filter(r => r.status === 'Pending').length > 0 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-slate-100 text-slate-600'}">
+                  ${(store.prescriptions || []).filter(r => r.status === 'Pending').length} Pending
+                </span>
               </div>
             </div>
 
@@ -8846,29 +8829,24 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
         <!-- Active Medicine SKUs & Per-Medicine Data Editor Card -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-6 space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div class="flex items-center gap-3">
-              <span class="w-10 h-10 rounded-xl bg-teal-50 text-[#135c7e] flex items-center justify-center font-bold text-lg shadow-xs flex-shrink-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-teal-50 text-[#135c7e] flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
                 <i class="fa fa-medkit"></i>
               </span>
-              <div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="font-extrabold text-slate-900 text-base">Active Medicine SKUs &amp; Per-Medicine Data Editor</h3>
-                  <span class="stock-sku-count-badge px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
-                    ${store.stocks.length} Active SKUs
-                  </span>
-                </div>
-                <p class="text-xs text-slate-500 mt-0.5">
-                  Directly edit brand name, generic salt composition, batch numbers, expiry dates, quantities, packaging, MRPs, wholesale cost prices, free schemes, and rack locations.
-                </p>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Active Medicine SKUs &amp; Per-Medicine Data Editor</h3>
+                <span class="stock-sku-count-badge px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                  ${store.stocks.length} SKUs
+                </span>
               </div>
             </div>
 
-            <div class="flex items-center gap-2 flex-wrap">
-              <button onclick="window.acsApp.openAddMedicineModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <div class="grid grid-cols-2 sm:flex items-center gap-2">
+              <button onclick="window.acsApp.openAddMedicineModal()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                 <i class="fa fa-plus-circle text-amber-300"></i> + Add New Medicine SKU
               </button>
-              <button onclick="window.acsApp.switchTab('stocks')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition flex items-center gap-1.5 border border-slate-200 cursor-pointer">
+              <button onclick="window.acsApp.switchTab('stocks')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer">
                 <i class="fa fa-cubes text-teal-700"></i> Full Stock Register &rarr;
               </button>
             </div>
@@ -9057,108 +9035,62 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         </div>
 
         <!-- Compliance & Regulatory Dossier Card -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-6">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div class="flex items-center gap-2">
-                <i class="fa fa-id-card-o text-xl text-[#135c7e]"></i>
-                <h3 class="font-bold text-slate-800 text-base">Mandatory Drug Licenses & Certificates</h3>
+                <i class="fa fa-id-card-o text-lg text-[#135c7e]"></i>
+                <h3 class="font-bold text-slate-800 text-sm sm:text-base">Drug Licenses &amp; Details</h3>
               </div>
-              <span class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2 py-1 rounded border border-emerald-200">
+              <span class="text-[11px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded border border-emerald-200">
                 <i class="fa fa-check"></i> Valid Till 2029
               </span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-semibold text-slate-500 uppercase">Retail Drug License (Form 20)</span>
+                  <span class="text-[10px] font-semibold text-slate-500 uppercase">Form 20 (Retail)</span>
                   <span class="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">Allopathy</span>
                 </div>
-                <div class="text-base font-mono font-bold text-slate-800 mt-1">${store.license20}</div>
-                <div class="text-xs text-slate-500 mt-2 flex items-center justify-between">
-                  <span>Authorized by:</span>
-                  <span class="font-medium text-slate-700">Drug Licensing Authority, UP</span>
-                </div>
+                <div class="text-sm font-mono font-bold text-slate-800 mt-1">${store.license20}</div>
               </div>
 
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-semibold text-slate-500 uppercase">Schedule C/C1 License (Form 21)</span>
+                  <span class="text-[10px] font-semibold text-slate-500 uppercase">Form 21 (Schedule C/C1)</span>
                   <span class="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded font-bold">Biological</span>
                 </div>
-                <div class="text-base font-mono font-bold text-slate-800 mt-1">${store.license21}</div>
-                <div class="text-xs text-slate-500 mt-2 flex items-center justify-between">
-                  <span>Biologicals / Injectables:</span>
-                  <span class="font-medium text-emerald-700">Authorized & Inspected</span>
-                </div>
+                <div class="text-sm font-mono font-bold text-slate-800 mt-1">${store.license21}</div>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-2">
-              <div class="p-3 bg-white border border-slate-200 rounded-lg">
-                <span class="text-slate-400 block">GSTIN Number:</span>
-                <span class="font-mono font-bold text-slate-800 text-sm">${store.gstin}</span>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+              <div class="p-2.5 bg-white border border-slate-200 rounded-lg">
+                <span class="text-[10px] text-slate-400 block">GSTIN</span>
+                <span class="font-mono font-bold text-slate-800 text-xs sm:text-sm">${store.gstin}</span>
               </div>
-              <div class="p-3 bg-white border border-slate-200 rounded-lg">
-                <span class="text-slate-400 block">Owner / Authorized Person:</span>
-                <span class="font-bold text-slate-800 text-sm">${store.ownerName}</span>
+              <div class="p-2.5 bg-white border border-slate-200 rounded-lg">
+                <span class="text-[10px] text-slate-400 block">Owner</span>
+                <span class="font-bold text-slate-800 text-xs sm:text-sm truncate block">${store.ownerName}</span>
               </div>
-              <div class="p-3 bg-white border border-slate-200 rounded-lg">
-                <span class="text-slate-400 block">Operating Hours:</span>
-                <span class="font-bold text-slate-800 text-sm">${store.operatingHours}</span>
+              <div class="col-span-2 sm:col-span-1 p-2.5 bg-white border border-slate-200 rounded-lg">
+                <span class="text-[10px] text-slate-400 block">Operating Hours</span>
+                <span class="font-bold text-slate-800 text-xs sm:text-sm">${store.operatingHours}</span>
               </div>
             </div>
-
-            ${(() => {
-              const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
-              const subdomainUrl = `https://${activeSubdomain}.drugs.systems`;
-              const primaryUrl = subdomainUrl;
-              return `
-                <!-- Live Deployed Web Address & Quick Sharing Strip -->
-                <div class="mt-4 p-4 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div class="space-y-1.5">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span class="text-[11px] font-black uppercase tracking-wider text-teal-950">Live Public Web Address</span>
-                      <span class="text-[10px] bg-teal-100 text-teal-800 font-extrabold px-2 py-0.5 rounded-full border border-teal-300 flex items-center gap-1">
-                        <i class="fa fa-bolt text-teal-700"></i> Branded Subdomain
-                      </span>
-                    </div>
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                      <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-mono font-black text-[#135c7e] hover:underline bg-white px-3 py-1.5 rounded-xl border border-teal-200 shadow-2xs transition flex items-center gap-2 select-all">
-                        <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
-                      </a>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center self-start sm:self-auto">
-                    <button 
-                      type="button" 
-                      onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
-                      class="px-5 py-2.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-black rounded-xl text-xs transition flex items-center gap-2 shadow-xs cursor-pointer hover:shadow-md"
-                      title="Edit Domain"
-                    >
-                      <i class="fa fa-globe text-teal-200"></i> Custom Domain
-                    </button>
-                  </div>
-                </div>
-              `;
-            })()}
 
             <!-- Statutory Verification & Certificate Access -->
-            <div class="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-              <span class="flex items-center gap-1.5">
-                <i class="fa fa-shield text-amber-500"></i> All Form 20/21 drug records and pharmacist registrations are legally linked under Uttar Pradesh FSDA compliance.
-              </span>
-              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer">
-                <i class="fa fa-certificate text-amber-600"></i> View Official QR Certificate
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+              <span class="text-[11px] text-slate-500 font-medium">UP FSDA Compliant</span>
+              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer">
+                <i class="fa fa-certificate text-amber-600"></i> QR Certificate
               </button>
             </div>
           </div>
 
           <!-- Storefront & Facility Photography Suite Card -->
-          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm space-y-3 sm:space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div class="flex items-center gap-2.5">
                 <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-base shadow-xs flex-shrink-0">
