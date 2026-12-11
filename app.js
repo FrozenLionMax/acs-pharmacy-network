@@ -8752,153 +8752,95 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </button>
         </div>
 
-        <!-- Medicine Inventory Quick Actions Bar (Full Table lives in Medicine Stocks tab) -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div class="flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-teal-50 text-[#135c7e] flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
-              <i class="fa fa-medkit"></i>
-            </span>
-            <div>
-              <h3 class="font-extrabold text-slate-900 text-sm">Medicine Inventory &amp; Billing</h3>
-              <p class="text-[11px] text-slate-500">Add or edit medicines in the Medicine Stocks tab, or launch Rx POS.</p>
-            </div>
+        <!-- Medicine Inventory Quick Actions Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-medkit text-[#135c7e]"></i>
+            <h3 class="font-bold text-slate-900 text-sm">Medicine Inventory</h3>
           </div>
           <div class="grid grid-cols-2 sm:flex items-center gap-2">
-            <button onclick="window.acsApp.openAddMedicineModal()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa fa-plus-circle text-amber-300"></i> + Add New Medicine SKU
+            <button onclick="window.acsApp.openAddMedicineModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-plus"></i> + Add New Medicine SKU
             </button>
-            <button onclick="window.acsApp.switchTab('stocks')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer">
+            <button onclick="window.acsApp.switchTab('stocks')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer">
               <i class="fa fa-cubes text-teal-700"></i> Open Medicine Stocks &rarr;
             </button>
           </div>
         </div>
 
-        <!-- Compliance & Regulatory Dossier Card -->
+        <!-- Licenses & Photos Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-4">
-          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div class="flex items-center gap-2">
-                <i class="fa fa-id-card-o text-lg text-[#135c7e]"></i>
-                <h3 class="font-bold text-slate-800 text-sm sm:text-base">Drug Licenses &amp; Details</h3>
-              </div>
-              <span class="text-[11px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded border border-emerald-200">
-                <i class="fa fa-check"></i> Valid Till 2029
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-semibold text-slate-500 uppercase">Form 20 (Retail)</span>
-                  <span class="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">Allopathy</span>
-                </div>
-                <div class="text-sm font-mono font-bold text-slate-800 mt-1">${store.license20}</div>
-              </div>
-
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-semibold text-slate-500 uppercase">Form 21 (Schedule C/C1)</span>
-                  <span class="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded font-bold">Biological</span>
-                </div>
-                <div class="text-sm font-mono font-bold text-slate-800 mt-1">${store.license21}</div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-              <div class="p-2.5 bg-white border border-slate-200 rounded-lg">
-                <span class="text-[10px] text-slate-400 block">GSTIN</span>
-                <span class="font-mono font-bold text-slate-800 text-xs sm:text-sm">${store.gstin}</span>
-              </div>
-              <div class="p-2.5 bg-white border border-slate-200 rounded-lg">
-                <span class="text-[10px] text-slate-400 block">Owner</span>
-                <span class="font-bold text-slate-800 text-xs sm:text-sm truncate block">${store.ownerName}</span>
-              </div>
-              <div class="col-span-2 sm:col-span-1 p-2.5 bg-white border border-slate-200 rounded-lg">
-                <span class="text-[10px] text-slate-400 block">Operating Hours</span>
-                <span class="font-bold text-slate-800 text-xs sm:text-sm">${store.operatingHours}</span>
-              </div>
-            </div>
-
-            <!-- Statutory Verification & Certificate Access -->
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-              <span class="text-[11px] text-slate-500 font-medium">UP FSDA Compliant</span>
-              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                <i class="fa fa-id-card-o text-[#135c7e]"></i> Licenses &amp; Details
+              </h3>
+              <button onclick="window.acsApp.openStoreCertificateModal('${store.id}')" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
                 <i class="fa fa-certificate text-amber-600"></i> QR Certificate
               </button>
             </div>
-          </div>
 
-          <!-- Storefront & Facility Photography Suite Card -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-sm flex-shrink-0">
-                  <i class="fa fa-picture-o"></i>
-                </span>
-                <div class="min-w-0">
-                  <h3 class="font-bold text-slate-900 text-sm truncate">Premises &amp; Facility Photos</h3>
-                  <span class="text-[11px] text-slate-500">${(store.galleryPhotos || []).length} photos saved</span>
-                </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase block">Form 20</span>
+                <div class="text-xs sm:text-sm font-mono font-bold text-slate-800 mt-0.5">${store.license20}</div>
               </div>
-              <div class="flex items-center gap-1.5 flex-shrink-0">
-                <button type="button" onclick="document.getElementById('input-store-detail-add-photo').click()" class="px-3 py-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-                  <i class="fa fa-plus"></i> Add Photo
-                </button>
-                <input type="file" id="input-store-detail-add-photo" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], 'Facility Photo', 'Facility', false)" />
-                <button type="button" onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition cursor-pointer">
-                  Manage
-                </button>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <span class="text-[10px] font-semibold text-slate-500 uppercase block">Form 21</span>
+                <div class="text-xs sm:text-sm font-mono font-bold text-slate-800 mt-0.5">${store.license21}</div>
               </div>
             </div>
 
-            <!-- Main Cover Photo -->
-            <div class="rounded-xl overflow-hidden border border-slate-200 h-36 sm:h-44 bg-slate-100 relative group">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <div class="p-2.5 bg-white border border-slate-200 rounded-lg">
+                <span class="text-[10px] text-slate-400 block">GSTIN</span>
+                <span class="font-mono font-bold text-slate-800">${store.gstin}</span>
+              </div>
+              <div class="p-2.5 bg-white border border-slate-200 rounded-lg">
+                <span class="text-[10px] text-slate-400 block">Owner</span>
+                <span class="font-bold text-slate-800 truncate block">${store.ownerName}</span>
+              </div>
+              <div class="col-span-2 sm:col-span-1 p-2.5 bg-white border border-slate-200 rounded-lg">
+                <span class="text-[10px] text-slate-400 block">Hours</span>
+                <span class="font-bold text-slate-800">${store.operatingHours}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Store Photos (Minimal) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <i class="fa fa-picture-o text-[#135c7e]"></i> Premises &amp; Facility Photos
+              </h3>
+              <button type="button" onclick="document.getElementById('input-store-detail-add-photo').click()" class="px-2.5 py-1 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+                <i class="fa fa-plus"></i> Add Photo
+              </button>
+              <input type="file" id="input-store-detail-add-photo" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], 'Facility Photo', 'Facility', false)" />
+            </div>
+
+            <!-- Cover Photo -->
+            <div class="rounded-xl overflow-hidden border border-slate-200 h-32 sm:h-36 bg-slate-100 relative">
               <img src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80'" />
-              <div class="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/60 to-transparent"></div>
-              <span class="absolute bottom-2 left-2.5 text-white text-[11px] font-semibold">Cover Photo</span>
               <button type="button" onclick="document.getElementById('input-store-detail-change-primary').click()" class="absolute bottom-2 right-2 bg-white/95 hover:bg-white text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm transition flex items-center gap-1 cursor-pointer">
                 <i class="fa fa-camera text-[#135c7e]"></i> Change
               </button>
               <input type="file" id="input-store-detail-change-primary" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], '${store.name} - Main Storefront', 'Store Front', true)" />
             </div>
 
-            <!-- Facility Photos Grid -->
-            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              ${((store.galleryPhotos || []).filter(p => !p.isPrimary)).map((p) => `
-                <div class="relative h-20 sm:h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
-                  <img src="${p.url}" alt="${p.title || 'Facility Photo'}" class="w-full h-full object-cover cursor-pointer" onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" />
-                  <button type="button" onclick="window.acsApp.deleteGalleryPhoto('${store.id}', '${p.id}')" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 hover:bg-rose-600 text-white text-[10px] flex items-center justify-center transition cursor-pointer" title="Remove photo">
-                    <i class="fa fa-times"></i>
-                  </button>
-                </div>
-              `).join("")}
-
-              <button type="button" onclick="document.getElementById('input-store-detail-tile-photo').click()" class="h-20 sm:h-24 rounded-xl border border-dashed border-slate-300 hover:border-[#135c7e] bg-slate-50 hover:bg-teal-50/40 flex flex-col items-center justify-center text-slate-500 hover:text-[#135c7e] transition cursor-pointer">
-                <i class="fa fa-plus text-base mb-1"></i>
-                <span class="text-[10px] font-semibold">Add Photo</span>
-              </button>
-              <input type="file" id="input-store-detail-tile-photo" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], 'Facility Photo', 'Facility', false)" />
-            </div>
-
-            <div class="space-y-1 text-xs text-slate-600 pt-2 border-t border-slate-100">
-              <div class="flex items-center justify-between py-0.5 border-b border-slate-100">
-                <span class="text-slate-500">Established Year:</span>
-                <span class="font-semibold text-slate-800">${store.establishedYear}</span>
+            <!-- Extra Photos -->
+            ${((store.galleryPhotos || []).filter(p => !p.isPrimary)).length > 0 ? `
+              <div class="grid grid-cols-4 gap-2">
+                ${((store.galleryPhotos || []).filter(p => !p.isPrimary)).map((p) => `
+                  <div class="relative h-16 sm:h-20 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+                    <img src="${p.url}" alt="${p.title || 'Photo'}" class="w-full h-full object-cover cursor-pointer" onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" />
+                    <button type="button" onclick="window.acsApp.deleteGalleryPhoto('${store.id}', '${p.id}')" class="absolute top-1 right-1 w-4 h-4 rounded-full bg-black/60 hover:bg-rose-600 text-white text-[9px] flex items-center justify-center transition cursor-pointer" title="Remove">
+                      <i class="fa fa-times"></i>
+                    </button>
+                  </div>
+                `).join("")}
               </div>
-              <div class="flex items-center justify-between py-0.5 border-b border-slate-100">
-                <span class="text-slate-500">Official Email:</span>
-                <a href="mailto:${store.email}" class="font-medium text-[#135c7e] hover:underline">${store.email}</a>
-              </div>
-              <div class="flex items-center justify-between py-0.5">
-                <span class="text-slate-500">UP District:</span>
-                <span class="font-semibold text-slate-800">${store.district}</span>
-              </div>
-            </div>
-
-            <div class="p-2 sm:p-2.5 bg-teal-50 border border-teal-200 rounded-lg text-[11px] text-teal-900 flex items-start gap-2">
-              <i class="fa fa-info-circle text-teal-700 mt-0.5"></i>
-              <span>Premises photos &amp; pharmacist registers are subject to UP Drug Inspectorate audit.</span>
-            </div>
+            ` : ''}
           </div>
         </div>
       </div>
