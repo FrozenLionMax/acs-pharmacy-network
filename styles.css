@@ -317,10 +317,9 @@ html {
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
   }
 
-  /* Prevent bottom fixed bar from overlapping footer or last elements on mobile */
+  /* Prevent bottom fixed bar from overlapping footer on mobile hosted storefronts */
   body.hosted-mode main,
-  body.hosted-mode #main-view-container,
-  #main-view-container {
+  body.hosted-mode #main-view-container {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 

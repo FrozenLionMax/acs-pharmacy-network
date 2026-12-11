@@ -1159,8 +1159,8 @@ class ACSApp {
 
   ensureFloatingSyncDock() {
     if (typeof document === "undefined" || !document.body) return null;
-    // Suppress floating sync dock for anonymous visitors browsing public hosted customer pages
-    if (this.activeTab === "hosted-site" && (!this.currentUser || this.currentUser.storeId !== (this.getCurrentStore() && this.getCurrentStore().id))) {
+    // Show floating sync dock only inside authenticated management portal tabs
+    if (!this.currentUser || this.activeTab === "landing" || this.activeTab === "hosted-site") {
       const existing = document.getElementById("floating-sync-dock");
       if (existing) existing.style.display = "none";
       return null;
@@ -3455,46 +3455,46 @@ class ACSApp {
         </div>
 
         <!-- Verified Retail Pharmacies Across Uttar Pradesh -->
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
                 <i class="fa fa-hospital-o text-[#135c7e]"></i> Verified Retail Pharmacies Across Uttar Pradesh
               </h3>
-              <p class="text-xs text-slate-500">
+              <p class="text-[11px] sm:text-xs text-slate-500">
                 Browse verified chemists below to check live medicine stock, on-duty pharmacists, and statutory Form 20/21 licenses.
               </p>
             </div>
-            <div class="flex items-center gap-2">
-              <button onclick="window.acsApp.setLandingSubTab('showcase')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-sm">
-                <i class="fa fa-list"></i> Full State Directory (${this.stores.length})
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="window.acsApp.setLandingSubTab('showcase')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-black transition flex items-center gap-1.5 shadow-sm">
+                <i class="fa fa-list"></i> Directory (${this.stores.length})
               </button>
-              <button onclick="window.acsApp.showDeploymentPage()" class="bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-sm cursor-pointer">
-                <i class="fa fa-rocket text-amber-300"></i> Deploy Pharmacy Website
+              <button onclick="window.acsApp.showDeploymentPage()" class="bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-black transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                <i class="fa fa-rocket text-amber-300"></i> Deploy Website
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
             ${this.stores.map((s) => `
-              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 hover:bg-white hover:border-[#135c7e] transition group flex flex-col justify-between">
+              <div class="border border-slate-200 rounded-xl p-2 sm:p-3 bg-slate-50 hover:bg-white hover:border-[#135c7e] transition group flex flex-col justify-between">
                 <div>
-                  <div class="h-28 rounded-lg overflow-hidden relative mb-2.5">
+                  <div class="h-20 sm:h-28 rounded-lg overflow-hidden relative mb-2">
                     <img src="${s.photoUrl}" alt="${s.name}" class="w-full h-full object-cover group-hover:scale-105 transition" />
-                    <span class="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                    <span class="absolute top-1.5 left-1.5 bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded">
                       ${s.status}
                     </span>
                   </div>
-                  <h5 class="font-bold text-xs text-slate-800 line-clamp-1">${s.name}</h5>
-                  <span class="text-[11px] text-slate-500 block"><i class="fa fa-map-marker text-amber-500"></i> ${s.district}, UP</span>
+                  <h5 class="font-bold text-[11px] sm:text-xs text-slate-800 line-clamp-1">${s.name}</h5>
+                  <span class="text-[10px] sm:text-[11px] text-slate-500 block truncate"><i class="fa fa-map-marker text-amber-500"></i> ${s.district}, UP</span>
                 </div>
-                <div class="mt-3 pt-2 border-t border-slate-200 flex flex-col gap-1.5">
+                <div class="mt-2 sm:mt-3 pt-2 border-t border-slate-200 flex flex-col gap-1.5">
                   <a 
                     href="/pharmacy/${s.slug}" 
                     onclick="event.preventDefault(); window.acsApp.viewHostedWebsite('${s.id}')" 
-                    class="w-full bg-[#135c7e] hover:bg-[#0f4b67] text-white text-[11px] font-bold py-1.5 rounded-lg transition flex items-center justify-center gap-1"
+                    class="w-full bg-[#135c7e] hover:bg-[#0f4b67] text-white text-[10px] sm:text-[11px] font-bold py-1.5 px-1 rounded-lg transition flex items-center justify-center gap-1 text-center"
                   >
-                    <i class="fa fa-hospital-o"></i> Verify Pharmacy &amp; Stocks &rarr;
+                    <i class="fa fa-hospital-o"></i> <span class="truncate">Verify &amp; Stocks &rarr;</span>
                   </a>
                 </div>
               </div>
