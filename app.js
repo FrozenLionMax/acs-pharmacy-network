@@ -3524,12 +3524,7 @@ class ACSApp {
 
             <div id="landing-admin-error" class="hidden text-rose-600 text-[11px] font-medium bg-rose-50 border border-rose-200 rounded p-2"></div>
 
-            <div>
-          <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
-          <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
-        </div>
-
-        <div class="pt-2">
+            <div class="pt-2">
               <button id="btn-submit-admin-login" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-xl shadow transition flex items-center justify-center gap-2">
                 <i class="fa fa-shield"></i>
                 <span>Authorize & Login as Regulatory Admin</span>
@@ -11891,11 +11886,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           <i class="fa fa-exclamation-triangle"></i> No item found with batch/code: "${code}"
         </div>
         <p class="text-[11px] text-amber-800">This batch does not exist in your pharmacy database yet.</p>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
-          <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
-        </div>
-
         <div class="pt-2">
           <button onclick="window.acsApp.closeModal(); window.acsApp.openAddMedicineModalWithBatch('${code}');" class="px-4 py-2 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5">
             <i class="fa fa-plus"></i> Add New Medicine with this Batch
