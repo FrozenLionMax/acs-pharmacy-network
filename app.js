@@ -8829,128 +8829,55 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
 
           <!-- Storefront & Facility Photography Suite Card -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-2.5 sm:space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-sm shadow-xs flex-shrink-0">
-                  <i class="fa fa-picture-o text-amber-600"></i>
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-sm flex-shrink-0">
+                  <i class="fa fa-picture-o"></i>
                 </span>
-                <div>
-                  <h3 class="font-extrabold text-slate-900 text-sm">Premises &amp; Facility Photos</h3>
-                  <span class="text-[10px] text-slate-500 font-medium">1 Display + ${(store.galleryPhotos || []).filter(p => !p.isPrimary).length} Extra (${(store.galleryPhotos || []).length} Total)</span>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-slate-900 text-sm truncate">Premises &amp; Facility Photos</h3>
+                  <span class="text-[11px] text-slate-500">${(store.galleryPhotos || []).length} photos saved</span>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" onclick="document.getElementById('input-store-detail-add-photo').click()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs cursor-pointer">
-                  <i class="fa fa-upload text-amber-300"></i> + Add Photo
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" onclick="document.getElementById('input-store-detail-add-photo').click()" class="px-3 py-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                  <i class="fa fa-plus"></i> Add Photo
                 </button>
                 <input type="file" id="input-store-detail-add-photo" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], 'Facility Photo', 'Facility', false)" />
-                <button type="button" onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" class="px-2.5 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-                  <i class="fa fa-picture-o"></i> Manage Photos
+                <button type="button" onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition cursor-pointer">
+                  Manage
                 </button>
               </div>
             </div>
 
-            <!-- Primary Display Photo -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Main Display Photo</span>
-                <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Public Active</span>
-              </div>
-              <div class="rounded-xl overflow-hidden border border-slate-200 h-32 sm:h-40 bg-slate-900 relative group shadow-xs">
-                <img src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80'" />
-                <div class="absolute bottom-2 left-2 bg-black/80 backdrop-blur-xs text-white text-[11px] px-2.5 py-1 rounded-lg font-bold flex items-center gap-1.5 shadow">
-                  <i class="fa fa-camera text-amber-400"></i> Storefront Facade &amp; Signboard
-                </div>
-                <div class="absolute top-2 right-2 flex items-center gap-1.5">
-                  <button type="button" onclick="document.getElementById('input-store-detail-change-primary').click()" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-3 py-1 rounded-lg shadow transition flex items-center gap-1 cursor-pointer">
-                    <i class="fa fa-camera"></i> Change Photo
+            <!-- Main Cover Photo -->
+            <div class="rounded-xl overflow-hidden border border-slate-200 h-36 sm:h-44 bg-slate-100 relative group">
+              <img src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80'" />
+              <div class="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/60 to-transparent"></div>
+              <span class="absolute bottom-2 left-2.5 text-white text-[11px] font-semibold">Cover Photo</span>
+              <button type="button" onclick="document.getElementById('input-store-detail-change-primary').click()" class="absolute bottom-2 right-2 bg-white/95 hover:bg-white text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm transition flex items-center gap-1 cursor-pointer">
+                <i class="fa fa-camera text-[#135c7e]"></i> Change
+              </button>
+              <input type="file" id="input-store-detail-change-primary" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], '${store.name} - Main Storefront', 'Store Front', true)" />
+            </div>
+
+            <!-- Facility Photos Grid -->
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              ${((store.galleryPhotos || []).filter(p => !p.isPrimary)).map((p) => `
+                <div class="relative h-20 sm:h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
+                  <img src="${p.url}" alt="${p.title || 'Facility Photo'}" class="w-full h-full object-cover cursor-pointer" onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" />
+                  <button type="button" onclick="window.acsApp.deleteGalleryPhoto('${store.id}', '${p.id}')" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 hover:bg-rose-600 text-white text-[10px] flex items-center justify-center transition cursor-pointer" title="Remove photo">
+                    <i class="fa fa-times"></i>
                   </button>
-                  <input type="file" id="input-store-detail-change-primary" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], '${store.name} - Main Storefront', 'Store Front', true)" />
-                  <button type="button" onclick="window.acsApp.openPhotoStudioModal('store-primary', '${store.id}', '${store.photoUrl}')" class="bg-black/70 hover:bg-black text-white text-[11px] font-bold px-2.5 py-1 rounded-lg backdrop-blur-xs border border-white/20 transition flex items-center gap-1 cursor-pointer">
-                    <i class="fa fa-crop text-amber-300"></i> Crop / Look
-                  </button>
                 </div>
-              </div>
-            </div>
+              `).join("")}
 
-            <!-- Extra Facility Photos Grid (Up to 5 + Extras) -->
-            <div class="space-y-1.5 pt-2 border-t border-slate-100">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">2. Extra Facility Photos</span>
-                <span class="text-[10px] font-mono text-teal-800 font-bold bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
-                  ${(store.galleryPhotos || []).filter(p => !p.isPrimary).length} Extra Photos
-                </span>
-              </div>
-
-              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                ${((store.galleryPhotos || []).filter(p => !p.isPrimary)).map((p, idx) => `
-                  <div class="relative h-20 sm:h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-2xs flex flex-col justify-between">
-                    <img src="${p.url}" alt="${p.title || 'Facility Photo'}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition duration-300" />
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
-                    
-                    <!-- Action Bar (Visible on mobile, hover-reveal on desktop) -->
-                    <div class="relative z-10 p-1 flex items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition duration-150">
-                      <button type="button" onclick="document.getElementById('input-replace-${p.id}').click()" class="p-1 bg-black/70 hover:bg-black text-white rounded text-[9px] font-bold transition cursor-pointer" title="Replace with new photo">
-                        <i class="fa fa-pencil"></i>
-                      </button>
-                      <input type="file" id="input-replace-${p.id}" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.replaceFacilityPhoto('${store.id}', '${p.id}', this.files[0])" />
-                      <button type="button" onclick="window.acsApp.openPhotoStudioModal('store-gallery', '${store.id}', '${p.url}', '${p.id}')" class="p-1 bg-black/70 hover:bg-black text-amber-300 rounded text-[9px] font-bold transition" title="Crop / Look">
-                        <i class="fa fa-crop"></i>
-                      </button>
-                      <button type="button" onclick="window.acsApp.setPrimaryStorePhoto('${store.id}', '${p.id}')" class="p-1 bg-black/70 hover:bg-black text-amber-400 rounded text-[9px] font-bold transition" title="Make Primary Cover">
-                        <i class="fa fa-star"></i>
-                      </button>
-                      <button type="button" onclick="window.acsApp.deleteGalleryPhoto('${store.id}', '${p.id}')" class="p-1 bg-black/70 hover:bg-rose-700 text-white rounded text-[9px] font-bold transition" title="Delete Photo">
-                        <i class="fa fa-trash"></i>
-                      </button>
-                    </div>
-
-                    <div class="relative z-10 p-1.5 text-white">
-                      <span class="block text-[9px] font-bold truncate leading-tight">${p.tag || p.title || `Photo ${idx + 1}`}</span>
-                    </div>
-                  </div>
-                `).join("")}
-
-                <!-- Inviting Add Photo Tile (Always Available) -->
-                <div onclick="document.getElementById('input-store-detail-tile-photo').click()" class="h-20 sm:h-24 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-500 bg-teal-50/50 hover:bg-teal-50 flex flex-col items-center justify-center text-teal-800 transition cursor-pointer p-1.5 group shadow-2xs">
-                  <i class="fa fa-plus-circle text-xl text-teal-600 group-hover:scale-110 transition mb-1"></i>
-                  <span class="text-[10px] font-black text-center leading-tight">+ Add Photo</span>
-                  <span class="text-[8px] text-teal-600 text-center mt-0.5">Device Upload</span>
-                  <input type="file" id="input-store-detail-tile-photo" accept="image/*" class="sr-only" onclick="event.stopPropagation(); this.value=null;" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], 'Facility Photo', 'Facility', false)" />
-                </div>
-              </div>
-            </div>
-
-            <!-- Quick 1-Click Official Certified Presets Bar -->
-            <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-              <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Quick Add Certified Photos:</span>
-              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                <button type="button" onclick="window.acsApp.addGalleryPhoto('${store.id}', 'https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=1200&q=80', 'Clean Dispensing Desk', 'Front billing and consultation area')" class="p-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-400 rounded-lg text-left transition flex items-center gap-1.5 group cursor-pointer">
-                  <img src="https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&q=80" class="w-8 h-8 rounded object-cover flex-shrink-0" />
-                  <span class="text-[10px] font-bold text-slate-700 group-hover:text-teal-800 truncate">+ Dispensing</span>
-                </button>
-                <button type="button" onclick="window.acsApp.addGalleryPhoto('${store.id}', 'https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80', 'Medicine Racks', 'Systematic alphabetical medicine shelving')" class="p-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-400 rounded-lg text-left transition flex items-center gap-1.5 group cursor-pointer">
-                  <img src="https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=120&q=80" class="w-8 h-8 rounded object-cover flex-shrink-0" />
-                  <span class="text-[10px] font-bold text-slate-700 group-hover:text-teal-800 truncate">+ Racks</span>
-                </button>
-                <button type="button" onclick="window.acsApp.addGalleryPhoto('${store.id}', 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80', 'Cold Storage Unit', '2°C to 8°C calibrated biological storage')" class="p-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-400 rounded-lg text-left transition flex items-center gap-1.5 group cursor-pointer">
-                  <img src="https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&q=80" class="w-8 h-8 rounded object-cover flex-shrink-0" />
-                  <span class="text-[10px] font-bold text-slate-700 group-hover:text-teal-800 truncate">+ Cold Chain</span>
-                </button>
-                <button type="button" onclick="window.acsApp.addGalleryPhoto('${store.id}', 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=1200&q=80', '24x7 Night View', 'Well-lit emergency night dispensary service')" class="p-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-400 rounded-lg text-left transition flex items-center gap-1.5 group cursor-pointer">
-                  <img src="https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=120&q=80" class="w-8 h-8 rounded object-cover flex-shrink-0" />
-                  <span class="text-[10px] font-bold text-slate-700 group-hover:text-teal-800 truncate">+ 24x7 Night</span>
-                </button>
-                <button type="button" onclick="window.acsApp.addGalleryPhoto('${store.id}', 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1200&q=80', 'Surgical & Bandages', 'Surgical sutures, antiseptics and wellness')" class="p-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-400 rounded-lg text-left transition flex items-center gap-1.5 group cursor-pointer">
-                  <img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&q=80" class="w-8 h-8 rounded object-cover flex-shrink-0" />
-                  <span class="text-[10px] font-bold text-slate-700 group-hover:text-teal-800 truncate">+ Surgical</span>
-                </button>
-                <button type="button" onclick="window.acsApp.addGalleryPhoto('${store.id}', 'https://images.unsplash.com/photo-1583912267670-6575ad362e49?auto=format&fit=crop&w=1200&q=80', 'Ayush Herbal Section', 'Approved classical ayurvedic formulations')" class="p-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-400 rounded-lg text-left transition flex items-center gap-1.5 group cursor-pointer">
-                  <img src="https://images.unsplash.com/photo-1583912267670-6575ad362e49?auto=format&fit=crop&w=120&q=80" class="w-8 h-8 rounded object-cover flex-shrink-0" />
-                  <span class="text-[10px] font-bold text-slate-700 group-hover:text-teal-800 truncate">+ Ayush Corner</span>
-                </button>
-              </div>
+              <button type="button" onclick="document.getElementById('input-store-detail-tile-photo').click()" class="h-20 sm:h-24 rounded-xl border border-dashed border-slate-300 hover:border-[#135c7e] bg-slate-50 hover:bg-teal-50/40 flex flex-col items-center justify-center text-slate-500 hover:text-[#135c7e] transition cursor-pointer">
+                <i class="fa fa-plus text-base mb-1"></i>
+                <span class="text-[10px] font-semibold">Add Photo</span>
+              </button>
+              <input type="file" id="input-store-detail-tile-photo" accept="image/*" class="sr-only" onclick="this.value=null" onchange="if(this.files && this.files[0]) window.acsApp.uploadStorePhotoDirect('${store.id}', this.files[0], 'Facility Photo', 'Facility', false)" />
             </div>
 
             <div class="space-y-1 text-xs text-slate-600 pt-2 border-t border-slate-100">
