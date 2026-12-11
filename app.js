@@ -448,8 +448,28 @@ class ACSApp {
 
     if (!slug) {
       if (!path || path === "/" || path === "/index.html") {
-        this.activeTab = "landing";
-        this.landingSubTab = "gateway";
+        if (this.currentUser) {
+          let savedTab = null;
+          try {
+            savedTab = typeof localStorage !== "undefined" ? localStorage.getItem("ACS_ACTIVE_TAB") : null;
+          } catch (e) {}
+          if (this.currentUser.role === "admin") {
+            const allowedAdminTabs = ["directory", "store-detail", "stocks", "staff", "revenue", "verify", "landing"];
+            this.activeTab = allowedAdminTabs.includes(savedTab) ? savedTab : "directory";
+          } else {
+            const allowedOwnerTabs = ["store-detail", "stocks", "staff", "revenue", "verify", "landing"];
+            this.activeTab = allowedOwnerTabs.includes(savedTab) ? savedTab : "store-detail";
+            if (this.currentUser.storeId && this.stores.some((s) => s.id === this.currentUser.storeId)) {
+              this.currentStoreId = this.currentUser.storeId;
+            }
+          }
+          if (this.activeTab === "landing") {
+            this.landingSubTab = "gateway";
+          }
+        } else {
+          this.activeTab = "landing";
+          this.landingSubTab = "gateway";
+        }
       } else if (path.startsWith("/directory")) {
         this.activeTab = "directory";
       } else if (path.startsWith("/verify")) {
@@ -1273,9 +1293,19 @@ class ACSApp {
         const u = JSON.parse(savedUser);
         if (u && (u.email === "akhil@acs.com" || u.role === "pharmacy_owner" || u.role === "admin")) {
           this.currentUser = u;
-          if (u.storeId && Array.isArray(this.stores) && this.stores.some((s) => s.id === u.storeId)) {
-            if (!this.currentStoreId || this.activeTab !== "hosted-site") {
+          if (u.role === "pharmacy_owner" && u.storeId && Array.isArray(this.stores) && this.stores.some((s) => s.id === u.storeId)) {
+            if (this.activeTab !== "hosted-site") {
               this.currentStoreId = u.storeId;
+            }
+          } else if (u.role === "admin") {
+            let savedStoreId = null;
+            try {
+              savedStoreId = typeof localStorage !== "undefined" ? localStorage.getItem("ACS_ACTIVE_STORE_ID") : null;
+            } catch (e) {}
+            if (savedStoreId && Array.isArray(this.stores) && this.stores.some((s) => s.id === savedStoreId)) {
+              this.currentStoreId = savedStoreId;
+            } else if (!this.currentStoreId && Array.isArray(this.stores) && this.stores.length > 0) {
+              this.currentStoreId = this.stores[0].id;
             }
           } else if (!this.currentStoreId && Array.isArray(this.stores) && this.stores.length > 0) {
             this.currentStoreId = this.stores[0].id;
@@ -1291,15 +1321,33 @@ class ACSApp {
     }
   }
 
+  saveNavState() {
+    if (typeof localStorage === "undefined") return;
+    if (this.currentUser) {
+      if (this.activeTab && this.activeTab !== "hosted-site") {
+        localStorage.setItem("ACS_ACTIVE_TAB", this.activeTab);
+      }
+      if (this.currentStoreId) {
+        localStorage.setItem("ACS_ACTIVE_STORE_ID", this.currentStoreId);
+      }
+    } else {
+      localStorage.removeItem("ACS_ACTIVE_TAB");
+      localStorage.removeItem("ACS_ACTIVE_STORE_ID");
+    }
+  }
+
   saveUserSession() {
     if (typeof localStorage === "undefined") return;
     if (this.currentUser) {
       const serialized = JSON.stringify(this.currentUser);
       localStorage.setItem("ACS_USER_SESSION_V2", serialized);
       localStorage.setItem("ACS_USER_SESSION_V1", serialized);
+      this.saveNavState();
     } else {
       localStorage.removeItem("ACS_USER_SESSION_V2");
       localStorage.removeItem("ACS_USER_SESSION_V1");
+      localStorage.removeItem("ACS_ACTIVE_TAB");
+      localStorage.removeItem("ACS_ACTIVE_STORE_ID");
     }
   }
 
@@ -1322,8 +1370,11 @@ class ACSApp {
         storeId: deoriaStore.id,
         storeName: deoriaStore.name
       };
-      this.saveUserSession();
       this.activeTab = "store-detail";
+      this.saveUserSession();
+      if (typeof window !== "undefined" && window.location && window.location.pathname && window.location.pathname.startsWith("/pharmacy/")) {
+        try { window.history.pushState({}, "", "/"); } catch (e) {}
+      }
       this.closeModal();
       this.renderHeaderBar();
       this.renderCurrentView();
@@ -1346,7 +1397,7 @@ class ACSApp {
         cleanId === sId ||
         cleanId === sSlug ||
         cleanId === sEmail ||
-        (cleanDigits.length >= 8 && sPhone.includes(cleanDigits)) ||
+        (cleanDigits.length >= 10 && (sPhone === cleanDigits || sPhone.endsWith(cleanDigits))) ||
         cleanId === sLic20;
 
       if (!matchesUser) return false;
@@ -1364,12 +1415,15 @@ class ACSApp {
         storeId: matchedStore.id,
         storeName: matchedStore.name
       };
+      this.activeTab = "store-detail";
       this.saveUserSession();
-      this.viewHostedWebsite(matchedStore.id);
+      if (typeof window !== "undefined" && window.location && window.location.pathname && window.location.pathname.startsWith("/pharmacy/")) {
+        try { window.history.pushState({}, "", "/"); } catch (e) {}
+      }
       this.closeModal();
       this.renderHeaderBar();
       this.renderCurrentView();
-      this.showToast(`Welcome, ${matchedStore.ownerName}! Logged in as verified owner of ${matchedStore.name}.`, "success");
+      this.showToast(`Welcome, ${matchedStore.ownerName}! Logged into ${matchedStore.name}.`, "success");
       return true;
     } else {
       this.showToast("Invalid login credentials. Please check your user ID and password.", "danger");
@@ -1396,8 +1450,11 @@ class ACSApp {
       name: adminName,
       designation: "State Drug Regulatory Officer & Registrar"
     };
-    this.saveUserSession();
     this.activeTab = "directory";
+    this.saveUserSession();
+    if (typeof window !== "undefined" && window.location && window.location.pathname && window.location.pathname.startsWith("/pharmacy/")) {
+      try { window.history.pushState({}, "", "/"); } catch (e) {}
+    }
     this.renderHeaderBar();
     this.renderCurrentView();
     this.showToast(`Logged in as State Regulatory Admin (${this.currentUser.name})`, "success");
@@ -1406,9 +1463,15 @@ class ACSApp {
 
   logout() {
     this.currentUser = null;
+    this.currentStoreId = null;
     this.saveUserSession();
     this.activeTab = "landing";
     this.landingSubTab = "gateway";
+    if (typeof window !== "undefined" && window.location && window.location.pathname && window.location.pathname !== "/") {
+      try {
+        window.history.pushState({ tab: "landing" }, "", "/");
+      } catch (e) {}
+    }
     this.renderHeaderBar();
     this.renderCurrentView();
     this.showToast("Logged out successfully. Returned to Portal Gateway.", "info");
@@ -1765,7 +1828,7 @@ class ACSApp {
           <div class="flex items-center gap-2">
             <div class="bg-white/10 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-xl border border-white/15 text-right max-w-[170px] sm:max-w-none">
               <span class="text-[9px] sm:text-[10px] uppercase font-black text-amber-300 block truncate">
-                ${this.getCurrentStore() ? this.getCurrentStore().name : 'Deoria Drug House'}
+                ${this.currentUser.storeName || (this.getCurrentStore() ? this.getCurrentStore().name : 'Pharmacy Portal')}
               </span>
               <span class="font-bold text-white text-[11px] block truncate">
                 <i class="fa fa-user-circle text-teal-200 mr-1"></i>${this.currentUser.name || 'Owner'}
@@ -1831,6 +1894,7 @@ class ACSApp {
 
   switchStore(storeId) {
     this.currentStoreId = storeId;
+    this.saveNavState();
     this.renderHeaderBar();
     this.renderCurrentView();
     this.showToast(`Switched active pharmacy to "${this.getCurrentStore().name}"`, "info");
@@ -1857,6 +1921,8 @@ class ACSApp {
     if (tabName === "landing") {
       this.landingSubTab = "gateway";
     }
+
+    this.saveNavState();
 
     if (typeof window !== "undefined" && window.location && window.location.pathname) {
       if (window.location.pathname.startsWith("/pharmacy/")) {
