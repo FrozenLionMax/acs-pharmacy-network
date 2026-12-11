@@ -5117,63 +5117,28 @@ class ACSApp {
           `}
         </main>
 
-        <!-- Pharmacy Website Footer -->
-        <footer class="bg-slate-950 text-slate-400 py-10 px-6 sm:px-12 text-xs border-t border-slate-800 mt-12">
-          <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-            <div>
-              <div class="flex items-center gap-2 text-white font-black text-base">
+        <!-- Pharmacy Website Footer (Minimal) -->
+        <footer class="bg-slate-950 text-slate-400 py-5 sm:py-6 px-4 sm:px-8 text-xs border-t border-slate-800 mt-8">
+          <div class="max-w-[1600px] mx-auto space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-center gap-2 text-white font-bold text-sm">
                 <span class="w-6 h-6 rounded-lg bg-[#135c7e] flex items-center justify-center text-xs text-white">+</span>
                 <span>${store.name}</span>
               </div>
-              <p class="text-slate-400 mt-1.5 max-w-lg leading-relaxed">
-                Licensed Retail Chemist dispensing genuine medicines under UPPC registered supervision. Regulated under the Drugs and Cosmetics Act 1940 & Pharmacy Act 1948.
-              </p>
+
+              <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-5 text-slate-300 text-[11px]">
+                <div class="min-w-0"><span class="text-slate-500 block text-[9px] uppercase font-bold">GSTIN</span> <span class="font-mono truncate block">${store.gstin}</span></div>
+                <div class="min-w-0"><span class="text-slate-500 block text-[9px] uppercase font-bold">Form 20</span> <span class="font-mono truncate block">${store.license20}</span></div>
+                <div class="min-w-0"><span class="text-slate-500 block text-[9px] uppercase font-bold">Form 21</span> <span class="font-mono truncate block">${store.license21}</span></div>
+              </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-row sm:items-center sm:gap-4 text-slate-300 text-[11px] sm:text-xs bg-slate-900/60 sm:bg-transparent p-2.5 sm:p-0 rounded-xl border border-slate-800 sm:border-0">
-              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">GSTIN</span> <span class="font-mono truncate block">${store.gstin}</span></div>
-              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">Form 20</span> <span class="font-mono truncate block">${store.license20}</span></div>
-              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">Form 21</span> <span class="font-mono truncate block">${store.license21}</span></div>
-            </div>
-          </div>
-
-          <!-- Uttar Pradesh Licensed Pharmacy Network Directory for Search Engines & Visitors -->
-          <div class="max-w-[1600px] mx-auto mt-8 pt-6 border-t border-slate-900">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-              <h5 class="text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2">
-                <i class="fa fa-sitemap text-amber-400"></i> Partner Licensed Pharmacies • Uttar Pradesh Network (${this.stores.length} Live Chemist Stores)
-              </h5>
-              <a href="/" onclick="event.preventDefault(); window.acsApp.openDeployedShowcase();" class="text-amber-400 hover:text-amber-300 text-[11px] font-semibold underline">
-                Browse Full State Directory &rarr;
-              </a>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 text-[11px]">
-              ${this.stores.map((s) => `
-                <a 
-                  href="/pharmacy/${s.slug}" 
-                  class="p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border ${s.id === store.id ? 'border-amber-400/50 text-amber-300 font-bold' : 'border-slate-800 text-slate-300 hover:text-white'} transition block"
-                  title="${s.name} - ${s.district}, UP"
-                >
-                  <div class="truncate font-semibold flex items-center gap-1.5">
-                    <i class="fa fa-hospital-o text-teal-400 text-[10px] flex-shrink-0"></i>
-                    <span class="truncate">${s.name}</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 mt-0.5 flex items-center justify-between">
-                    <span>${s.district}, UP</span>
-                    <span class="font-mono text-slate-400 font-normal">${s.license20}</span>
-                  </div>
-                </a>
-              `).join("")}
-            </div>
-          </div>
-
-          <div class="max-w-[1600px] mx-auto mt-8 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-[11px]">
-            <div>
-              © 2026 ${store.name}. Hosted on the Uttar Pradesh Pharmacy Network • Akhil Consultancy Services (ACS).
-            </div>
-            <div class="flex items-center gap-3">
-              <a href="/" onclick="event.preventDefault(); window.acsApp.returnToMainPortal();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 hover:text-amber-300 border border-slate-800 hover:border-amber-400/40 font-semibold transition text-xs shadow-xs cursor-pointer">
-                <i class="fa fa-arrow-left"></i> Return to ACS Main Portal Gateway
+            <div class="pt-3 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-slate-500 text-[11px]">
+              <div>
+                © 2026 ${store.name} • Uttar Pradesh Pharmacy Network.
+              </div>
+              <a href="/" onclick="event.preventDefault(); window.acsApp.returnToMainPortal();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 hover:text-amber-300 border border-slate-800 font-semibold transition text-xs cursor-pointer">
+                <i class="fa fa-arrow-left"></i> Main Portal
               </a>
             </div>
           </div>
