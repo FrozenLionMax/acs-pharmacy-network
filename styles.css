@@ -527,19 +527,51 @@ body.overflow-hidden {
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
 }
 
-/* Responsive Table vs Touch Cards */
+/* Responsive Table Container (Swipeable on all screens, supports Mobile Fit-Page + Zoom) */
+.stock-desktop-table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y pinch-zoom;
+  scrollbar-width: thin;
+}
+
+.acs-fit-table-outer {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y pinch-zoom;
+  scrollbar-width: thin;
+  position: relative;
+}
+
+.acs-fit-table-inner {
+  width: 100%;
+  transform-origin: top left;
+}
+
 @media (max-width: 768px) {
-  .stock-desktop-table {
-    display: none !important;
+  .acs-fit-table-outer.is-zoomed-fit {
+    overflow-x: hidden;
   }
-  .stock-mobile-cards {
-    display: block !important;
+  .acs-fit-table-outer.is-zoomed-fit .acs-fit-table-inner {
+    min-width: 960px;
+  }
+  .acs-fit-table-outer.is-zoomed-manual .acs-fit-table-inner {
+    min-width: 960px;
+  }
+  .acs-fit-table-outer table {
+    min-width: 960px;
+  }
+  .acs-fit-table-outer table th,
+  .acs-fit-table-outer table td {
+    white-space: normal;
   }
 }
+
 @media (min-width: 769px) {
-  .stock-desktop-table {
-    display: table !important;
-  }
   .stock-mobile-cards {
     display: none !important;
   }
@@ -682,14 +714,14 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  /* Ergonomic touch targets and 0ms tap delay */
-  button, a, input, select {
-    touch-action: manipulation;
+  /* Allow smooth two-finger pinch-zoom on the page and tables */
+  html, body {
+    touch-action: pan-x pan-y pinch-zoom;
   }
 
-  /* Tactile touch feel on phones */
-  button:active, a:active {
-    transform: scale(0.98);
+  /* Ergonomic touch targets without blocking table zoom */
+  button, a, input, select {
+    touch-action: manipulation;
   }
 
   /* Clean responsive card padding & zero horizontal overflow */
@@ -708,8 +740,8 @@ html, body {
     max-height: 90vh !important;
   }
 
-  /* Prevent long drug names or URLs from clipping */
-  h1, h2, h3, h4, p, span {
+  /* Prevent long drug names or URLs from clipping outside tables */
+  h1, h2, h3, h4, p {
     word-break: break-word;
     overflow-wrap: break-word;
   }

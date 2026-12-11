@@ -665,6 +665,7 @@
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
 
               <!-- Multi-Photo Gallery Showcase Strip -->
@@ -1168,7 +1169,7 @@
         <div class="hidden md:block">
           
       <!-- Verified Pharmacy Stock Notice -->
-      <div class="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+      <div class="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs">
         <div class="flex items-center gap-2.5">
           <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-[#135c7e] flex items-center justify-center text-xs font-bold flex-shrink-0">
             <i class="fa fa-list-alt"></i>
@@ -1178,25 +1179,46 @@
             <span class="text-[11px] text-slate-500">Live inventory with exact measured stock, packaging, and verified retail MRP.</span>
           </div>
         </div>
-        <span class="px-2.5 py-1 bg-white text-slate-700 font-bold rounded-lg text-[10px] uppercase tracking-wider border border-slate-200">
-          <i class="fa fa-check-circle text-emerald-600"></i> Active Inventory
-        </span>
+        
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs text-[11px]" role="group" aria-label="Table Zoom and Fit Controls">
+          <button type="button" onclick="window.acsApp.setTableZoom('fit')" data-zoom-fit-btn class="px-2 py-1 rounded-md font-bold transition cursor-pointer bg-[#135c7e] text-white shadow-2xs" title="Fit entire table inside one phone/page screen">
+            <i class="fa fa-compress"></i> Fit Page
+          </button>
+          <button type="button" onclick="window.acsApp.setTableZoom('delta:-0.15')" class="w-6 h-6 rounded-md text-slate-700 hover:bg-slate-100 font-black flex items-center justify-center cursor-pointer" title="Zoom out table">-</button>
+          <span data-table-zoom-badge class="px-1.5 font-mono font-bold text-[10px] text-slate-700 min-w-[38px] text-center">Fit</span>
+          <button type="button" onclick="window.acsApp.setTableZoom('delta:+0.15')" class="w-6 h-6 rounded-md text-slate-700 hover:bg-slate-100 font-black flex items-center justify-center cursor-pointer" title="Zoom in table">+</button>
+          <button type="button" onclick="window.acsApp.setTableZoom(1)" data-zoom-full-btn class="px-2 py-1 rounded-md font-bold transition cursor-pointer text-slate-600 hover:bg-slate-100" title="100% full size">100%</button>
+        </div>
+        <div class="inline-flex items-center gap-0.5 bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs">
+          <button type="button" onclick="const w = this.closest('.bg-white')?.querySelector('.acs-fit-table-outer'); if(w) w.scrollBy({left: -240, behavior: 'smooth'});" class="w-6 h-6 text-slate-600 hover:text-[#135c7e] hover:bg-slate-100 rounded text-[11px] font-bold flex items-center justify-center cursor-pointer" title="Scroll table left">
+            <i class="fa fa-chevron-left"></i>
+          </button>
+          <button type="button" onclick="const w = this.closest('.bg-white')?.querySelector('.acs-fit-table-outer'); if(w) w.scrollBy({left: 240, behavior: 'smooth'});" class="w-6 h-6 text-slate-600 hover:text-[#135c7e] hover:bg-slate-100 rounded text-[11px] font-bold flex items-center justify-center cursor-pointer" title="Scroll table right">
+            <i class="fa fa-chevron-right"></i>
+          </button>
+        </div>
+        
+        
+      </div>
+    
       </div>
 
-      <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-xs bg-white">
+      <div class="acs-fit-table-outer rounded-2xl border border-slate-200 shadow-xs bg-white" data-min-width="960">
+        <div class="acs-fit-table-inner">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-100/90 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
-              <th class="py-3.5 px-4 min-w-[210px]">Medicine &amp; Brand</th>
-              <th class="py-3.5 px-3 min-w-[190px]">Active Generic Salt / Formulation</th>
-              <th class="py-3.5 px-3 min-w-[120px]">Category</th>
-              <th class="py-3.5 px-3 min-w-[140px]">Batch &amp; Expiry</th>
-              <th class="py-3.5 px-3 min-w-[120px]">Packaging</th>
-              <th class="py-3.5 px-3 min-w-[130px] text-center">Stock</th>
+              <th class="py-3 px-2.5 min-w-[165px]">Medicine &amp; Brand</th>
+              <th class="py-3 px-2 min-w-[145px]">Active Generic Salt / Formulation</th>
+              <th class="py-3 px-2 min-w-[88px]">Category</th>
+              <th class="py-3 px-2 min-w-[115px]">Batch &amp; Expiry</th>
+              <th class="py-3 px-2 min-w-[95px]">Packaging</th>
+              <th class="py-3 px-2 min-w-[110px] text-center">Stock</th>
               
-              <th class="py-3.5 px-4 min-w-[150px] text-right">Retail Price (MRP)</th>
+              <th class="py-3 px-2.5 min-w-[115px] text-right">Retail Price (MRP)</th>
               
-              <th class="py-3.5 px-4 text-center min-w-[140px]">Actions</th>
+              <th class="py-3 px-2.5 text-center min-w-[125px]">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -1493,6 +1515,7 @@
               
           </tbody>
         </table>
+        </div>
       </div>
     
         </div>
@@ -1873,7 +1896,6 @@
                   </div>
                 </div>
               </div>
-            </div>
           
         </main>
 

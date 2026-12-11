@@ -53,7 +53,10 @@ class ACSApp {
     // Hosted site search & sub-tab (Page 1 vs Page 2)
     this.hostedStockSearch = "";
     this.hostedCategoryFilter = "ALL"; // 'ALL', 'RX', 'OTC', 'AYUSH'
-    this.hostedCatalogViewMode = "table"; // 'table' | 'cards'
+    this.hostedCatalogViewMode = "table"; // 'table' | 'compact' | 'cards'
+    this.tableZoomMode = "fit"; // 'fit' | 'manual'
+    this.tableZoomLevel = 1;
+    this.stockViewMode = "table"; // 'table' (default everywhere) | 'cards'
     this.selectedRxMedicines = [];
     this.hostedSubTab = "storefront"; // 'storefront' (Page 1) or 'audit-dossier' (Page 2)
 
@@ -89,6 +92,13 @@ class ACSApp {
       this.renderCurrentView();
       this.handleUrlActionParams();
     });
+
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("resize", () => {
+        if (this._resizeZoomTimer) clearTimeout(this._resizeZoomTimer);
+        this._resizeZoomTimer = setTimeout(() => this.applyTableFitZoom(), 60);
+      });
+    }
   }
 
   handleUrlActionParams() {
@@ -2039,6 +2049,132 @@ class ACSApp {
     }
 
     this.ensureFloatingSyncDock();
+    this.applyTableFitZoom();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => this.applyTableFitZoom());
+    }
+  }
+
+  getTableZoomToolbarHtml(opts = {}) {
+    const { showViewToggle = false, includeCustomize = false } = opts;
+    const isFit = this.tableZoomMode !== "manual";
+    const isCards = showViewToggle && this.stockViewMode === "cards";
+    return `
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs text-[11px]" role="group" aria-label="Table Zoom and Fit Controls">
+          <button type="button" onclick="window.acsApp.setTableZoom('fit')" data-zoom-fit-btn class="px-2 py-1 rounded-md font-bold transition cursor-pointer ${isFit ? 'bg-[#135c7e] text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'}" title="Fit entire table inside one phone/page screen">
+            <i class="fa fa-compress"></i> Fit Page
+          </button>
+          <button type="button" onclick="window.acsApp.setTableZoom('delta:-0.15')" class="w-6 h-6 rounded-md text-slate-700 hover:bg-slate-100 font-black flex items-center justify-center cursor-pointer" title="Zoom out table">-</button>
+          <span data-table-zoom-badge class="px-1.5 font-mono font-bold text-[10px] text-slate-700 min-w-[38px] text-center">${isFit ? 'Fit' : Math.round((this.tableZoomLevel || 1) * 100) + '%'}</span>
+          <button type="button" onclick="window.acsApp.setTableZoom('delta:+0.15')" class="w-6 h-6 rounded-md text-slate-700 hover:bg-slate-100 font-black flex items-center justify-center cursor-pointer" title="Zoom in table">+</button>
+          <button type="button" onclick="window.acsApp.setTableZoom(1)" data-zoom-full-btn class="px-2 py-1 rounded-md font-bold transition cursor-pointer ${!isFit && Math.abs((this.tableZoomLevel || 1) - 1) < 0.02 ? 'bg-[#135c7e] text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'}" title="100% full size">100%</button>
+        </div>
+        <div class="inline-flex items-center gap-0.5 bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs">
+          <button type="button" onclick="const w = this.closest('.bg-white')?.querySelector('.acs-fit-table-outer'); if(w) w.scrollBy({left: -240, behavior: 'smooth'});" class="w-6 h-6 text-slate-600 hover:text-[#135c7e] hover:bg-slate-100 rounded text-[11px] font-bold flex items-center justify-center cursor-pointer" title="Scroll table left">
+            <i class="fa fa-chevron-left"></i>
+          </button>
+          <button type="button" onclick="const w = this.closest('.bg-white')?.querySelector('.acs-fit-table-outer'); if(w) w.scrollBy({left: 240, behavior: 'smooth'});" class="w-6 h-6 text-slate-600 hover:text-[#135c7e] hover:bg-slate-100 rounded text-[11px] font-bold flex items-center justify-center cursor-pointer" title="Scroll table right">
+            <i class="fa fa-chevron-right"></i>
+          </button>
+        </div>
+        ${showViewToggle ? `
+          <div class="md:hidden inline-flex items-center gap-0.5 bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs text-[11px]">
+            <button type="button" onclick="window.acsApp.setStockViewMode('table')" class="px-2 py-1 rounded-md font-bold cursor-pointer ${!isCards ? 'bg-[#135c7e] text-white shadow-2xs' : 'text-slate-600'}">
+              <i class="fa fa-table"></i> Table
+            </button>
+            <button type="button" onclick="window.acsApp.setStockViewMode('cards')" class="px-2 py-1 rounded-md font-bold cursor-pointer ${isCards ? 'bg-[#135c7e] text-white shadow-2xs' : 'text-slate-600'}">
+              <i class="fa fa-th-list"></i> Cards
+            </button>
+          </div>
+        ` : ''}
+        ${includeCustomize ? `
+          <button onclick="window.acsApp.openColumnCustomizerModal()" class="text-blue-700 hover:underline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer">
+            <i class="fa fa-sliders"></i> Customize View
+          </button>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  setStockViewMode(mode) {
+    this.stockViewMode = mode === "cards" ? "cards" : "table";
+    this.renderCurrentView();
+  }
+
+  setTableZoom(modeOrValue) {
+    if (modeOrValue === "fit") {
+      this.tableZoomMode = "fit";
+      this.tableZoomLevel = 1;
+    } else if (typeof modeOrValue === "string" && modeOrValue.startsWith("delta:")) {
+      const delta = parseFloat(modeOrValue.split(":")[1]) || 0;
+      const baseZoom = this.tableZoomMode === "fit" ? (this._lastComputedFitZoom || 0.4) : (this.tableZoomLevel || 1);
+      const next = Math.max(0.3, Math.min(1.5, Math.round((baseZoom + delta) * 20) / 20));
+      this.tableZoomMode = "manual";
+      this.tableZoomLevel = next;
+    } else {
+      const val = parseFloat(modeOrValue) || 1;
+      this.tableZoomMode = "manual";
+      this.tableZoomLevel = Math.max(0.3, Math.min(1.5, val));
+    }
+    this.applyTableFitZoom();
+  }
+
+  applyTableFitZoom() {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    const isPhone = typeof window !== "undefined" && window.innerWidth <= 768;
+    const outers = document.querySelectorAll(".acs-fit-table-outer");
+
+    outers.forEach((outer) => {
+      const inner = outer.querySelector(".acs-fit-table-inner");
+      if (!inner) return;
+      const tbl = outer.querySelector("table");
+
+      inner.style.zoom = "";
+      inner.style.transform = "";
+      inner.style.width = "";
+      outer.style.height = "";
+      outer.classList.remove("is-zoomed-fit", "is-zoomed-manual");
+
+      if (!isPhone && this.tableZoomMode !== "manual") {
+        this._lastComputedFitZoom = 1;
+        return;
+      }
+
+      if (this.tableZoomMode === "fit") {
+        if (!isPhone) {
+          this._lastComputedFitZoom = 1;
+          return;
+        }
+        outer.classList.add("is-zoomed-fit");
+        const outerW = outer.clientWidth || (typeof window !== "undefined" ? window.innerWidth - 24 : 360);
+        const minW = parseInt(outer.getAttribute("data-min-width") || "960", 10);
+        const tblW = Math.max(minW, tbl ? tbl.scrollWidth : 0);
+        const scale = Math.max(0.28, Math.min(1, (outerW - 2) / tblW));
+        this._lastComputedFitZoom = scale;
+        inner.style.zoom = scale.toFixed(4);
+      } else {
+        const scale = this.tableZoomLevel || 1;
+        outer.classList.add("is-zoomed-manual");
+        inner.style.zoom = scale.toFixed(4);
+      }
+    });
+
+    const isFit = this.tableZoomMode !== "manual";
+    const pctLabel = isFit
+      ? (isPhone && this._lastComputedFitZoom && this._lastComputedFitZoom < 0.99 ? `${Math.round(this._lastComputedFitZoom * 100)}% Fit` : "Fit")
+      : `${Math.round((this.tableZoomLevel || 1) * 100)}%`;
+
+    document.querySelectorAll("[data-table-zoom-badge]").forEach((el) => {
+      el.textContent = pctLabel;
+    });
+    document.querySelectorAll("[data-zoom-fit-btn]").forEach((btn) => {
+      btn.className = `px-2 py-1 rounded-md font-bold transition cursor-pointer ${isFit ? "bg-[#135c7e] text-white shadow-2xs" : "text-slate-600 hover:bg-slate-100"}`;
+    });
+    document.querySelectorAll("[data-zoom-full-btn]").forEach((btn) => {
+      const isFull = !isFit && Math.abs((this.tableZoomLevel || 1) - 1) < 0.02;
+      btn.className = `px-2 py-1 rounded-md font-bold transition cursor-pointer ${isFull ? "bg-[#135c7e] text-white shadow-2xs" : "text-slate-600 hover:bg-slate-100"}`;
+    });
   }
 
   // =========================================================================
@@ -3931,7 +4067,6 @@ class ACSApp {
                     `).join("")}
                   </div>
                 </div>
-                </div>
 
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="window.acsApp.openPhotoViewerModal('${store.photoUrl}', '${store.name} - Store Front')" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs transition flex items-center gap-1.5">
@@ -4091,7 +4226,6 @@ class ACSApp {
                     </div>
                   </div>
                 </div>
-                </div>
 
                 <!-- Statutory Staff & Qualified Dispenser Personnel Roster (Tabular on Desktop, Optimized Cards on Phones) -->
                 <div id="hosted-store-staff-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4 ${this.mobileHostedSection === 'store' ? 'block' : 'hidden sm:block'}">
@@ -4213,7 +4347,6 @@ class ACSApp {
                     }).join("")}
                   </div>
                 </div>
-                </div>
 
                 <!-- Customer Bill & Price Verification Banner -->
                 <div id="hosted-bill-verification-banner" class="p-6 rounded-3xl bg-gradient-to-r from-teal-900 via-[#135c7e] to-slate-900 text-white shadow-lg flex flex-col lg:flex-row items-center justify-between gap-6 ${this.mobileHostedSection === 'pharmacist' ? 'block' : 'hidden sm:flex'}">
@@ -4234,7 +4367,6 @@ class ACSApp {
                       <i class="fa fa-search text-amber-300"></i> Search Medicine Below
                     </button>
                   </div>
-                </div>
                 </div>
 
                 <!-- Live Medicine Availability & Price Search Section -->
@@ -4351,9 +4483,7 @@ class ACSApp {
                     </div>
                   </div>
                 </div>
-                </div>
               </div>
-            </div>
           ` : `
             <!-- ======================================================== -->
             <!-- PAGE 2: STATUTORY STOCK, STAFF & REVENUE AUDIT DOSSIER  -->
@@ -4392,7 +4522,6 @@ class ACSApp {
                     ` : ''}
                   </div>
                 </div>
-                </div>
 
                 <!-- Real-time Statutory KPI Cards Bar -->
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6 pt-6 border-t border-teal-800/60 text-xs">
@@ -4421,7 +4550,6 @@ class ACSApp {
                     <span class="text-xl font-black text-amber-300 mt-0.5 block ${this.financialsVisible ? '' : 'privacy-blur'}">₹ ${(rev.monthRevenue || 0).toLocaleString('en-IN')}</span>
                   </div>
                 </div>
-                </div>
               </div>
 
               <!-- SECTION 1: MEDICINE STOCK & BATCH INVENTORY REGISTER -->
@@ -4445,7 +4573,6 @@ class ACSApp {
                     </button>
                     <input type="file" id="hosted-audit-csv-input" accept=".csv" class="hidden" />
                   </div>
-                </div>
                 </div>
 
                 <!-- Search & Filter Controls -->
@@ -4479,10 +4606,13 @@ class ACSApp {
                     </select>
                   </div>
                 </div>
-                </div>
 
                 <!-- Full Comprehensive Audit Stock Table -->
-                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <div class="mb-2 flex items-center justify-end">
+                  ${this.getTableZoomToolbarHtml()}
+                </div>
+                <div class="acs-fit-table-outer rounded-xl border border-slate-200" data-min-width="920">
+                  <div class="acs-fit-table-inner">
                   <table class="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
@@ -4568,6 +4698,7 @@ class ACSApp {
                       }).join("")}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
 
@@ -4593,7 +4724,8 @@ class ACSApp {
                   </span>
                 </div>
 
-                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <div class="acs-fit-table-outer border border-slate-200 rounded-xl" data-min-width="860">
+                  <div class="acs-fit-table-inner">
                   <table class="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold uppercase text-[10px]">
@@ -4643,6 +4775,7 @@ class ACSApp {
                       }).join("")}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
 
@@ -4736,7 +4869,8 @@ class ACSApp {
                     <span><i class="fa fa-clock-o text-[#135c7e] mr-1"></i> Biometric Duty Shift Attendance Register (Section 42 Compliance)</span>
                     <span class="text-[11px] font-mono text-slate-500">${(store.staffDutyLog || []).length} Records Logged</span>
                   </h4>
-                  <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                  <div class="acs-fit-table-outer border border-slate-200 rounded-xl" data-min-width="760">
+                    <div class="acs-fit-table-inner">
                     <table class="w-full text-left text-xs border-collapse">
                       <thead>
                         <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold uppercase text-[10px]">
@@ -4769,8 +4903,8 @@ class ACSApp {
                         `).join("")}
                       </tbody>
                     </table>
+                    </div>
                   </div>
-                </div>
                 </div>
               </div>
 
@@ -4795,7 +4929,6 @@ class ACSApp {
                       <i class="fa fa-plus"></i> Record Daily Sales
                     </button>
                   </div>
-                </div>
                 </div>
 
                 <!-- Financial KPI Metric Cards -->
@@ -4832,7 +4965,6 @@ class ACSApp {
                     <span class="text-[11px] text-emerald-700 font-bold block mt-1"><i class="fa fa-check-circle"></i> GSTIN: ${store.gstin}</span>
                   </div>
                 </div>
-                </div>
 
                 <!-- Charts Row: Monthly Bar Chart & Payment Doughnut Chart -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -4856,10 +4988,10 @@ class ACSApp {
                     </div>
                   </div>
                 </div>
-                </div>
 
                 <!-- Monthly Reconciliation History Table -->
-                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <div class="acs-fit-table-outer rounded-xl border border-slate-200" data-min-width="760">
+                  <div class="acs-fit-table-inner">
                   <table class="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
@@ -4901,9 +5033,9 @@ class ACSApp {
                       }).join("")}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               </div>
-            </div>
           `}
         </main>
 
@@ -5223,7 +5355,7 @@ class ACSApp {
     const isPharmacist = false;
     const categoryFilter = this.hostedCategoryFilter || "ALL";
     const q = (this.hostedStockSearch || "").toLowerCase().trim();
-    const viewMode = this.hostedCatalogViewMode || (typeof window !== "undefined" && window.innerWidth < 768 ? "compact" : "table");
+    const viewMode = this.hostedCatalogViewMode || "table";
 
     const filteredPublicStock = store.stocks.filter((m) => {
       const matchSearch = !q || (
@@ -5289,7 +5421,7 @@ class ACSApp {
     // 1. DESKTOP MASTER TABLE (Full statutory register view, CP protected)
     const tableHtml = `
       <!-- Verified Pharmacy Stock Notice -->
-      <div class="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+      <div class="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs">
         <div class="flex items-center gap-2.5">
           <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-[#135c7e] flex items-center justify-center text-xs font-bold flex-shrink-0">
             <i class="fa fa-list-alt"></i>
@@ -5299,25 +5431,24 @@ class ACSApp {
             <span class="text-[11px] text-slate-500">${isPharmacist ? 'Live inventory with exact measured stock, packaging, MRP, and eligible manufacturer free schemes.' : 'Live inventory with exact measured stock, packaging, and verified retail MRP.'}</span>
           </div>
         </div>
-        <span class="px-2.5 py-1 bg-white text-slate-700 font-bold rounded-lg text-[10px] uppercase tracking-wider border border-slate-200">
-          <i class="fa fa-check-circle text-emerald-600"></i> Active Inventory
-        </span>
+        ${this.getTableZoomToolbarHtml()}
       </div>
 
-      <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-xs bg-white">
+      <div class="acs-fit-table-outer rounded-2xl border border-slate-200 shadow-xs bg-white" data-min-width="960">
+        <div class="acs-fit-table-inner">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-100/90 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
-              <th class="py-3.5 px-4 min-w-[210px]">Medicine &amp; Brand</th>
-              <th class="py-3.5 px-3 min-w-[190px]">Active Generic Salt / Formulation</th>
-              <th class="py-3.5 px-3 min-w-[120px]">Category</th>
-              <th class="py-3.5 px-3 min-w-[140px]">Batch &amp; Expiry</th>
-              <th class="py-3.5 px-3 min-w-[120px]">Packaging</th>
-              <th class="py-3.5 px-3 min-w-[130px] text-center">Stock</th>
-              ${isPharmacist ? `<th class="py-3.5 px-3 min-w-[130px] text-right">Cost Price (CP)</th>` : ''}
-              <th class="py-3.5 px-4 min-w-[150px] text-right">Retail Price (MRP)</th>
-              ${isPharmacist ? `<th class="py-3.5 px-3 min-w-[110px] text-center">Free</th>` : ''}
-              <th class="py-3.5 px-4 text-center min-w-[140px]">Actions</th>
+              <th class="py-3 px-2.5 min-w-[165px]">Medicine &amp; Brand</th>
+              <th class="py-3 px-2 min-w-[145px]">Active Generic Salt / Formulation</th>
+              <th class="py-3 px-2 min-w-[88px]">Category</th>
+              <th class="py-3 px-2 min-w-[115px]">Batch &amp; Expiry</th>
+              <th class="py-3 px-2 min-w-[95px]">Packaging</th>
+              <th class="py-3 px-2 min-w-[110px] text-center">Stock</th>
+              ${isPharmacist ? `<th class="py-3 px-2 min-w-[100px] text-right">Cost Price (CP)</th>` : ''}
+              <th class="py-3 px-2.5 min-w-[115px] text-right">Retail Price (MRP)</th>
+              ${isPharmacist ? `<th class="py-3 px-2 min-w-[80px] text-center">Free</th>` : ''}
+              <th class="py-3 px-2.5 text-center min-w-[125px]">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -5450,6 +5581,7 @@ Please confirm availability and pickup / delivery.`;
             }).join("")}
           </tbody>
         </table>
+        </div>
       </div>
     `;
 
@@ -5522,7 +5654,6 @@ Please confirm availability and pickup / delivery.`;
                     <span class="text-slate-300">•</span>
                     <span class="text-slate-500 truncate max-w-[140px]">${m.manufacturer}</span>
                   </div>
-                </div>
                 </div>
               </div>
 
@@ -5769,6 +5900,7 @@ Please confirm availability and pickup / delivery.`;
     const container = document.getElementById("hosted-medicine-results-container");
     if (container) {
       container.innerHTML = this.getHostedMedicineCatalogHtml(store);
+      this.applyTableFitZoom();
     }
     const countEl = document.getElementById("hosted-medicine-count-badge");
     if (countEl) {
@@ -8412,7 +8544,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                   </div>
                 </div>
-                </div>
 
                 <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5 flex-wrap">
                   <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1" title="Open live public website">
@@ -8736,14 +8867,14 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         </div>
 
         <!-- Active Medicine SKUs & Per-Medicine Data Editor Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-6 space-y-4">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div class="flex items-center gap-3">
               <span class="w-10 h-10 rounded-xl bg-teal-50 text-[#135c7e] flex items-center justify-center font-bold text-lg shadow-xs flex-shrink-0">
                 <i class="fa fa-medkit"></i>
               </span>
               <div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <h3 class="font-extrabold text-slate-900 text-base">Active Medicine SKUs &amp; Per-Medicine Data Editor</h3>
                   <span class="stock-sku-count-badge px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
                     ${store.stocks.length} Active SKUs
@@ -8765,21 +8896,29 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </div>
           </div>
 
-          <!-- Quick Owner Medicine Table (Desktop view: hidden on mobile) -->
-          <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 text-xs">
+            <span class="font-bold text-slate-600 flex items-center gap-1.5 text-[11px]">
+              <i class="fa fa-table text-[#135c7e]"></i> ${store.stocks.length} SKUs • Pinch or tap Zoom to adjust view
+            </span>
+            ${this.getTableZoomToolbarHtml({ showViewToggle: true })}
+          </div>
+
+          <!-- Quick Owner Medicine Table (Desktop & One-Page Fit on Mobile) -->
+          <div class="${this.stockViewMode === 'cards' ? 'hidden ' : ''}acs-fit-table-outer rounded-xl border border-slate-200" data-min-width="960">
+            <div class="acs-fit-table-inner">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-100/90 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
-                  <th class="py-3 px-3.5 min-w-[180px]">Medicine / Brand</th>
-                  <th class="py-3 px-3 min-w-[160px]">Generic Salt</th>
-                  <th class="py-3 px-2.5 min-w-[90px]">Category</th>
-                  <th class="py-3 px-3 min-w-[120px]">Batch &amp; Expiry</th>
-                  <th class="py-3 px-2.5 min-w-[90px] text-center">In Stock</th>
-                  <th class="py-3 px-2.5 min-w-[100px] text-right">Cost Price (CP)</th>
-                  <th class="py-3 px-3 min-w-[110px] text-right">Retail MRP</th>
-                  <th class="py-3 px-2.5 min-w-[80px] text-center">Free Scheme</th>
-                  <th class="py-3 px-2.5 min-w-[90px]">Rack</th>
-                  <th class="py-3 px-3 text-center min-w-[120px]">Actions</th>
+                  <th class="py-2.5 px-2.5 min-w-[155px]">Medicine / Brand</th>
+                  <th class="py-2.5 px-2 min-w-[130px]">Generic Salt</th>
+                  <th class="py-2.5 px-2 min-w-[75px]">Category</th>
+                  <th class="py-2.5 px-2 min-w-[105px]">Batch &amp; Expiry</th>
+                  <th class="py-2.5 px-2 min-w-[85px] text-center">In Stock</th>
+                  <th class="py-2.5 px-2 min-w-[85px] text-right">Cost Price (CP)</th>
+                  <th class="py-2.5 px-2 min-w-[90px] text-right">Retail MRP</th>
+                  <th class="py-2.5 px-2 min-w-[70px] text-center">Free Scheme</th>
+                  <th class="py-2.5 px-2 min-w-[75px]">Rack</th>
+                  <th class="py-2.5 px-2 text-center min-w-[95px]">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -8855,10 +8994,11 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 }).join("")}
               </tbody>
             </table>
+            </div>
           </div>
 
-          <!-- Quick Owner Medicine Mobile Cards (md:hidden for phones) -->
-          <div class="md:hidden space-y-3">
+          <!-- Quick Owner Medicine Mobile Cards (shown only when Cards mode is toggled on mobile) -->
+          <div class="${this.stockViewMode === 'cards' ? 'md:hidden ' : 'hidden '}space-y-3">
             ${store.stocks.map((m) => {
               const inStock = m.quantity > 0;
               const isLow = m.quantity <= (m.minAlertThreshold || 20);
@@ -8932,7 +9072,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       <i class="fa fa-trash"></i>
                     </button>
                   </div>
-                </div>
                 </div>
               `;
             }).join("")}
@@ -9025,7 +9164,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       <i class="fa fa-globe text-teal-200"></i> Custom Domain
                     </button>
                   </div>
-                </div>
                 </div>
               `;
             })()}
@@ -9426,36 +9564,26 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </span>
             <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
               <span id="stock-showing-count" class="text-[11px] text-slate-500 font-mono">Showing ${filteredStocks.length} of ${store.stocks.length} SKUs</span>
-              <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 shadow-2xs">
-                <button type="button" onclick="const el = this.closest('.bg-white.rounded-2xl').querySelector('.stock-desktop-table'); if(el) el.scrollBy({left: -260, behavior: 'smooth'});" class="px-1.5 py-0.5 text-slate-600 hover:text-[#135c7e] hover:bg-slate-100 rounded text-[11px] font-bold cursor-pointer" title="Scroll table left">
-                  <i class="fa fa-chevron-left"></i>
-                </button>
-                <span class="text-[10px] text-slate-400 font-semibold px-1">Swipe / Scroll</span>
-                <button type="button" onclick="const el = this.closest('.bg-white.rounded-2xl').querySelector('.stock-desktop-table'); if(el) el.scrollBy({left: 260, behavior: 'smooth'});" class="px-1.5 py-0.5 text-slate-600 hover:text-[#135c7e] hover:bg-slate-100 rounded text-[11px] font-bold cursor-pointer" title="Scroll table right">
-                  <i class="fa fa-chevron-right"></i>
-                </button>
-              </div>
-              <button onclick="window.acsApp.openColumnCustomizerModal()" class="text-blue-700 hover:underline font-bold text-[11px] inline-flex items-center gap-1">
-                <i class="fa fa-sliders"></i> Customize View
-              </button>
+              ${this.getTableZoomToolbarHtml({ showViewToggle: true, includeCustomize: true })}
             </div>
           </div>
 
-          <!-- DESKTOP TABLE VIEW -->
-          <div class="stock-desktop-table w-full overflow-x-auto" style="-webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; scrollbar-width: thin;">
+          <!-- UNIFIED SWIPEABLE & MOBILE FIT-TO-PAGE TABLE VIEW -->
+          <div class="stock-desktop-table acs-fit-table-outer ${this.stockViewMode === 'cards' ? 'hidden' : ''}" data-min-width="980">
+            <div class="acs-fit-table-inner">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
-                  <th class="py-3.5 px-4 min-w-[210px]">Medicine & Brand</th>
-                  ${colPrefs.salt ? `<th class="py-3.5 px-3 min-w-[150px]">Generic Salt / Composition</th>` : ''}
-                  ${colPrefs.batch || colPrefs.rack ? `<th class="py-3.5 px-3 min-w-[130px]">Batch & Rack</th>` : ''}
-                  ${colPrefs.exp ? `<th class="py-3.5 px-3 min-w-[100px]">Expiry</th>` : ''}
-                  ${colPrefs.sched ? `<th class="py-3.5 px-3">Schedule</th>` : ''}
-                  <th class="py-3.5 px-3 min-w-[160px] text-center">Stock</th>
-                  ${colPrefs.buyCost ? `<th class="py-3.5 px-3 min-w-[130px]">Buying Cost (CP)</th>` : ''}
-                  ${colPrefs.sellMrp ? `<th class="py-3.5 px-3 min-w-[130px]">Selling Price (MRP)</th>` : ''}
-                  ${colPrefs.freeScheme ? `<th class="py-3.5 px-3 min-w-[120px] text-center">Free</th>` : ''}
-                  <th class="py-3.5 px-4 text-right">Actions</th>
+                <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
+                  <th class="py-3 px-2.5 min-w-[160px]">Medicine &amp; Brand</th>
+                  ${colPrefs.salt ? `<th class="py-3 px-2 min-w-[125px]">Generic Salt / Composition</th>` : ''}
+                  ${colPrefs.batch || colPrefs.rack ? `<th class="py-3 px-2 min-w-[110px]">Batch &amp; Rack</th>` : ''}
+                  ${colPrefs.exp ? `<th class="py-3 px-2 min-w-[85px]">Expiry</th>` : ''}
+                  ${colPrefs.sched ? `<th class="py-3 px-1.5 min-w-[68px]">Schedule</th>` : ''}
+                  <th class="py-3 px-2 min-w-[132px] text-center">Stock</th>
+                  ${colPrefs.buyCost ? `<th class="py-3 px-2 min-w-[96px]">Buying Cost (CP)</th>` : ''}
+                  ${colPrefs.sellMrp ? `<th class="py-3 px-2 min-w-[96px]">Selling Price (MRP)</th>` : ''}
+                  ${colPrefs.freeScheme ? `<th class="py-3 px-1.5 min-w-[70px] text-center">Free</th>` : ''}
+                  <th class="py-3 px-2 text-right min-w-[72px]">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -9485,20 +9613,20 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
                   return `
                     <tr class="hover:bg-slate-50/80 transition" data-stock-item="${m.id}">
-                      <td class="py-3.5 px-4">
-                        <div class="font-extrabold text-slate-900 text-sm">${this.highlightMatch(m.name, q)}</div>
+                      <td class="py-2.5 px-2.5">
+                        <div class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug">${this.highlightMatch(m.name, q)}</div>
                         ${colPrefs.mfg ? `<div class="text-[10px] text-slate-400 mt-0.5">${m.manufacturer}</div>` : ''}
                       </td>
 
                       ${colPrefs.salt ? `
-                        <td class="py-3.5 px-3">
+                        <td class="py-2.5 px-2">
                           <span class="text-[11px] text-slate-600 font-mono leading-tight block">${this.highlightMatch(m.saltName, q)}</span>
                         </td>
                       ` : ''}
 
                       ${colPrefs.batch || colPrefs.rack ? `
-                        <td class="py-3.5 px-3">
-                          ${colPrefs.batch ? `<div class="font-mono font-bold text-slate-700 text-xs">${this.highlightMatch(m.batchNo, q)}</div>` : ''}
+                        <td class="py-2.5 px-2">
+                          ${colPrefs.batch ? `<div class="font-mono font-bold text-slate-700 text-[11px]">${this.highlightMatch(m.batchNo, q)}</div>` : ''}
                           ${colPrefs.rack ? `
                             <div class="mt-1 flex items-center gap-1">
                               <span class="text-[10px] text-slate-400 font-semibold">Rack:</span>
@@ -9507,7 +9635,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                                 data-stock-rack="${m.id}"
                                 value="${m.rackLocation || 'Shelf'}" 
                                 onchange="window.acsApp.updateStockInline('${m.id}', 'rackLocation', this.value)"
-                                class="w-20 px-1.5 py-0.5 bg-slate-100 hover:bg-white focus:bg-white border border-slate-200 rounded font-mono text-[10px] text-slate-700 font-bold focus:ring-1 focus:ring-[#135c7e] transition"
+                                class="w-16 px-1 py-0.5 bg-slate-100 hover:bg-white focus:bg-white border border-slate-200 rounded font-mono text-[10px] text-slate-700 font-bold focus:ring-1 focus:ring-[#135c7e] transition"
                                 title="Click to edit rack location"
                               />
                             </div>
@@ -9516,32 +9644,32 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       ` : ''}
 
                       ${colPrefs.exp ? `
-                        <td class="py-3.5 px-3">
-                          <span class="font-mono text-xs ${isExpiringSoon ? 'text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300 font-bold' : 'text-slate-700 font-medium'}">
+                        <td class="py-2.5 px-2">
+                          <span class="font-mono text-[11px] ${isExpiringSoon ? 'text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-300 font-bold' : 'text-slate-700 font-medium'}">
                             ${m.expiryDate}
                           </span>
-                          ${isExpiringSoon ? `<span class="block text-[10px] text-amber-700 font-bold mt-0.5"><i class="fa fa-clock-o"></i> Near Expiry</span>` : ''}
+                          ${isExpiringSoon ? `<span class="block text-[9px] text-amber-700 font-bold mt-0.5"><i class="fa fa-clock-o"></i> Near Exp</span>` : ''}
                         </td>
                       ` : ''}
 
-                      ${colPrefs.sched ? `<td class="py-3.5 px-3">${scheduleBadge}</td>` : ''}
+                      ${colPrefs.sched ? `<td class="py-2.5 px-1.5">${scheduleBadge}</td>` : ''}
 
                       <!-- Tactile Cashier Stepper (Point 1) -->
-                      <td class="py-3.5 px-3 text-center">
-                        <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl shadow-2xs border border-slate-200">
-                          <button onclick="window.acsApp.adjustStockQty('${m.id}', -5)" class="stepper-btn w-6 h-6 rounded-lg bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-600 font-bold text-[10px] shadow-xs transition" title="Minus 5 units">-5</button>
-                          <button onclick="window.acsApp.adjustStockQty('${m.id}', -1)" class="stepper-btn w-6 h-6 rounded-lg bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-black text-xs shadow-xs transition" title="Minus 1 unit">-</button>
+                      <td class="py-2.5 px-2 text-center">
+                        <div class="inline-flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-xl shadow-2xs border border-slate-200">
+                          <button onclick="window.acsApp.adjustStockQty('${m.id}', -5)" class="stepper-btn w-5 h-6 rounded-lg bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-600 font-bold text-[10px] shadow-xs transition" title="Minus 5 units">-5</button>
+                          <button onclick="window.acsApp.adjustStockQty('${m.id}', -1)" class="stepper-btn w-5 h-6 rounded-lg bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-black text-xs shadow-xs transition" title="Minus 1 unit">-</button>
                           <input 
                             type="number" 
                             min="0" 
                             data-stock-qty="${m.id}"
                             value="${m.quantity}" 
                             onchange="window.acsApp.updateStockInline('${m.id}', 'quantity', this.value)"
-                            class="w-12 text-center bg-transparent font-black ${isLow ? 'text-rose-600' : 'text-slate-900'} text-xs outline-none focus:bg-white focus:rounded"
+                            class="w-9 text-center bg-transparent font-black ${isLow ? 'text-rose-600' : 'text-slate-900'} text-xs outline-none focus:bg-white focus:rounded"
                             title="Direct edit quantity"
                           />
-                          <button onclick="window.acsApp.adjustStockQty('${m.id}', 1)" class="stepper-btn w-6 h-6 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-black text-xs shadow-xs transition" title="Plus 1 unit">+</button>
-                          <button onclick="window.acsApp.adjustStockQty('${m.id}', 5)" class="stepper-btn w-6 h-6 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 font-bold text-[10px] shadow-xs transition" title="Plus 5 units">+5</button>
+                          <button onclick="window.acsApp.adjustStockQty('${m.id}', 1)" class="stepper-btn w-5 h-6 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-black text-xs shadow-xs transition" title="Plus 1 unit">+</button>
+                          <button onclick="window.acsApp.adjustStockQty('${m.id}', 5)" class="stepper-btn w-5 h-6 rounded-lg bg-white hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 font-bold text-[10px] shadow-xs transition" title="Plus 5 units">+5</button>
                         </div>
                         <div class="flex items-center justify-center gap-1 mt-1">
                           <input 
@@ -9549,7 +9677,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                             data-stock-unit="${m.id}"
                             value="${m.unit || 'Strips'}" 
                             onchange="window.acsApp.updateStockInline('${m.id}', 'unit', this.value)"
-                            class="w-24 text-center bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded px-1 py-0.5 text-[10px] text-slate-700 font-semibold outline-none focus:ring-1 focus:ring-[#135c7e] transition"
+                            class="w-20 text-center bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded px-1 py-0.5 text-[10px] text-slate-700 font-semibold outline-none focus:ring-1 focus:ring-[#135c7e] transition"
                             title="Direct edit packaging unit (e.g. Strips, Strips (10 tabs), Bottles)"
                           />
                           <span data-stock-low-badge="${m.id}" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 font-bold text-[9px]" style="${isLow ? '' : 'display:none;'}">Low Stock</span>
@@ -9558,9 +9686,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
                       <!-- Buying Cost (CP) with Clear ₹ Badge -->
                       ${colPrefs.buyCost ? `
-                        <td class="py-3.5 px-3">
-                          <div class="price-pill-input flex items-center gap-1 bg-slate-50 hover:bg-white focus-within:bg-white border border-slate-200 focus-within:border-[#135c7e] rounded-xl px-2 py-1.5 transition">
-                            <span class="text-slate-400 font-bold text-xs">₹</span>
+                        <td class="py-2.5 px-2">
+                          <div class="price-pill-input inline-flex items-center gap-1 bg-slate-50 hover:bg-white focus-within:bg-white border border-slate-200 focus-within:border-[#135c7e] rounded-lg px-1.5 py-1 transition">
+                            <span class="text-slate-400 font-bold text-[11px]">₹</span>
                             <input 
                               type="number" 
                               step="0.1" 
@@ -9568,19 +9696,19 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                               data-stock-purchase="${m.id}"
                               value="${m.purchaseRate.toFixed(2)}" 
                               onchange="window.acsApp.updateStockInline('${m.id}', 'purchaseRate', this.value)"
-                              class="w-18 bg-transparent text-slate-800 font-bold text-xs outline-none"
+                              class="w-14 bg-transparent text-slate-800 font-bold text-xs outline-none"
                               title="Edit Cost Price (Purchase Rate / PTR)"
                             />
                           </div>
-                          <span class="text-[10px] text-slate-400 block mt-0.5">Wholesale Cost (CP)</span>
+                          <span class="text-[9px] text-slate-400 block mt-0.5">Wholesale (CP)</span>
                         </td>
                       ` : ''}
 
                       <!-- Selling Price (MRP) with Clear ₹ Badge -->
                       ${colPrefs.sellMrp ? `
-                        <td class="py-3.5 px-3">
-                          <div class="price-pill-input flex items-center gap-1 bg-emerald-50/60 hover:bg-white focus-within:bg-white border border-emerald-200 focus-within:border-emerald-600 rounded-xl px-2 py-1.5 transition">
-                            <span class="text-emerald-700 font-bold text-xs">₹</span>
+                        <td class="py-2.5 px-2">
+                          <div class="price-pill-input inline-flex items-center gap-1 bg-emerald-50/60 hover:bg-white focus-within:bg-white border border-emerald-200 focus-within:border-emerald-600 rounded-lg px-1.5 py-1 transition">
+                            <span class="text-emerald-700 font-bold text-[11px]">₹</span>
                             <input 
                               type="number" 
                               step="0.1" 
@@ -9588,37 +9716,37 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                               data-stock-mrp="${m.id}"
                               value="${m.mrp.toFixed(2)}" 
                               onchange="window.acsApp.updateStockInline('${m.id}', 'mrp', this.value)"
-                              class="w-18 bg-transparent text-emerald-800 font-black text-xs outline-none"
+                              class="w-14 bg-transparent text-emerald-800 font-black text-xs outline-none"
                               title="Edit Selling Price (Public MRP)"
                             />
                           </div>
-                          <span class="text-[10px] text-emerald-700 font-semibold block mt-0.5">Retail Price (MRP)</span>
+                          <span class="text-[9px] text-emerald-700 font-semibold block mt-0.5">Retail (MRP)</span>
                         </td>
                       ` : ''}
 
                       <!-- Free Scheme with Tactile Inline Editor -->
                       ${colPrefs.freeScheme ? `
-                        <td class="py-3.5 px-3 text-center">
-                          <div class="price-pill-input inline-flex items-center gap-1.5 bg-amber-50/70 hover:bg-white focus-within:bg-white border border-amber-200 focus-within:border-amber-500 rounded-xl px-2.5 py-1.5 transition">
+                        <td class="py-2.5 px-1.5 text-center">
+                          <div class="price-pill-input inline-flex items-center justify-center bg-amber-50/70 hover:bg-white focus-within:bg-white border border-amber-200 focus-within:border-amber-500 rounded-lg px-1.5 py-1 transition">
                             <input 
                               type="text" 
                               data-stock-free="${m.id}"
                               value="${this.formatFreeScheme(m.freeScheme) || ''}" 
                               placeholder="+1" 
                               onchange="window.acsApp.updateStockInline('${m.id}', 'freeScheme', this.value)"
-                              class="w-16 bg-transparent text-amber-950 font-bold text-xs text-center outline-none placeholder:text-slate-300"
+                              class="w-11 bg-transparent text-amber-950 font-bold text-xs text-center outline-none placeholder:text-slate-300"
                               title="Direct edit Free scheme bonus (e.g. +1, or leave blank for none)"
                             />
                           </div>
                         </td>
                       ` : ''}
 
-                      <td class="py-3.5 px-4 text-right">
+                      <td class="py-2.5 px-2 text-right">
                         <div class="flex items-center justify-end gap-1">
-                          <button onclick="window.acsApp.openEditMedicineModal('${m.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Full Edit (Batch, Salt, Price)">
+                          <button onclick="window.acsApp.openEditMedicineModal('${m.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer" title="Full Edit (Batch, Salt, Price)">
                             <i class="fa fa-pencil"></i>
                           </button>
-                          <button onclick="window.acsApp.deleteMedicine('${m.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Delete Medicine">
+                          <button onclick="window.acsApp.deleteMedicine('${m.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer" title="Delete Medicine">
                             <i class="fa fa-trash"></i>
                           </button>
                         </div>
@@ -9628,10 +9756,11 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 }).join("")}
               </tbody>
             </table>
+            </div>
           </div>
 
-          <!-- MOBILE RESPONSIVE SWIPE CARDS (Point 5) -->
-          <div class="stock-mobile-cards divide-y divide-slate-100 p-2 space-y-3">
+          <!-- MOBILE RESPONSIVE SWIPE CARDS (Optional toggle on mobile) -->
+          <div class="stock-mobile-cards ${this.stockViewMode === 'cards' ? '' : 'hidden'} divide-y divide-slate-100 p-2 space-y-3">
             <div id="stock-empty-mobile-card" style="${filteredStocks.length === 0 ? '' : 'display:none;'}" class="py-12 text-center text-slate-400">
               <i class="fa fa-cubes text-4xl mb-2 text-slate-300 block"></i>
               No medicine records found matching your filters.
@@ -9762,7 +9891,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       </button>
                     </div>
                   </div>
-                </div>
                 </div>
               `;
             }).join("")}
@@ -12367,7 +12495,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               ${(store.staffDutyLog || []).length} Shift Logs
             </span>
           </div>
-          <div class="overflow-x-auto">
+          <div class="acs-fit-table-outer" data-min-width="820">
+            <div class="acs-fit-table-inner">
             <table class="w-full text-left text-xs border-collapse">
               <thead>
                 <tr class="bg-slate-50/50 border-b border-slate-200 text-slate-600 font-semibold">
@@ -12413,6 +12542,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 }).join("")}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       </div>
@@ -12567,7 +12697,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               <i class="fa fa-file-pdf-o"></i> Download Tax Summary
             </button>
           </div>
-          <div class="overflow-x-auto">
+          <div class="acs-fit-table-outer" data-min-width="760">
+            <div class="acs-fit-table-inner">
             <table class="w-full text-left text-xs border-collapse">
               <thead>
                 <tr class="bg-slate-50/50 border-b border-slate-200 text-slate-600 font-semibold">
@@ -12609,6 +12740,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 }).join("")}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 
@@ -12625,7 +12757,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               ${(rev.transactions || []).length} Invoices Logged
             </span>
           </div>
-          <div class="overflow-x-auto">
+          <div class="acs-fit-table-outer" data-min-width="860">
+            <div class="acs-fit-table-inner">
             <table class="w-full text-left text-xs border-collapse">
               <thead>
                 <tr class="bg-slate-50/50 border-b border-slate-200 text-slate-600 font-semibold">
@@ -12671,6 +12804,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 }).join("")}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 
@@ -12687,7 +12821,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               ${(store.purchaseExpenses || []).length} POs Reconciled
             </span>
           </div>
-          <div class="overflow-x-auto">
+          <div class="acs-fit-table-outer" data-min-width="820">
+            <div class="acs-fit-table-inner">
             <table class="w-full text-left text-xs border-collapse">
               <thead>
                 <tr class="bg-slate-50/50 border-b border-slate-200 text-slate-600 font-semibold">
@@ -12728,6 +12863,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 }).join("")}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       </div>
@@ -13174,7 +13310,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </span>
                   </div>
                 </div>
-                </div>
 
                 <div class="space-y-1.5">
                   <label class="block text-xs font-bold text-slate-700">
@@ -13402,7 +13537,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                   </div>
                 </div>
-                </div>
               </div>
             </div>
 
@@ -13467,7 +13601,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       <i class="fa fa-check"></i> <span id="deploy-photo-size-text">Compressed &amp; ready</span>
                     </div>
                   </div>
-                </div>
                 </div>
               </div>
 
@@ -13592,7 +13725,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                   </div>
                 </div>
-                </div>
               </div>
             </div>
 
@@ -13628,7 +13760,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     <div class="font-bold text-slate-800">ORS Electrolyte Pouch</div>
                     <div class="text-[10px] text-slate-500">150 Sachets • WHO Formula</div>
                   </div>
-                </div>
                 </div>
               </div>
             </div>
@@ -13717,7 +13848,6 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                     <span class="text-[10px] text-slate-400 block">Remember this password or copy it after deploy.</span>
                   </div>
-                </div>
                 </div>
               </div>
             </div>
