@@ -615,45 +615,45 @@
               </div>
 
               <!-- Multi-Photo Gallery Showcase Strip -->
-              <div class="bg-slate-900 border-t border-white/10 px-4 sm:px-10 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div class="flex items-center gap-2 overflow-x-auto py-1">
-                  <span class="text-amber-400 font-bold text-[11px] uppercase tracking-wider flex items-center gap-1.5 flex-shrink-0">
-                    <i class="fa fa-camera"></i> Facility Photos:
+              <div class="bg-slate-900 border-t border-white/10 px-3 sm:px-10 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1">
+                  <span class="text-amber-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider flex items-center gap-1 flex-shrink-0">
+                    <i class="fa fa-camera"></i> <span class="hidden sm:inline">Facility </span>Photos:
                   </span>
-                  <div class="flex items-center gap-2 overflow-x-auto py-1">
+                  <div class="flex items-center gap-1.5 sm:gap-2">
                     
                       <button 
                         type="button"
                         onclick="window.acsApp.switchStoreHeroPhoto('store-up-006', 'https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=1200&q=80')" 
-                        class="group relative w-16 h-11 rounded-lg overflow-hidden border-2 border-amber-400 ring-2 ring-amber-400/50 flex-shrink-0 transition cursor-pointer"
+                        class="group relative w-12 h-9 sm:w-16 sm:h-11 rounded-lg overflow-hidden border-2 border-amber-400 ring-2 ring-amber-400/50 flex-shrink-0 transition cursor-pointer"
                         title="Hazratganj Main Dispensary"
                       >
                         <img src="https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=1200&q=80" alt="Hazratganj Main Dispensary" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" />
-                        <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] text-white text-center truncate px-0.5">Hazratganj Main Dispensary</span>
+                        <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[7px] sm:text-[8px] text-white text-center truncate px-0.5">Hazratganj Main Dispensary</span>
                       </button>
                     
                       <button 
                         type="button"
                         onclick="window.acsApp.switchStoreHeroPhoto('store-up-006', 'https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80')" 
-                        class="group relative w-16 h-11 rounded-lg overflow-hidden border-2 border-white/20 hover:border-white flex-shrink-0 transition cursor-pointer"
+                        class="group relative w-12 h-9 sm:w-16 sm:h-11 rounded-lg overflow-hidden border-2 border-white/20 hover:border-white flex-shrink-0 transition cursor-pointer"
                         title="Emergency Care & Critical Injectables Racks"
                       >
                         <img src="https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80" alt="Emergency Care & Critical Injectables Racks" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" />
-                        <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] text-white text-center truncate px-0.5">Emergency Care & Critical Injectables Racks</span>
+                        <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[7px] sm:text-[8px] text-white text-center truncate px-0.5">Emergency Care & Critical Injectables Racks</span>
                       </button>
                     
                   </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="window.acsApp.openPhotoViewerModal('https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=1200&q=80', 'Awadh Care Chemist & Surgical - Store Front')" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs transition flex items-center gap-1.5">
-                    <i class="fa fa-search-plus text-amber-400"></i> View Fullscreen
+                <div class="flex items-center flex-shrink-0">
+                  <button type="button" onclick="window.acsApp.openPhotoViewerModal('https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=1200&q=80', 'Awadh Care Chemist & Surgical - Store Front')" class="px-2.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-[11px] transition flex items-center gap-1 whitespace-nowrap">
+                    <i class="fa fa-search-plus text-amber-400"></i> <span class="hidden sm:inline">View Fullscreen</span><span class="sm:hidden">Zoom</span>
                   </button>
                 </div>
               </div>
 
               <!-- Main Body Grid: Pharmacist on Duty & Live Medicine Search -->
-              <div class="max-w-[1600px] mx-auto p-3 sm:p-6 lg:p-8 space-y-8">
+              <div class="max-w-[1600px] mx-auto p-2.5 sm:p-6 lg:p-8 space-y-5 sm:space-y-8">
                 <!-- Grid: 3 Trust & Facility Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <!-- Pharmacist On Duty -->
@@ -1005,7 +1005,7 @@
                 </div>
 
                 <!-- Live Medicine Availability & Price Search Section -->
-                <div id="hosted-medicine-catalog-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6 block">
+                <div id="hosted-medicine-catalog-section" class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 block">
                   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                       <h3 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
@@ -1106,8 +1106,7 @@
                   <div id="hosted-medicine-results-container" class="space-y-4">
                     
         
-        <div class="hidden md:block">
-          
+        
       <!-- Verified Pharmacy Stock Notice -->
       <div class="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs">
         <div class="flex items-center gap-2.5">
@@ -1165,7 +1164,7 @@
             
                 <tr class="hover:bg-teal-50/30 transition">
                   <td class="py-3.5 px-4">
-                    <strong class="font-extrabold text-slate-900 text-sm block leading-snug">Augmentin 625 Duo Tablet</strong>
+                    <strong title="Augmentin 625 Duo Tablet" class="font-extrabold text-slate-900 text-sm block leading-snug">Augmentin 625 Duo Tablet</strong>
                     <span class="text-[10px] text-slate-400 mt-0.5 block"><i class="fa fa-industry text-slate-300 mr-1"></i>GlaxoSmithKline Pharmaceuticals</span>
                   </td>
                   <td class="py-3.5 px-3">
@@ -1223,7 +1222,7 @@
               
                 <tr class="hover:bg-teal-50/30 transition">
                   <td class="py-3.5 px-4">
-                    <strong class="font-extrabold text-slate-900 text-sm block leading-snug">Dolo 650 Tablet</strong>
+                    <strong title="Dolo 650 Tablet" class="font-extrabold text-slate-900 text-sm block leading-snug">Dolo 650 Tablet</strong>
                     <span class="text-[10px] text-slate-400 mt-0.5 block"><i class="fa fa-industry text-slate-300 mr-1"></i>Micro Labs Ltd</span>
                   </td>
                   <td class="py-3.5 px-3">
@@ -1281,7 +1280,7 @@
               
                 <tr class="hover:bg-teal-50/30 transition">
                   <td class="py-3.5 px-4">
-                    <strong class="font-extrabold text-slate-900 text-sm block leading-snug">Pan-D Capsule</strong>
+                    <strong title="Pan-D Capsule" class="font-extrabold text-slate-900 text-sm block leading-snug">Pan-D Capsule</strong>
                     <span class="text-[10px] text-slate-400 mt-0.5 block"><i class="fa fa-industry text-slate-300 mr-1"></i>Alkem Laboratories</span>
                   </td>
                   <td class="py-3.5 px-3">
@@ -1339,7 +1338,7 @@
               
                 <tr class="hover:bg-teal-50/30 transition">
                   <td class="py-3.5 px-4">
-                    <strong class="font-extrabold text-slate-900 text-sm block leading-snug">Monocef 1g Injection</strong>
+                    <strong title="Monocef 1g Injection" class="font-extrabold text-slate-900 text-sm block leading-snug">Monocef 1g Injection</strong>
                     <span class="text-[10px] text-slate-400 mt-0.5 block"><i class="fa fa-industry text-slate-300 mr-1"></i>Aristo Pharmaceuticals</span>
                   </td>
                   <td class="py-3.5 px-3">
@@ -1400,298 +1399,6 @@
         </div>
       </div>
     
-        </div>
-        <div class="md:hidden">
-          
-      <div class="space-y-2.5">
-        
-            <div class="med-compact-row bg-white rounded-2xl border border-slate-200/90 hover:border-[#135c7e] p-3.5 sm:p-4 shadow-2xs hover:shadow-sm transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <!-- Top Section on Mobile / Left Section on Desktop -->
-              <div class="flex items-start gap-3 min-w-0 flex-1">
-                <div class="w-10 h-10 rounded-xl dosage-icon-tab flex items-center justify-center font-bold text-sm flex-shrink-0 shadow-2xs mt-0.5" title="Tablet">
-                  <i class="fa fa-circle"></i>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <h4 
-                      onclick="window.acsApp.openMedicineDetailModal('med-acc-01', 'store-up-006')"
-                      class="text-sm font-black text-slate-900 hover:text-[#135c7e] cursor-pointer leading-snug"
-                      title="Augmentin 625 Duo Tablet"
-                    >
-                      Augmentin 625 Duo Tablet
-                    </h4>
-                    <span class="bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.2 rounded text-[9px] font-bold">Schedule H</span>
-                  </div>
-                  <div class="mt-1 p-2 bg-slate-50 border border-slate-100 rounded-xl">
-                    <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Active Generic Salt:</span>
-                    <p class="text-xs font-mono font-semibold text-slate-700 leading-snug break-words" title="Amoxicillin 500mg + Potassium Clavulanate 125mg">
-                      Amoxicillin 500mg + Potassium Clavulanate 125mg
-                    </p>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] text-slate-400">
-                    <span class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      Stock: 140 Strips (10 tabs)
-                    </span>
-                    <span class="font-mono text-slate-500">Batch: BAT-AUG-9912</span>
-                    <span class="text-slate-300">•</span>
-                    <span class="text-slate-500 truncate max-w-[140px]">GlaxoSmithKline Pharmaceuticals</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Bottom Section on Mobile / Right Section on Desktop -->
-              <div class="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 flex-shrink-0">
-                <div class="text-left sm:text-right">
-                  <div class="text-base font-black font-mono text-emerald-700 leading-tight">
-                    ₹ 223.50
-                  </div>
-                  <span class="text-[10px] text-slate-500 block font-medium">Per Strips (10 tabs)</span>
-                  <span class="text-[9px] text-teal-800 font-mono font-semibold block">~₹ 22.35/tabs</span>
-                  
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                  <a 
-                    href="https://wa.me/919415028419?text=Hello%20Awadh%20Care%20Chemist%20%26%20Surgical%2C%20I%20would%20like%20to%20order%3A%0A-%20Medicine%3A%20Augmentin%20625%20Duo%20Tablet%0A-%20Generic%20%2F%20Salt%3A%20Amoxicillin%20500mg%20%2B%20Potassium%20Clavulanate%20125mg%0A-%20Batch%3A%20BAT-AUG-9912%0A-%20MRP%3A%20%E2%82%B9223.50%20(Strips%20(10%20tabs))%0APlease%20confirm%20availability%20and%20pickup%20%2F%20delivery." 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    class="h-10 min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1.5 text-xs transition shadow-2xs cursor-pointer active:scale-95" 
-                    title="Order on WhatsApp"
-                  >
-                    <i class="fa fa-whatsapp text-sm"></i>
-                    <span>Order</span>
-                  </a>
-                  <button 
-                    type="button" 
-                    onclick="window.acsApp.openMedicineDetailModal('med-acc-01', 'store-up-006')" 
-                    class="h-10 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold flex items-center justify-center gap-1 text-xs transition shadow-2xs active:scale-95 cursor-pointer" 
-                    title="View Details"
-                  >
-                    <i class="fa fa-info-circle text-[#135c7e]"></i>
-                    <span class="hidden sm:inline">Details</span>
-                  </button>
-                  
-                </div>
-              </div>
-            </div>
-          
-            <div class="med-compact-row bg-white rounded-2xl border border-slate-200/90 hover:border-[#135c7e] p-3.5 sm:p-4 shadow-2xs hover:shadow-sm transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <!-- Top Section on Mobile / Left Section on Desktop -->
-              <div class="flex items-start gap-3 min-w-0 flex-1">
-                <div class="w-10 h-10 rounded-xl dosage-icon-tab flex items-center justify-center font-bold text-sm flex-shrink-0 shadow-2xs mt-0.5" title="Tablet">
-                  <i class="fa fa-circle"></i>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <h4 
-                      onclick="window.acsApp.openMedicineDetailModal('med-acc-02', 'store-up-006')"
-                      class="text-sm font-black text-slate-900 hover:text-[#135c7e] cursor-pointer leading-snug"
-                      title="Dolo 650 Tablet"
-                    >
-                      Dolo 650 Tablet
-                    </h4>
-                    <span class="bg-teal-50 text-teal-800 border border-teal-200 px-1.5 py-0.2 rounded text-[9px] font-bold">OTC</span>
-                  </div>
-                  <div class="mt-1 p-2 bg-slate-50 border border-slate-100 rounded-xl">
-                    <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Active Generic Salt:</span>
-                    <p class="text-xs font-mono font-semibold text-slate-700 leading-snug break-words" title="Paracetamol 650mg">
-                      Paracetamol 650mg
-                    </p>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] text-slate-400">
-                    <span class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      Stock: 320 Strips (15 tabs)
-                    </span>
-                    <span class="font-mono text-slate-500">Batch: BAT-DOL-4102</span>
-                    <span class="text-slate-300">•</span>
-                    <span class="text-slate-500 truncate max-w-[140px]">Micro Labs Ltd</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Bottom Section on Mobile / Right Section on Desktop -->
-              <div class="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 flex-shrink-0">
-                <div class="text-left sm:text-right">
-                  <div class="text-base font-black font-mono text-emerald-700 leading-tight">
-                    ₹ 34.00
-                  </div>
-                  <span class="text-[10px] text-slate-500 block font-medium">Per Strips (15 tabs)</span>
-                  <span class="text-[9px] text-teal-800 font-mono font-semibold block">~₹ 2.27/tabs</span>
-                  
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                  <a 
-                    href="https://wa.me/919415028419?text=Hello%20Awadh%20Care%20Chemist%20%26%20Surgical%2C%20I%20would%20like%20to%20order%3A%0A-%20Medicine%3A%20Dolo%20650%20Tablet%0A-%20Generic%20%2F%20Salt%3A%20Paracetamol%20650mg%0A-%20Batch%3A%20BAT-DOL-4102%0A-%20MRP%3A%20%E2%82%B934.00%20(Strips%20(15%20tabs))%0APlease%20confirm%20availability%20and%20pickup%20%2F%20delivery." 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    class="h-10 min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1.5 text-xs transition shadow-2xs cursor-pointer active:scale-95" 
-                    title="Order on WhatsApp"
-                  >
-                    <i class="fa fa-whatsapp text-sm"></i>
-                    <span>Order</span>
-                  </a>
-                  <button 
-                    type="button" 
-                    onclick="window.acsApp.openMedicineDetailModal('med-acc-02', 'store-up-006')" 
-                    class="h-10 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold flex items-center justify-center gap-1 text-xs transition shadow-2xs active:scale-95 cursor-pointer" 
-                    title="View Details"
-                  >
-                    <i class="fa fa-info-circle text-[#135c7e]"></i>
-                    <span class="hidden sm:inline">Details</span>
-                  </button>
-                  
-                </div>
-              </div>
-            </div>
-          
-            <div class="med-compact-row bg-white rounded-2xl border border-slate-200/90 hover:border-[#135c7e] p-3.5 sm:p-4 shadow-2xs hover:shadow-sm transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <!-- Top Section on Mobile / Left Section on Desktop -->
-              <div class="flex items-start gap-3 min-w-0 flex-1">
-                <div class="w-10 h-10 rounded-xl dosage-icon-tab flex items-center justify-center font-bold text-sm flex-shrink-0 shadow-2xs mt-0.5" title="Capsule">
-                  <i class="fa fa-circle-o"></i>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <h4 
-                      onclick="window.acsApp.openMedicineDetailModal('med-acc-03', 'store-up-006')"
-                      class="text-sm font-black text-slate-900 hover:text-[#135c7e] cursor-pointer leading-snug"
-                      title="Pan-D Capsule"
-                    >
-                      Pan-D Capsule
-                    </h4>
-                    <span class="bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.2 rounded text-[9px] font-bold">Schedule H</span>
-                  </div>
-                  <div class="mt-1 p-2 bg-slate-50 border border-slate-100 rounded-xl">
-                    <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Active Generic Salt:</span>
-                    <p class="text-xs font-mono font-semibold text-slate-700 leading-snug break-words" title="Pantoprazole 40mg + Domperidone 30mg">
-                      Pantoprazole 40mg + Domperidone 30mg
-                    </p>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] text-slate-400">
-                    <span class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      Stock: 210 Strips (15 caps)
-                    </span>
-                    <span class="font-mono text-slate-500">Batch: BAT-PAN-6014</span>
-                    <span class="text-slate-300">•</span>
-                    <span class="text-slate-500 truncate max-w-[140px]">Alkem Laboratories</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Bottom Section on Mobile / Right Section on Desktop -->
-              <div class="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 flex-shrink-0">
-                <div class="text-left sm:text-right">
-                  <div class="text-base font-black font-mono text-emerald-700 leading-tight">
-                    ₹ 215.00
-                  </div>
-                  <span class="text-[10px] text-slate-500 block font-medium">Per Strips (15 caps)</span>
-                  <span class="text-[9px] text-teal-800 font-mono font-semibold block">~₹ 14.33/caps</span>
-                  
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                  <a 
-                    href="https://wa.me/919415028419?text=Hello%20Awadh%20Care%20Chemist%20%26%20Surgical%2C%20I%20would%20like%20to%20order%3A%0A-%20Medicine%3A%20Pan-D%20Capsule%0A-%20Generic%20%2F%20Salt%3A%20Pantoprazole%2040mg%20%2B%20Domperidone%2030mg%0A-%20Batch%3A%20BAT-PAN-6014%0A-%20MRP%3A%20%E2%82%B9215.00%20(Strips%20(15%20caps))%0APlease%20confirm%20availability%20and%20pickup%20%2F%20delivery." 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    class="h-10 min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1.5 text-xs transition shadow-2xs cursor-pointer active:scale-95" 
-                    title="Order on WhatsApp"
-                  >
-                    <i class="fa fa-whatsapp text-sm"></i>
-                    <span>Order</span>
-                  </a>
-                  <button 
-                    type="button" 
-                    onclick="window.acsApp.openMedicineDetailModal('med-acc-03', 'store-up-006')" 
-                    class="h-10 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold flex items-center justify-center gap-1 text-xs transition shadow-2xs active:scale-95 cursor-pointer" 
-                    title="View Details"
-                  >
-                    <i class="fa fa-info-circle text-[#135c7e]"></i>
-                    <span class="hidden sm:inline">Details</span>
-                  </button>
-                  
-                </div>
-              </div>
-            </div>
-          
-            <div class="med-compact-row bg-white rounded-2xl border border-slate-200/90 hover:border-[#135c7e] p-3.5 sm:p-4 shadow-2xs hover:shadow-sm transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <!-- Top Section on Mobile / Left Section on Desktop -->
-              <div class="flex items-start gap-3 min-w-0 flex-1">
-                <div class="w-10 h-10 rounded-xl dosage-icon-inj flex items-center justify-center font-bold text-sm flex-shrink-0 shadow-2xs mt-0.5" title="Injectable / Vial">
-                  <i class="fa fa-eyedropper"></i>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <h4 
-                      onclick="window.acsApp.openMedicineDetailModal('med-acc-04', 'store-up-006')"
-                      class="text-sm font-black text-slate-900 hover:text-[#135c7e] cursor-pointer leading-snug"
-                      title="Monocef 1g Injection"
-                    >
-                      Monocef 1g Injection
-                    </h4>
-                    <span class="bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.2 rounded text-[9px] font-bold"><i class="fa fa-exclamation-circle text-[8px]"></i> Schedule H1</span>
-                  </div>
-                  <div class="mt-1 p-2 bg-slate-50 border border-slate-100 rounded-xl">
-                    <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Active Generic Salt:</span>
-                    <p class="text-xs font-mono font-semibold text-slate-700 leading-snug break-words" title="Ceftriaxone Sodium Sterile 1000mg">
-                      Ceftriaxone Sodium Sterile 1000mg
-                    </p>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] text-slate-400">
-                    <span class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      Stock: 120 Vials (1g)
-                    </span>
-                    <span class="font-mono text-slate-500">Batch: BAT-MON-4410</span>
-                    <span class="text-slate-300">•</span>
-                    <span class="text-slate-500 truncate max-w-[140px]">Aristo Pharmaceuticals</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Bottom Section on Mobile / Right Section on Desktop -->
-              <div class="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 flex-shrink-0">
-                <div class="text-left sm:text-right">
-                  <div class="text-base font-black font-mono text-emerald-700 leading-tight">
-                    ₹ 68.50
-                  </div>
-                  <span class="text-[10px] text-slate-500 block font-medium">Per Vials (1g)</span>
-                  
-                  
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                  <a 
-                    href="https://wa.me/919415028419?text=Hello%20Awadh%20Care%20Chemist%20%26%20Surgical%2C%20I%20would%20like%20to%20order%3A%0A-%20Medicine%3A%20Monocef%201g%20Injection%0A-%20Generic%20%2F%20Salt%3A%20Ceftriaxone%20Sodium%20Sterile%201000mg%0A-%20Batch%3A%20BAT-MON-4410%0A-%20MRP%3A%20%E2%82%B968.50%20(Vials%20(1g))%0APlease%20confirm%20availability%20and%20pickup%20%2F%20delivery." 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    class="h-10 min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1.5 text-xs transition shadow-2xs cursor-pointer active:scale-95" 
-                    title="Order on WhatsApp"
-                  >
-                    <i class="fa fa-whatsapp text-sm"></i>
-                    <span>Order</span>
-                  </a>
-                  <button 
-                    type="button" 
-                    onclick="window.acsApp.openMedicineDetailModal('med-acc-04', 'store-up-006')" 
-                    class="h-10 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold flex items-center justify-center gap-1 text-xs transition shadow-2xs active:scale-95 cursor-pointer" 
-                    title="View Details"
-                  >
-                    <i class="fa fa-info-circle text-[#135c7e]"></i>
-                    <span class="hidden sm:inline">Details</span>
-                  </button>
-                  
-                </div>
-              </div>
-            </div>
-          
-      </div>
-    
-        </div>
       
                   </div>
 
@@ -1723,10 +1430,10 @@
               </p>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center gap-4 text-slate-300">
-              <div><span class="text-slate-500 block text-[10px] uppercase font-bold">GSTIN:</span> <span class="font-mono">09AABCS1429P1ZK</span></div>
-              <div><span class="text-slate-500 block text-[10px] uppercase font-bold">FSDA Form 20:</span> <span class="font-mono">UP/LKO/2021/20/4891</span></div>
-              <div><span class="text-slate-500 block text-[10px] uppercase font-bold">FSDA Form 21:</span> <span class="font-mono">UP/LKO/2021/21/4892</span></div>
+            <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-row sm:items-center sm:gap-4 text-slate-300 text-[11px] sm:text-xs bg-slate-900/60 sm:bg-transparent p-2.5 sm:p-0 rounded-xl border border-slate-800 sm:border-0">
+              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">GSTIN</span> <span class="font-mono truncate block">09AABCS1429P1ZK</span></div>
+              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">Form 20</span> <span class="font-mono truncate block">UP/LKO/2021/20/4891</span></div>
+              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">Form 21</span> <span class="font-mono truncate block">UP/LKO/2021/21/4892</span></div>
             </div>
           </div>
 

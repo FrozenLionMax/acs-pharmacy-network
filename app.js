@@ -4030,35 +4030,35 @@ class ACSApp {
               </div>
 
               <!-- Multi-Photo Gallery Showcase Strip -->
-              <div class="bg-slate-900 border-t border-white/10 px-4 sm:px-10 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div class="flex items-center gap-2 overflow-x-auto py-1">
-                  <span class="text-amber-400 font-bold text-[11px] uppercase tracking-wider flex items-center gap-1.5 flex-shrink-0">
-                    <i class="fa fa-camera"></i> Facility Photos:
+              <div class="bg-slate-900 border-t border-white/10 px-3 sm:px-10 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1">
+                  <span class="text-amber-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider flex items-center gap-1 flex-shrink-0">
+                    <i class="fa fa-camera"></i> <span class="hidden sm:inline">Facility </span>Photos:
                   </span>
-                  <div class="flex items-center gap-2 overflow-x-auto py-1">
+                  <div class="flex items-center gap-1.5 sm:gap-2">
                     ${galleryPhotos.map((p, idx) => `
                       <button 
                         type="button"
                         onclick="window.acsApp.switchStoreHeroPhoto('${store.id}', '${p.url}')" 
-                        class="group relative w-16 h-11 rounded-lg overflow-hidden border-2 ${p.url === store.photoUrl ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-white/20 hover:border-white'} flex-shrink-0 transition cursor-pointer"
+                        class="group relative w-12 h-9 sm:w-16 sm:h-11 rounded-lg overflow-hidden border-2 ${p.url === store.photoUrl ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-white/20 hover:border-white'} flex-shrink-0 transition cursor-pointer"
                         title="${p.title || 'Store Photo ' + (idx + 1)}"
                       >
                         <img src="${p.url}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" />
-                        <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] text-white text-center truncate px-0.5">${p.tag || p.title || 'Photo'}</span>
+                        <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[7px] sm:text-[8px] text-white text-center truncate px-0.5">${p.tag || p.title || 'Photo'}</span>
                       </button>
                     `).join("")}
                   </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="window.acsApp.openPhotoViewerModal('${store.photoUrl}', '${store.name} - Store Front')" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs transition flex items-center gap-1.5">
-                    <i class="fa fa-search-plus text-amber-400"></i> View Fullscreen
+                <div class="flex items-center flex-shrink-0">
+                  <button type="button" onclick="window.acsApp.openPhotoViewerModal('${store.photoUrl}', '${store.name} - Store Front')" class="px-2.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-[11px] transition flex items-center gap-1 whitespace-nowrap">
+                    <i class="fa fa-search-plus text-amber-400"></i> <span class="hidden sm:inline">View Fullscreen</span><span class="sm:hidden">Zoom</span>
                   </button>
                 </div>
               </div>
 
               <!-- Main Body Grid: Pharmacist on Duty & Live Medicine Search -->
-              <div class="max-w-[1600px] mx-auto p-3 sm:p-6 lg:p-8 space-y-8">
+              <div class="max-w-[1600px] mx-auto p-2.5 sm:p-6 lg:p-8 space-y-5 sm:space-y-8">
                 <!-- Grid: 3 Trust & Facility Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <!-- Pharmacist On Duty -->
@@ -4352,7 +4352,7 @@ class ACSApp {
                 </div>
 
                 <!-- Live Medicine Availability & Price Search Section -->
-                <div id="hosted-medicine-catalog-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6 ${(!this.mobileHostedSection || this.mobileHostedSection === 'medicines') ? 'block' : 'hidden sm:block'}">
+                <div id="hosted-medicine-catalog-section" class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 ${(!this.mobileHostedSection || this.mobileHostedSection === 'medicines') ? 'block' : 'hidden sm:block'}">
                   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                       <h3 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
@@ -5034,10 +5034,10 @@ class ACSApp {
               </p>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center gap-4 text-slate-300">
-              <div><span class="text-slate-500 block text-[10px] uppercase font-bold">GSTIN:</span> <span class="font-mono">${store.gstin}</span></div>
-              <div><span class="text-slate-500 block text-[10px] uppercase font-bold">FSDA Form 20:</span> <span class="font-mono">${store.license20}</span></div>
-              <div><span class="text-slate-500 block text-[10px] uppercase font-bold">FSDA Form 21:</span> <span class="font-mono">${store.license21}</span></div>
+            <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-row sm:items-center sm:gap-4 text-slate-300 text-[11px] sm:text-xs bg-slate-900/60 sm:bg-transparent p-2.5 sm:p-0 rounded-xl border border-slate-800 sm:border-0">
+              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">GSTIN</span> <span class="font-mono truncate block">${store.gstin}</span></div>
+              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">Form 20</span> <span class="font-mono truncate block">${store.license20}</span></div>
+              <div class="min-w-0"><span class="text-slate-500 block text-[9px] sm:text-[10px] uppercase font-bold">Form 21</span> <span class="font-mono truncate block">${store.license21}</span></div>
             </div>
           </div>
 
@@ -5469,7 +5469,7 @@ Please confirm availability and pickup / delivery.`;
               return `
                 <tr class="hover:bg-teal-50/30 transition">
                   <td class="py-3.5 px-4">
-                    <strong class="font-extrabold text-slate-900 text-sm block leading-snug">${this.highlightMatch(m.name, q)}</strong>
+                    <strong title="${m.name}" class="font-extrabold text-slate-900 text-sm block leading-snug">${this.highlightMatch(m.name, q)}</strong>
                     <span class="text-[10px] text-slate-400 mt-0.5 block"><i class="fa fa-industry text-slate-300 mr-1"></i>${m.manufacturer}</span>
                   </td>
                   <td class="py-3.5 px-3">
@@ -5658,12 +5658,12 @@ Please confirm availability and pickup / delivery.`;
                   ` : ''}
                 </div>
 
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-shrink-0">
                   <a 
                     href="${waUrl}" 
                     target="_blank" 
                     rel="noopener noreferrer" 
-                    class="h-10 min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1.5 text-xs transition shadow-2xs cursor-pointer active:scale-95" 
+                    class="h-9 min-h-[36px] px-2.5 sm:px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1 text-xs transition shadow-2xs cursor-pointer active:scale-95" 
                     title="Order on WhatsApp"
                   >
                     <i class="fa fa-whatsapp text-sm"></i>
@@ -5672,7 +5672,7 @@ Please confirm availability and pickup / delivery.`;
                   <button 
                     type="button" 
                     onclick="window.acsApp.openMedicineDetailModal('${m.id}', '${store.id}')" 
-                    class="h-10 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold flex items-center justify-center gap-1 text-xs transition shadow-2xs active:scale-95 cursor-pointer" 
+                    class="h-9 min-h-[36px] px-2.5 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold flex items-center justify-center gap-1 text-xs transition shadow-2xs active:scale-95 cursor-pointer" 
                     title="View Details"
                   >
                     <i class="fa fa-info-circle text-[#135c7e]"></i>
@@ -5849,15 +5849,10 @@ Please confirm availability and pickup / delivery.`;
         ${cardsHtml}
       `;
     } else {
-      // Default "table" view: On desktop show master table, on mobile (md:hidden) show ultra-compact rows!
+      // Default "table" view: show full table fitted cleanly on all screen sizes (with zoom on phones)
       return `
         ${ownerBannerHtml}
-        <div class="hidden md:block">
-          ${tableHtml}
-        </div>
-        <div class="md:hidden">
-          ${compactHtml}
-        </div>
+        ${tableHtml}
       `;
     }
   }
