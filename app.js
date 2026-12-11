@@ -810,6 +810,31 @@ class ACSApp {
     });
   }
 
+  async syncStorePhotosToCloud(store) {
+    if (!store) return;
+    this.saveStores(false);
+    try {
+      await this.pushSingleStoreToSupabase(store);
+    } catch (e) {
+      console.warn("Supabase photo sync warning:", e);
+    }
+    try {
+      await this.pushToCloud();
+    } catch (e) {
+      console.warn("Cloud photo sync warning:", e);
+    }
+  }
+
+  refreshPhotoGalleryModalIfOpen(storeId) {
+    if (typeof document === "undefined") return;
+    const modal = document.getElementById("modal-generic");
+    const titleEl = document.getElementById("modal-generic-title");
+    const isModalOpen = modal && modal.classList && typeof modal.classList.contains === "function" ? !modal.classList.contains("hidden") : Boolean(modal);
+    if (isModalOpen && titleEl && titleEl.textContent && titleEl.textContent.includes("Photo Gallery Manager")) {
+      this.openManageStorePhotosModal(storeId);
+    }
+  }
+
   async uploadStorePhotoDirect(storeId, file, title = "Facility Photo", tag = "Facility", isPrimary = false) {
     const store = this.stores.find((s) => s.id === storeId) || this.getCurrentStore();
     if (!store) {
@@ -820,9 +845,9 @@ class ACSApp {
       this.showToast("Please select an image file to upload.", "warning");
       return;
     }
-    this.showToast("Optimizing & attaching photo...", "info");
+    this.showToast("Optimizing & syncing photo to database...", "info");
     try {
-      const compressed = await this.compressImageFile(file, 900, 0.78);
+      const compressed = await this.compressImageFile(file, 800, 0.72);
       if (!compressed) {
         this.showToast("Failed to process image. Please try another file.", "error");
         return;
@@ -831,10 +856,10 @@ class ACSApp {
       const isPrimaryPhoto = Boolean(isPrimary) || tag === "Store Front";
 
       if (isPrimaryPhoto) {
+        const prim = gallery.find(p => p.isPrimary) || gallery.find(p => p.tag === 'Store Front');
         gallery.forEach(p => p.isPrimary = false);
         store.photoUrl = compressed;
 
-        const prim = gallery.find(p => p.tag === 'Store Front' || p.isPrimary);
         if (prim) {
           prim.url = compressed;
           prim.isPrimary = true;
@@ -864,16 +889,10 @@ class ACSApp {
         gallery.push(newPhoto);
       }
 
-      this.saveStores(true);
       this.renderCurrentView();
-      if (document.getElementById("modal-generic")) {
-        // If photo manager modal was open, refresh it
-        const titleEl = document.getElementById("modal-generic-title");
-        if (titleEl && titleEl.textContent && titleEl.textContent.includes("Gallery Manager")) {
-          this.openManageStorePhotosModal(store.id);
-        }
-      }
-      this.showToast(`Photo updated and synced across all devices!`, "success");
+      this.refreshPhotoGalleryModalIfOpen(store.id);
+      await this.syncStorePhotosToCloud(store);
+      this.showToast(`Photo saved and synced to database & live website!`, "success");
     } catch (err) {
       console.error("Direct photo upload error:", err);
       this.showToast("Photo upload failed. Please try a different image.", "error");
@@ -883,21 +902,23 @@ class ACSApp {
   async replaceFacilityPhoto(storeId, photoId, file) {
     const store = this.stores.find((s) => s.id === storeId) || this.getCurrentStore();
     if (!store || !file) return;
-    this.showToast("Replacing photo with optimized image...", "info");
+    this.showToast("Replacing & syncing photo to database...", "info");
     try {
-      const compressed = await this.compressImageFile(file, 900, 0.78);
+      const compressed = await this.compressImageFile(file, 800, 0.72);
       if (!compressed) return;
       const gallery = this.ensureStoreGallery(store);
       const target = gallery.find(p => p.id === photoId);
       if (target) {
+        const oldUrl = target.url;
         target.url = compressed;
-        if (target.isPrimary || store.photoUrl === target.url) {
+        if (target.isPrimary || store.photoUrl === oldUrl) {
           store.photoUrl = compressed;
         }
       }
-      this.saveStores(true);
       this.renderCurrentView();
-      this.showToast("Photo updated and synced across all devices!", "success");
+      this.refreshPhotoGalleryModalIfOpen(store.id);
+      await this.syncStorePhotosToCloud(store);
+      this.showToast("Photo replaced and synced to database & live website!", "success");
     } catch (err) {
       console.error("Replace photo error:", err);
       this.showToast("Could not replace photo.", "error");
@@ -8868,8 +8889,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     <img src="${p.url}" alt="${p.title || 'Facility Photo'}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition duration-300" />
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
                     
-                    <!-- Hover Action Bar -->
-                    <div class="relative z-10 p-1 flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition duration-150">
+                    <!-- Action Bar (Visible on mobile, hover-reveal on desktop) -->
+                    <div class="relative z-10 p-1 flex items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition duration-150">
                       <button type="button" onclick="document.getElementById('input-replace-${p.id}').click()" class="p-1 bg-black/70 hover:bg-black text-white rounded text-[9px] font-bold transition cursor-pointer" title="Replace with new photo">
                         <i class="fa fa-pencil"></i>
                       </button>
@@ -15872,7 +15893,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     if (!store || !url) return;
     let cleanUrl = url.trim();
     if (cleanUrl.startsWith("data:image/") && cleanUrl.length > 90000) {
-      cleanUrl = await this.compressDataUrl(cleanUrl, 900, 0.78);
+      cleanUrl = await this.compressDataUrl(cleanUrl, 800, 0.72);
     }
     const gallery = this.ensureStoreGallery(store);
     const newPhoto = {
@@ -15887,13 +15908,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     if (newPhoto.isPrimary) {
       store.photoUrl = newPhoto.url;
     }
-    this.saveStores(true);
     this.renderCurrentView();
-    this.showToast(`Added "${newPhoto.title}" to store photo gallery & synced across devices!`, "success");
-    this.openManageStorePhotosModal(storeId);
+    this.refreshPhotoGalleryModalIfOpen(storeId);
+    await this.syncStorePhotosToCloud(store);
+    this.showToast(`Added "${newPhoto.title}" & synced to database!`, "success");
   }
 
-  setPrimaryStorePhoto(storeId, photoId) {
+  async setPrimaryStorePhoto(storeId, photoId) {
     const store = this.stores.find((s) => s.id === storeId);
     if (!store) return;
     const gallery = this.ensureStoreGallery(store);
@@ -15902,13 +15923,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
     gallery.forEach((p) => (p.isPrimary = p.id === photoId));
     store.photoUrl = target.url;
-    this.saveStores(true);
     this.renderCurrentView();
-    this.showToast(`Updated primary storefront cover to "${target.title}" and synced across all devices!`, "success");
-    this.openManageStorePhotosModal(storeId);
+    this.refreshPhotoGalleryModalIfOpen(storeId);
+    await this.syncStorePhotosToCloud(store);
+    this.showToast(`Updated primary storefront cover & synced to database!`, "success");
   }
 
-  deleteGalleryPhoto(storeId, photoId) {
+  async deleteGalleryPhoto(storeId, photoId) {
     const store = this.stores.find((s) => s.id === storeId);
     if (!store) return;
     const gallery = this.ensureStoreGallery(store);
@@ -15925,10 +15946,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       gallery[0].isPrimary = true;
       store.photoUrl = gallery[0].url;
     }
-    this.saveStores(true);
     this.renderCurrentView();
-    this.showToast("Photo removed from store gallery and synced across devices.", "info");
-    this.openManageStorePhotosModal(storeId);
+    this.refreshPhotoGalleryModalIfOpen(storeId);
+    await this.syncStorePhotosToCloud(store);
+    this.showToast("Photo removed & synced to database.", "info");
   }
 
   openStaffProfilePhotoModal(staffId) {
@@ -16617,10 +16638,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           const prim = gallery.find((p) => p.isPrimary) || gallery[0];
           prim.url = finalDataUrl;
         }
-        this.saveStores(true);
         this.closeModal();
         this.renderCurrentView();
-        this.showToast("Storefront cover photo updated and synced across all devices.", "success");
+        this.syncStorePhotosToCloud(store);
+        this.showToast("Storefront cover photo updated and synced to database.", "success");
       }
     } else if (targetType === "store-gallery") {
       const store = this.stores.find((s) => s.id === targetId);
@@ -16633,9 +16654,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             store.photoUrl = finalDataUrl;
           }
         }
-        this.saveStores(true);
         this.renderCurrentView();
-        this.showToast("Gallery photo adjusted and synced across all devices.", "success");
+        this.syncStorePhotosToCloud(store);
+        this.showToast("Gallery photo adjusted and synced to database.", "success");
         this.openManageStorePhotosModal(targetId);
       }
     } else if (targetType === "staff-avatar") {
