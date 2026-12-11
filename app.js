@@ -3489,7 +3489,7 @@ class ACSApp {
                   Dedicated public website with storefront photos, Form 20/21 licenses, WhatsApp ordering, and prescription uploads.
                 </p>
               </div>
-              <div class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-[#135c7e]">
+              <div onclick="window.acsApp.viewHostedWebsite('store-up-001')" class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-[#135c7e] cursor-pointer hover:underline">
                 Live URL Preview &rarr;
               </div>
             </div>
@@ -3504,7 +3504,7 @@ class ACSApp {
                   Log on-duty registered pharmacists with authentic UPPC numbers, shift timings, and qualifications for inspections.
                 </p>
               </div>
-              <div class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-blue-700">
+              <div onclick="window.acsApp.openLoginModal()" class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-blue-700 cursor-pointer hover:underline">
                 Section 42 Act &rarr;
               </div>
             </div>
@@ -3519,7 +3519,7 @@ class ACSApp {
                   Real-time stock register with manufacturer, batch codes, expiry alerts, schedule tags, and CSV import/export.
                 </p>
               </div>
-              <div class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-emerald-700">
+              <div onclick="window.acsApp.openLoginModal()" class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-emerald-700 cursor-pointer hover:underline">
                 Expiry Alerts &rarr;
               </div>
             </div>
@@ -3534,7 +3534,7 @@ class ACSApp {
                   Track daily turnover, digital vs. cash transactions, and GST accounting with on-demand privacy lock.
                 </p>
               </div>
-              <div class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-amber-700">
+              <div onclick="window.acsApp.openLoginModal()" class="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 text-[10px] sm:text-xs font-semibold text-amber-700 cursor-pointer hover:underline">
                 Privacy Mask &rarr;
               </div>
             </div>
@@ -5233,7 +5233,7 @@ class ACSApp {
     const elLocation = document.getElementById("hosted-store-location-card");
     const elStaff = document.getElementById("hosted-store-staff-section");
 
-    const isSmall = typeof window !== "undefined" && window.innerWidth < 768;
+    const isSmall = typeof window !== "undefined" && window.innerWidth < 640;
     if (isSmall) {
       if (elMed) elMed.style.display = section === "medicines" ? "block" : "none";
       if (elPhCard) elPhCard.style.display = section === "pharmacist" ? "flex" : "none";
@@ -5246,6 +5246,10 @@ class ACSApp {
       if (targetEl && typeof targetEl.scrollIntoView === "function") {
         targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
       }
+    } else {
+      [elMed, elPhCard, elBill, elOverview, elLocation, elStaff].forEach((el) => {
+        if (el) el.style.display = "";
+      });
     }
   }
 
@@ -5255,7 +5259,7 @@ class ACSApp {
     if (desktopSearchInput) desktopSearchInput.value = query;
     const store = this.getCurrentStore();
     if (store) this.updateHostedMedicineCatalog(store);
-    const target = document.getElementById("hosted-medicine-catalog-container");
+    const target = document.getElementById("hosted-medicine-catalog-section");
     if (target && query && query.length >= 2) {
       target.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -5279,8 +5283,16 @@ class ACSApp {
       const auditSearch = document.getElementById("hosted-audit-search-input");
       if (auditSearch) {
         auditSearch.addEventListener("input", (e) => {
+          const pos = e.target.selectionStart || e.target.value.length;
           this.auditStockSearch = e.target.value;
           this.renderCurrentView();
+          const newInput = document.getElementById("hosted-audit-search-input");
+          if (newInput) {
+            newInput.focus();
+            if (typeof newInput.setSelectionRange === "function") {
+              newInput.setSelectionRange(pos, pos);
+            }
+          }
         });
       }
 
@@ -12040,12 +12052,12 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </p>
           </div>
 
-          <div class="flex items-center gap-3">
-            <button id="btn-toggle-privacy" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border ${this.financialsVisible ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-slate-100 border-slate-300 text-slate-700'} transition">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-toggle-privacy" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border ${this.financialsVisible ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-slate-100 border-slate-300 text-slate-700'} transition cursor-pointer">
               <i class="fa ${this.financialsVisible ? 'fa-eye-slash' : 'fa-eye'}"></i>
               <span>${this.financialsVisible ? 'Hide Numbers (Privacy Mode)' : 'Reveal Financial Numbers'}</span>
             </button>
-            <button id="btn-add-sales" class="inline-flex items-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-sm transition">
+            <button id="btn-add-sales" class="inline-flex items-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-sm transition cursor-pointer">
               <i class="fa fa-plus"></i> Record Daily Sales
             </button>
           </div>
@@ -12053,17 +12065,17 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
         <!-- Privacy Notification Banner -->
         ${!this.financialsVisible ? `
-          <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-center justify-between">
+          <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 flex flex-wrap items-center justify-between gap-2">
             <span class="flex items-center gap-2">
               <i class="fa fa-lock text-blue-700 text-sm"></i>
               Financial figures are obscured for privacy in public or customer-facing environments. Click "Reveal Financial Numbers" to view.
             </span>
-            <button onclick="window.acsApp.toggleFinancialPrivacy()" class="font-bold underline text-blue-800">Reveal Now</button>
+            <button onclick="window.acsApp.toggleFinancialPrivacy()" class="font-bold underline text-blue-800 cursor-pointer">Reveal Now</button>
           </div>
         ` : ''}
 
         <!-- Metric Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
           <div class="portal-card bg-white p-5 border-l-4 border-l-teal-600">
             <span class="text-xs text-slate-500 font-semibold block uppercase">Today's Total Sales</span>
             <div class="text-2xl font-black text-slate-900 mt-1 ${this.financialsVisible ? '' : 'privacy-blur'}">
@@ -12542,6 +12554,11 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               <span class="font-semibold text-slate-800">${foundStore.name} (${foundStore.district})</span>
             </div>
           </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end">
+            <button onclick="window.acsApp.viewHostedWebsite('${foundStore.id}')" class="px-3.5 py-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer">
+              <i class="fa fa-globe"></i> Open Verified Storefront &rarr;
+            </button>
+          </div>
         </div>
       `;
     } else if (matchingStoreLicense) {
@@ -12576,6 +12593,11 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               <span class="text-slate-400 block">License Form 21:</span>
               <span class="font-mono font-bold text-slate-800">${matchingStoreLicense.license21}</span>
             </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end">
+            <button onclick="window.acsApp.viewHostedWebsite('${matchingStoreLicense.id}')" class="px-3.5 py-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer">
+              <i class="fa fa-globe"></i> Open Verified Storefront &rarr;
+            </button>
           </div>
         </div>
       `;
@@ -15164,17 +15186,17 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
           <!-- https://____________.drugs.systems blank to fill -->
           <div class="flex items-center shadow-xs rounded-xl overflow-hidden border-2 border-teal-400 bg-white focus-within:border-[#135c7e] focus-within:ring-2 focus-within:ring-[#135c7e]/20">
-            <span class="px-4 py-3 bg-slate-100 border-r border-slate-300 text-slate-700 font-mono text-sm sm:text-base font-bold select-none">https://</span>
+            <span class="px-2.5 sm:px-4 py-2.5 sm:py-3 bg-slate-100 border-r border-slate-300 text-slate-700 font-mono text-xs sm:text-sm font-bold select-none flex-shrink-0">https://</span>
             <input 
               type="text" 
               id="custom-subdomain-modal-input" 
               value="${activeSubdomain}" 
               placeholder="your-pharmacy-name" 
-              class="w-full px-4 py-3 font-mono text-sm sm:text-base font-black text-[#135c7e] bg-white focus:outline-none" 
+              class="w-full min-w-0 px-2.5 sm:px-4 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-black text-[#135c7e] bg-white focus:outline-none" 
               onkeydown="if (event.key === 'Enter') { event.preventDefault(); const subVal = this.value; window.acsApp.saveStoreSubdomain('${store.id}', subVal); }"
               autofocus
             />
-            <span class="px-4 py-3 bg-slate-100 border-l border-slate-300 text-slate-700 font-mono text-sm sm:text-base font-bold select-none">.drugs.systems</span>
+            <span class="px-2.5 sm:px-4 py-2.5 sm:py-3 bg-slate-100 border-l border-slate-300 text-slate-700 font-mono text-xs sm:text-sm font-bold select-none flex-shrink-0">.drugs.systems</span>
           </div>
 
           <p class="text-[11px] text-slate-500 leading-relaxed">
@@ -16513,7 +16535,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     title.innerHTML = `<i class="fa fa-plus-circle text-teal-700"></i> Add New Medicine to Stock`;
     body.innerHTML = `
       <form id="form-add-med" class="space-y-4 text-xs">
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Medicine Brand Name *</label>
             <input type="text" id="med-name" required placeholder="e.g. Calpol 500mg" class="w-full px-3 py-2 border rounded-lg" />
@@ -16524,7 +16546,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Manufacturer *</label>
             <input type="text" id="med-mfg" required placeholder="e.g. GlaxoSmithKline" class="w-full px-3 py-2 border rounded-lg" />
@@ -16535,7 +16557,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Expiry Date *</label>
             <input type="date" id="med-exp" required class="w-full px-3 py-2 border rounded-lg" />
@@ -16592,18 +16614,18 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       const store = this.getCurrentStore();
       const newMed = {
         id: `med-${Date.now()}`,
-        name: document.getElementById("med-name").value,
-        saltName: document.getElementById("med-salt").value,
-        manufacturer: document.getElementById("med-mfg").value,
-        batchNo: document.getElementById("med-batch").value,
+        name: document.getElementById("med-name").value.trim(),
+        saltName: document.getElementById("med-salt").value.trim(),
+        manufacturer: document.getElementById("med-mfg").value.trim(),
+        batchNo: document.getElementById("med-batch").value.trim(),
         expiryDate: document.getElementById("med-exp").value,
         schedule: document.getElementById("med-schedule").value,
-        rackLocation: document.getElementById("med-rack").value || "General Shelf",
+        rackLocation: document.getElementById("med-rack").value.trim() || "General Shelf",
         quantity: parseInt(document.getElementById("med-qty").value) || 0,
-        unit: document.getElementById("med-unit").value || "Strips",
+        unit: document.getElementById("med-unit").value.trim() || "Strips",
         mrp: parseFloat(document.getElementById("med-mrp").value) || 0,
         purchaseRate: parseFloat(document.getElementById("med-buy").value) || 0,
-        freeScheme: this.formatFreeScheme(document.getElementById("med-free").value) || "",
+        freeScheme: this.formatFreeScheme(document.getElementById("med-free").value.trim()) || "",
         minAlertThreshold: 20
       };
 
@@ -16630,7 +16652,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     title.innerHTML = `<i class="fa fa-pencil-square-o text-teal-700"></i> Edit Medicine Details: ${med.name}`;
     body.innerHTML = `
       <form id="form-edit-med" class="space-y-4 text-xs">
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Brand Name *</label>
             <input type="text" id="edit-med-name" required value="${med.name}" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-[#135c7e]" />
@@ -16641,7 +16663,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Manufacturer *</label>
             <input type="text" id="edit-med-mfg" required value="${med.manufacturer}" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-[#135c7e]" />
@@ -16657,7 +16679,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Batch Number *</label>
             <input type="text" id="edit-med-batch" required value="${med.batchNo}" class="w-full px-3 py-2 border rounded-xl font-mono uppercase focus:ring-2 focus:ring-[#135c7e]" />
@@ -16749,7 +16771,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     title.innerHTML = `<i class="fa fa-user-plus text-teal-700"></i> Add Staff / Pharmacist`;
     body.innerHTML = `
       <form id="form-add-staff" class="space-y-4 text-xs">
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Staff Full Name *</label>
             <input type="text" id="staff-name" required placeholder="e.g. Ramesh Chandra" class="w-full px-3 py-2 border rounded-lg" />
@@ -16821,16 +16843,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       const finalRole = roleSelect === "__custom__" ? (customRole || "Staff Member") : roleSelect;
       const newStaff = {
         id: `st-${Date.now()}`,
-        name: document.getElementById("staff-name").value,
+        name: document.getElementById("staff-name").value.trim(),
         role: finalRole,
         avatarUrl: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80",
         avatar: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80",
-        uppcRegNo: document.getElementById("staff-uppc").value || "N/A (Non-Technical)",
-        qualification: document.getElementById("staff-qual").value || "Higher Secondary",
+        uppcRegNo: document.getElementById("staff-uppc").value.trim() || "N/A (Non-Technical)",
+        qualification: document.getElementById("staff-qual").value.trim() || "Higher Secondary",
         regDate: "2024-01-01",
         validUpto: "2029-01-01",
-        phone: document.getElementById("staff-phone").value,
-        shift: document.getElementById("staff-shift").value,
+        phone: document.getElementById("staff-phone").value.trim(),
+        shift: document.getElementById("staff-shift").value.trim(),
         address: (document.getElementById("staff-address")?.value || "").trim(),
         isAadhaarVerified: document.getElementById("staff-aadhaar").checked,
         isOnDuty: false,
@@ -16839,6 +16861,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
       store.staff.push(newStaff);
       this.saveStores(true);
+      this.pushSingleStoreToSupabase(store);
       this.closeModal();
       this.renderCurrentView();
       this.showToast(`Enrolled ${newStaff.name} to store staff roster & synced to database.`, "success");
@@ -16959,6 +16982,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       st.isAadhaarVerified = document.getElementById("edit-staff-aadhaar").checked;
 
       this.saveStores(true);
+      this.pushSingleStoreToSupabase(store);
       this.closeModal();
       this.renderCurrentView();
       this.showToast(`Updated staff details for "${st.name}" successfully.`, "success");
@@ -16979,7 +17003,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     title.innerHTML = `<i class="fa fa-calculator text-amber-600"></i> Record Daily Sales Entry`;
     body.innerHTML = `
       <form id="form-add-sales" class="space-y-4 text-xs">
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Today's Gross Sales (₹) *</label>
             <input type="number" id="sale-gross" required min="100" placeholder="e.g. 42500" class="w-full px-3 py-2 border rounded-lg text-sm font-bold" />
@@ -17009,10 +17033,20 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       const store = this.getCurrentStore();
       const gross = parseFloat(document.getElementById("sale-gross").value) || 0;
       const digital = parseFloat(document.getElementById("sale-digital").value) || 0;
+      const invoices = parseInt(document.getElementById("sale-invoices")?.value, 10) || 0;
 
       store.revenueData.todaySales = gross;
       store.revenueData.monthlyGross += gross;
-      this.saveStores();
+      if (invoices > 0) {
+        store.revenueData.totalOrdersThisMonth = (store.revenueData.totalOrdersThisMonth || 0) + invoices;
+      }
+      if (store.revenueData.paymentChannels && gross > 0) {
+        const upiPct = Math.min(100, Math.max(0, Math.round((digital / gross) * 100)));
+        store.revenueData.paymentChannels.upi = upiPct;
+        store.revenueData.paymentChannels.cash = Math.max(0, 100 - upiPct - (store.revenueData.paymentChannels.cards || 0));
+      }
+      this.saveStores(true);
+      this.pushSingleStoreToSupabase(store);
       this.closeModal();
       this.renderCurrentView();
       this.showToast(`Recorded daily sales: ₹ ${gross.toLocaleString('en-IN')}`, "success");
