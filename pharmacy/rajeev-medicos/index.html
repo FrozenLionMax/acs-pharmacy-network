@@ -502,33 +502,24 @@
 
     <!-- Navigation Bar (Shown when authenticated) -->
     <nav id="portal-nav-bar" class="portal-nav shadow-md hidden">
-      <div class="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar">
-        <button data-tab="store-detail" class="nav-item-btn active py-3.5 px-4 text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap">
-          <i class="fa fa-home"></i> Active Store Portal
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <button data-tab="store-detail" class="nav-item-btn active py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa fa-home"></i> Store Portal
         </button>
-        <button data-tab="hosted-site" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap text-amber-300">
-          <i class="fa fa-globe"></i> View Live Hosted Webpage
+        <button data-tab="hosted-site" class="nav-item-btn py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap text-amber-300">
+          <i class="fa fa-globe"></i> Live Webpage
         </button>
-        <button data-tab="stocks" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap">
-          <i class="fa fa-medkit"></i> Medicine Stocks & Inventory
+        <button data-tab="stocks" class="nav-item-btn py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa fa-medkit"></i> Medicine Stocks
         </button>
-        <button data-tab="staff" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap">
-          <i class="fa fa-user-md"></i> Pharmacist & Staff Roster
+        <button data-tab="staff" class="nav-item-btn py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa fa-user-md"></i> Staff Roster
         </button>
-        <button data-tab="revenue" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap">
-          <i class="fa fa-line-chart"></i> Revenue & Ledger
-        </button>
-        <button data-tab="directory" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap">
-          <i class="fa fa-th-list"></i> Pharmacy Directory
-        </button>
-        <button data-tab="verify" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap">
-          <i class="fa fa-shield"></i> UPPC License Verifier
-        </button>
-        <button type="button" onclick="if(window.acsApp){window.acsApp.openCustomDomainModal();}" class="nav-item-btn py-3.5 px-4 text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap text-teal-200 hover:text-white transition cursor-pointer">
+        <button type="button" onclick="if(window.acsApp){window.acsApp.openCustomDomainModal();}" class="py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap text-teal-200 hover:text-white hover:bg-white/10 transition cursor-pointer">
           <i class="fa fa-globe text-teal-300"></i> Custom Domain
         </button>
-        <button type="button" onclick="window.acsApp.openDeviceSyncModal()" class="py-3.5 px-4 text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap text-cyan-200 hover:text-white transition ml-auto">
-          <i class="fa fa-refresh text-amber-400"></i> QR Device Sync
+        <button type="button" onclick="window.acsApp.openDeviceSyncModal()" class="py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap text-cyan-200 hover:text-white hover:bg-white/10 transition ml-auto cursor-pointer">
+          <i class="fa fa-refresh text-amber-400"></i> QR Sync
         </button>
       </div>
     </nav>
