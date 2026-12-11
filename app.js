@@ -1964,7 +1964,7 @@ class ACSApp {
       if (portalHeader) portalHeader.style.display = "";
       if (portalFooter) portalFooter.style.display = "";
       if (mainElement) {
-        mainElement.className = "flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6";
+        mainElement.className = "flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-5";
       }
     }
 
@@ -4060,7 +4060,7 @@ class ACSApp {
               </div>
 
               <!-- Main Body Grid: Pharmacist on Duty & Live Medicine Search -->
-              <div class="max-w-7xl mx-auto p-4 sm:p-10 space-y-8">
+              <div class="max-w-[1600px] mx-auto p-3 sm:p-6 lg:p-8 space-y-8">
                 <!-- Grid: 3 Trust & Facility Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <!-- Pharmacist On Duty -->
@@ -4472,7 +4472,7 @@ class ACSApp {
             <!-- ======================================================== -->
             <!-- PAGE 2: STATUTORY STOCK, STAFF & REVENUE AUDIT DOSSIER  -->
             <!-- ======================================================== -->
-            <div class="max-w-7xl mx-auto p-6 sm:p-12 space-y-8 animate-fade-in">
+            <div class="max-w-[1600px] mx-auto p-4 sm:p-8 space-y-8 animate-fade-in">
               <!-- Statutory Audit Header & Legal Disclaimer -->
               <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white shadow-xl border border-teal-900/60 relative overflow-hidden">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
@@ -5025,7 +5025,7 @@ class ACSApp {
 
         <!-- Pharmacy Website Footer -->
         <footer class="bg-slate-950 text-slate-400 py-10 px-6 sm:px-12 text-xs border-t border-slate-800 mt-12">
-          <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
               <div class="flex items-center gap-2 text-white font-black text-base">
                 <span class="w-6 h-6 rounded-lg bg-[#135c7e] flex items-center justify-center text-xs text-white">+</span>
@@ -5044,7 +5044,7 @@ class ACSApp {
           </div>
 
           <!-- Uttar Pradesh Licensed Pharmacy Network Directory for Search Engines & Visitors -->
-          <div class="max-w-7xl mx-auto mt-8 pt-6 border-t border-slate-900">
+          <div class="max-w-[1600px] mx-auto mt-8 pt-6 border-t border-slate-900">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <h5 class="text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2">
                 <i class="fa fa-sitemap text-amber-400"></i> Partner Licensed Pharmacies • Uttar Pradesh Network (${this.stores.length} Live Chemist Stores)
@@ -5073,7 +5073,7 @@ class ACSApp {
             </div>
           </div>
 
-          <div class="max-w-7xl mx-auto mt-8 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-[11px]">
+          <div class="max-w-[1600px] mx-auto mt-8 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-[11px]">
             <div>
               © 2026 ${store.name}. Hosted on the Uttar Pradesh Pharmacy Network • Akhil Consultancy Services (ACS).
             </div>
