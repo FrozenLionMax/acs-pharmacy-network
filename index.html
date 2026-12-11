@@ -941,12 +941,12 @@
   <!-- REUSABLE GENERIC MODAL                     -->
   <!-- ========================================== -->
   <div id="modal-generic" role="dialog" aria-modal="true" aria-labelledby="modal-generic-title" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
+    <div id="modal-generic-container" class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
       <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
         <h3 id="modal-generic-title" class="font-bold text-slate-800 text-base flex items-center gap-2">
           <!-- Dynamic Modal Title -->
         </h3>
-        <button onclick="window.acsApp.closeModal()" aria-label="Close dialog" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold">
+        <button onclick="window.acsApp.closeModal()" aria-label="Close dialog" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold cursor-pointer">
           <i class="fa fa-times"></i>
         </button>
       </div>

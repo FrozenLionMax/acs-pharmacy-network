@@ -3249,7 +3249,7 @@ class ACSApp {
                           <div class="flex items-center gap-1.5 min-w-0">
                             <i class="fa fa-link text-[#135c7e] text-xs flex-shrink-0"></i>
                             <span class="font-mono text-[11px] text-[#135c7e] font-bold truncate">${primaryPath}</span>
-                            ${shortAlias ? `<span class="bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.2 rounded uppercase">Short URL</span>` : ''}
+                            ${shortAlias ? `<span class="bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.5 rounded uppercase">Short URL</span>` : ''}
                           </div>
                           <button 
                             onclick="window.acsApp.copyStoreLink('${primaryPath}')" 
@@ -3567,7 +3567,7 @@ class ACSApp {
               <div class="border border-slate-200 rounded-xl p-2 sm:p-3 bg-slate-50 hover:bg-white hover:border-[#135c7e] transition group flex flex-col justify-between">
                 <div>
                   <div class="h-20 sm:h-28 rounded-lg overflow-hidden relative mb-2">
-                    <img src="${s.photoUrl}" alt="${s.name}" class="w-full h-full object-cover group-hover:scale-105 transition" />
+                    <img src="${s.photoUrl}" alt="${s.name}" class="w-full h-full object-cover group-hover:scale-105 transition" onerror="this.src='https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=800&q=80'" />
                     <span class="absolute top-1.5 left-1.5 bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded">
                       ${s.status}
                     </span>
@@ -3694,7 +3694,7 @@ class ACSApp {
         const errEl = document.getElementById("landing-owner-error");
 
         if (btnLogin && emailInput && passInput) {
-          btnLogin.addEventListener("click", () => {
+          const submitOwner = () => {
             const em = emailInput.value;
             const pw = passInput.value;
             if (this.authenticate(em, pw)) {
@@ -3705,7 +3705,11 @@ class ACSApp {
                 errEl.classList.remove("hidden");
               }
             }
-          });
+          };
+          btnLogin.addEventListener("click", submitOwner);
+          [emailInput, passInput].forEach((inp) => inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); submitOwner(); }
+          }));
         }
 
       } else {
@@ -3802,6 +3806,7 @@ class ACSApp {
   viewHostedWebsite(storeId) {
     this.currentStoreId = storeId;
     this.activeTab = "hosted-site";
+    this.hostedSubTab = "storefront";
     const store = this.getCurrentStore();
     if (store) {
       try {
@@ -3915,7 +3920,7 @@ class ACSApp {
           </div>
           <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <span class="hidden xs:inline text-[11px]">Hours: <strong>${store.operatingHours}</strong></span>
-            ${store.is24x7 ? `<span class="bg-amber-400 text-slate-950 px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider">24x7 Open</span>` : ''}
+            ${store.is24x7 ? `<span class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider">24x7 Open</span>` : ''}
             <span class="text-teal-700 hidden sm:inline">|</span>
             <a href="tel:${cleanPhone}" class="text-amber-300 hover:text-white font-bold hidden sm:inline">
               <i class="fa fa-phone"></i> ${store.phone}
@@ -3991,7 +3996,7 @@ class ACSApp {
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5">
                     <h1 class="text-sm font-black text-slate-900 truncate leading-tight">${store.name}</h1>
-                    <span class="bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.2 rounded-full uppercase border border-emerald-300 flex items-center gap-0.5 flex-shrink-0">
+                    <span class="bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase border border-emerald-300 flex items-center gap-0.5 flex-shrink-0">
                       <i class="fa fa-check-circle text-[8px]"></i> Verified
                     </span>
                   </div>
@@ -4616,7 +4621,7 @@ class ACSApp {
                   </div>
                   <div class="p-3.5 bg-white/5 rounded-2xl border border-white/10">
                     <span class="text-slate-400 block text-[10px] uppercase font-bold">Month Turnover</span>
-                    <span class="text-xl font-black text-amber-300 mt-0.5 block ${this.financialsVisible ? '' : 'privacy-blur'}">₹ ${(rev.monthRevenue || 0).toLocaleString('en-IN')}</span>
+                    <span class="text-xl font-black text-amber-300 mt-0.5 block ${this.financialsVisible ? '' : 'privacy-blur'}">₹ ${(rev.monthlyGross ?? rev.monthRevenue ?? 0).toLocaleString('en-IN')}</span>
                   </div>
                 </div>
               </div>
@@ -5013,7 +5018,7 @@ class ACSApp {
                   <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <span class="text-slate-500 text-xs font-semibold block">This Month's Gross Turnover</span>
                     <span class="text-2xl font-black text-slate-900 mt-1 block ${this.financialsVisible ? '' : 'privacy-blur'}">
-                      ₹ ${(rev.monthRevenue || 0).toLocaleString('en-IN')}
+                      ₹ ${(rev.monthlyGross ?? rev.monthRevenue ?? 0).toLocaleString('en-IN')}
                     </span>
                     <span class="text-[11px] text-emerald-700 font-bold block mt-1"><i class="fa fa-arrow-up"></i> Active Billing</span>
                   </div>
@@ -5021,15 +5026,19 @@ class ACSApp {
                   <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <span class="text-slate-500 text-xs font-semibold block">UPI & Digital Mode Share</span>
                     <span class="text-2xl font-black text-emerald-700 mt-1 block ${this.financialsVisible ? '' : 'privacy-blur'}">
-                      ${rev.paymentModes ? Math.round((rev.paymentModes.upi / (rev.paymentModes.upi + rev.paymentModes.cards + rev.paymentModes.cash)) * 100) : 58}%
+                      ${(() => {
+                        const pm = rev.paymentChannels || rev.paymentModes;
+                        const total = pm ? (pm.upi + pm.cards + pm.cash) : 0;
+                        return total > 0 ? Math.round((pm.upi / total) * 100) : 58;
+                      })()}%
                     </span>
                     <span class="text-[11px] text-slate-500 font-medium block mt-1">Cashless Transactions</span>
                   </div>
 
                   <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <span class="text-slate-500 text-xs font-semibold block">Annual GST Reconciled</span>
+                    <span class="text-slate-500 text-xs font-semibold block">Monthly GST Collected</span>
                     <span class="text-2xl font-black text-[#135c7e] mt-1 block ${this.financialsVisible ? '' : 'privacy-blur'}">
-                      ₹ ${(rev.annualGstPaid || 0).toLocaleString('en-IN')}
+                      ₹ ${(rev.gstCollectedMonthly ?? rev.annualGstPaid ?? 0).toLocaleString('en-IN')}
                     </span>
                     <span class="text-[11px] text-emerald-700 font-bold block mt-1"><i class="fa fa-check-circle"></i> GSTIN: ${store.gstin}</span>
                   </div>
@@ -5380,7 +5389,10 @@ class ACSApp {
           labels: ["UPI / QR", "Cards / POS", "Cash Counter"],
           datasets: [
             {
-              data: [rev.paymentModes.upi, rev.paymentModes.cards, rev.paymentModes.cash],
+              data: (() => {
+                const pm = rev.paymentChannels || rev.paymentModes || { upi: 0, cards: 0, cash: 0 };
+                return [pm.upi || 0, pm.cards || 0, pm.cash || 0];
+              })(),
               backgroundColor: ["#10b981", "#3b82f6", "#f59e0b"],
               borderWidth: 2,
               borderColor: "#ffffff",
@@ -5569,7 +5581,7 @@ Please confirm availability and pickup / delivery.`;
                     <div class="font-mono text-slate-700 text-xs font-semibold">${this.highlightMatch(m.batchNo, q)}</div>
                     <div class="flex items-center gap-1.5 mt-0.5">
                       <span class="font-mono text-[10px] text-slate-500">${m.expiryDate}</span>
-                      <span class="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Fresh</span>
+                      <span class="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Fresh</span>
                     </div>
                   </td>
                   <td class="py-3.5 px-3">
@@ -5681,11 +5693,11 @@ Please confirm availability and pickup / delivery.`;
             }
           }
 
-          let schedBadge = `<span class="bg-teal-50 text-teal-800 border border-teal-200 px-1.5 py-0.2 rounded text-[9px] font-bold">${m.schedule}</span>`;
+          let schedBadge = `<span class="bg-teal-50 text-teal-800 border border-teal-200 px-1.5 py-0.5 rounded text-[9px] font-bold">${m.schedule}</span>`;
           if (isScheduleH1) {
-            schedBadge = `<span class="bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.2 rounded text-[9px] font-bold"><i class="fa fa-exclamation-circle text-[8px]"></i> ${m.schedule}</span>`;
+            schedBadge = `<span class="bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.5 rounded text-[9px] font-bold"><i class="fa fa-exclamation-circle text-[8px]"></i> ${m.schedule}</span>`;
           } else if (isScheduleH) {
-            schedBadge = `<span class="bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.2 rounded text-[9px] font-bold">${m.schedule}</span>`;
+            schedBadge = `<span class="bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded text-[9px] font-bold">${m.schedule}</span>`;
           }
 
           const cpFormatted = (typeof m.purchaseRate === 'number' && m.purchaseRate > 0) ? `₹ ${m.purchaseRate.toFixed(2)}` : 'Trade N/A';
@@ -5978,7 +5990,7 @@ Please confirm availability and pickup / delivery.`;
         else if (cat === "AYUSH") matchCat = m.schedule && m.schedule.includes("Ayush");
         return matchSearch && matchCat;
       }).length;
-      countEl.innerText = `${total} Medicines In Stock`;
+      countEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ${total} Medicines In Stock`;
     }
   }
 
@@ -5990,9 +6002,9 @@ Please confirm availability and pickup / delivery.`;
       document.querySelectorAll(".hosted-cat-pill").forEach((btn) => {
         const c = btn.getAttribute("data-cat");
         if (c === category) {
-          btn.className = "hosted-cat-pill px-3 py-1.5 rounded-xl font-black text-xs bg-[#135c7e] text-white shadow-xs transition";
+          btn.className = "hosted-cat-pill px-3 py-1.5 rounded-xl font-black text-xs bg-[#135c7e] text-white shadow-xs transition whitespace-nowrap cursor-pointer";
         } else {
-          btn.className = "hosted-cat-pill px-3 py-1.5 rounded-xl font-bold text-xs bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+          btn.className = "hosted-cat-pill px-3 py-1.5 rounded-xl font-bold text-xs bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer";
         }
       });
     }
@@ -9160,7 +9172,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                             class="w-20 text-center bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded px-1 py-0.5 text-[10px] text-slate-700 font-semibold outline-none focus:ring-1 focus:ring-[#135c7e] transition"
                             title="Direct edit packaging unit (e.g. Strips, Strips (10 tabs), Bottles)"
                           />
-                          <span data-stock-low-badge="${m.id}" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 font-bold text-[9px]" style="${isLow ? '' : 'display:none;'}">Low Stock</span>
+                          <span data-stock-low-badge="${m.id}" class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[9px]" style="${isLow ? '' : 'display:none;'}">Low Stock</span>
                         </div>
                       </td>
 
@@ -10616,7 +10628,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <div>
               <div class="flex items-center gap-2">
                 <span class="font-bold text-slate-900 text-xs">${fileName}</span>
-                <span class="px-2 py-0.2 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">${dataRows.length} Medicine Rows Detected</span>
+                <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">${dataRows.length} Medicine Rows Detected</span>
               </div>
               <span class="text-slate-500 text-[11px] block mt-0.5">
                 ${detectedHeaderIdx > 0 ? `Skipped ${detectedHeaderIdx} title/banner row(s) above header. ` : ''}Header row automatically identified at <strong>Row ${detectedHeaderIdx + 1}</strong>.
@@ -10841,10 +10853,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             <td class="p-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-bold text-slate-900">${name}</span>
-                ${isCpHigher ? `<span class="px-1.5 py-0.2 bg-rose-100 text-rose-700 font-black text-[9px] rounded flex items-center gap-1" title="Cost Price exceeds Selling MRP!"><i class="fa fa-exclamation-triangle"></i> CP > MRP</span>` : ''}
-                ${isExpired ? `<span class="px-1.5 py-0.2 bg-rose-100 text-rose-800 font-black text-[9px] rounded flex items-center gap-1" title="Batch Expiry in the past"><i class="fa fa-clock-o"></i> Expired</span>` : ''}
-                ${isNearExp ? `<span class="px-1.5 py-0.2 bg-amber-100 text-amber-800 font-black text-[9px] rounded flex items-center gap-1" title="Expires within 90 days"><i class="fa fa-hourglass-half"></i> Near Exp</span>` : ''}
-                ${isAutoBatch ? `<span class="px-1.5 py-0.2 bg-slate-100 text-slate-500 font-mono text-[9px] rounded" title="Auto-assigned fallback batch">Auto-Batch</span>` : ''}
+                ${isCpHigher ? `<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 font-black text-[9px] rounded flex items-center gap-1" title="Cost Price exceeds Selling MRP!"><i class="fa fa-exclamation-triangle"></i> CP > MRP</span>` : ''}
+                ${isExpired ? `<span class="px-1.5 py-0.5 bg-rose-100 text-rose-800 font-black text-[9px] rounded flex items-center gap-1" title="Batch Expiry in the past"><i class="fa fa-clock-o"></i> Expired</span>` : ''}
+                ${isNearExp ? `<span class="px-1.5 py-0.5 bg-amber-100 text-amber-800 font-black text-[9px] rounded flex items-center gap-1" title="Expires within 90 days"><i class="fa fa-hourglass-half"></i> Near Exp</span>` : ''}
+                ${isAutoBatch ? `<span class="px-1.5 py-0.5 bg-slate-100 text-slate-500 font-mono text-[9px] rounded" title="Auto-assigned fallback batch">Auto-Batch</span>` : ''}
               </div>
               ${salt ? `<span class="text-slate-500 text-[10px] block truncate max-w-xs">${salt}</span>` : ''}
             </td>
@@ -12512,7 +12524,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </span>
           </div>
 
-          <div class="grid grid-cols-2 gap-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
               <span class="text-slate-400 block">Pharmacist Name:</span>
               <span class="font-bold text-slate-800 text-sm">${foundStaff.name}</span>
@@ -12547,7 +12559,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
               <span class="text-slate-400 block">Pharmacy Store:</span>
               <span class="font-bold text-slate-800 text-sm">${matchingStoreLicense.name}</span>
@@ -12575,7 +12587,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
           <h4 class="font-bold text-slate-800 text-sm">No Record Found for "${query}"</h4>
           <p class="text-xs text-slate-500 mt-1">
-            Check the number for typographical errors. Sample valid numbers: <code>UPPC-PH-41290</code>, <code>UPPC-PH-37812</code>, <code>UP/LKO/2021/20/4891</code>.
+            Check the number for typographical errors. Sample valid numbers: <code>UPPC-PH-29841</code>, <code>UPPC-PH-41290</code>, <code>UP/LKO/2021/20/4891</code>.
           </p>
         </div>
       `;
@@ -13807,7 +13819,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       license21: lic21,
       ownerName: hasCustomPharmacist ? pharmacistName : (storeName + " Owner"),
       phone: phone,
-      whatsapp: phone.replace(/[^0-9]/g, ""),
+      whatsapp: (document.getElementById("deploy-whatsapp") && document.getElementById("deploy-whatsapp").value.trim().replace(/[^0-9]/g, "")) || phone.replace(/[^0-9]/g, ""),
       email: ownerEmail,
       gstin: gstin,
       establishedYear: new Date().getFullYear().toString(),
@@ -13832,6 +13844,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           validUpto: "2032-12-31",
           phone: phone,
           photoUrl: pharmacistPhoto || "",
+          avatarUrl: pharmacistPhoto || "",
+          avatar: pharmacistPhoto || "",
           shift: "General Shift / 24x7 Emergency",
           isAadhaarVerified: true,
           isOnDuty: true,
