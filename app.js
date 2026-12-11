@@ -1884,18 +1884,7 @@ class ACSApp {
       }
     } else {
       if (authContainer) {
-        authContainer.innerHTML = `
-          <div class="flex items-center gap-2">
-            <button onclick="window.acsApp.showDeploymentPage()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-black bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-sm cursor-pointer transition" title="Deploy your verified pharmacy website live in 60 seconds">
-              <i class="fa fa-rocket"></i>
-              <span class="whitespace-nowrap">Deploy<span class="hidden sm:inline"> Website</span></span>
-            </button>
-            <button onclick="window.acsApp.openLoginModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-black shadow-sm transition flex items-center gap-1.5 cursor-pointer">
-              <i class="fa fa-lock"></i>
-              <span class="whitespace-nowrap"><span class="hidden sm:inline">Pharmacist </span>Login</span>
-            </button>
-          </div>
-        `;
+        authContainer.innerHTML = "";
       }
 
       if (navBar) {
