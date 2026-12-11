@@ -507,8 +507,8 @@ try {
   app.syncNow();
   console.log('syncNow() dispatched cloud sync without error!');
 
-  if (!ownerStocksHtml.includes('Sync All Devices')) {
-    throw new Error('Sync All Devices button missing from owner stocks view');
+  if (!ownerStocksHtml.includes('syncNow()') || !ownerStocksHtml.includes('Sync')) {
+    throw new Error('Sync button missing from owner stocks view');
   }
   console.log('Stock and Free Scheme verified: Clean bonus "+1", zero "Free" words in Free table column, live sanitization passed!');
   console.log('Multi-Device Cloud Synchronization verified successfully!');

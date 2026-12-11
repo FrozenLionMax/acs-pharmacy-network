@@ -8915,58 +8915,27 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     return `
       <div class="space-y-4 sm:space-y-6 animate-fade-in">
         <!-- Stock Top Management Bar -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div>
-            <div class="flex items-center gap-2.5">
-              <span class="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-50 text-[#135c7e] font-black text-base sm:text-lg shadow-xs flex-shrink-0">
-                <i class="fa fa-cubes"></i>
-              </span>
-              <div>
-                <h2 class="text-base sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
-                  <span>Medicine Stock &amp; Inventory</span>
-                  <span class="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-teal-100 text-[#135c7e] font-bold">Fast Cashier</span>
-                </h2>
-                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                  Live inventory for <strong>${store.name}</strong> • Edit Stock, CP &amp; MRP directly.
-                </p>
-              </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-teal-50 text-[#135c7e] font-bold text-base flex-shrink-0">
+              <i class="fa fa-cubes"></i>
+            </span>
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-800">Medicine Stock &amp; Inventory</h2>
+              <p class="text-[11px] text-slate-500">${store.name}</p>
             </div>
           </div>
 
-          <!-- Clean Organized Action Buttons -->
-          <div class="space-y-2">
-            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
-              <button id="btn-add-medicine" class="inline-flex items-center justify-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3 py-2 rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
-                <i class="fa fa-plus"></i> Add Medicine
-              </button>
-              <button id="btn-smart-import" class="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
-                <i class="fa fa-file-excel-o"></i> Excel Import
-              </button>
-              <button id="btn-barcode-scan-top" class="inline-flex items-center justify-center gap-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer">
-                <i class="fa fa-barcode text-purple-600"></i> Scan
-              </button>
-              <button id="btn-manage-racks" class="inline-flex items-center justify-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer">
-                <i class="fa fa-th-large text-blue-600"></i> Racks (${existingRacks.length})
-              </button>
-              <button onclick="window.acsApp.openBulkPriceModal()" class="inline-flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-slate-950 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-black shadow-2xs transition cursor-pointer">
-                <i class="fa fa-calculator"></i> Bulk Prices
-              </button>
-              <button onclick="window.acsApp.openReorderPoModal()" class="inline-flex items-center justify-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold shadow-2xs transition cursor-pointer">
-                <i class="fa fa-file-text-o"></i> PO Draft
-              </button>
-              <button id="btn-customize-columns" class="inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer">
-                <i class="fa fa-columns"></i> Columns
-              </button>
-              <button onclick="window.acsApp.syncNow()" class="inline-flex items-center justify-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer" title="Push & Pull live stock and price updates across all phones, tablets, and computers">
-                <i class="fa fa-refresh text-emerald-600"></i> Sync All Devices
-              </button>
-              <button id="btn-export-csv" class="inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer">
-                <i class="fa fa-download"></i> Export
-              </button>
-              <button id="btn-sample-template" class="inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer" title="Download Standard Wholesale Stock Excel/CSV Template">
-                <i class="fa fa-file-text text-teal-600"></i> Template
-              </button>
-            </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-add-medicine" class="inline-flex items-center justify-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer">
+              <i class="fa fa-plus"></i> Add Medicine
+            </button>
+            <button id="btn-smart-import" class="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer">
+              <i class="fa fa-file-excel-o"></i> Excel Import
+            </button>
+            <button onclick="window.acsApp.syncNow()" class="inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer" title="Sync stock &amp; price updates across all devices">
+              <i class="fa fa-refresh text-[#135c7e]"></i> Sync
+            </button>
             <input type="file" id="csv-file-input" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden" />
           </div>
         </div>
