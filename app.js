@@ -8681,49 +8681,89 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
     return `
       <div class="space-y-3.5 sm:space-y-4 animate-fade-in">
-        <!-- Store Master Card -->
+        <!-- Store Master Banner & Hero Profile -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="relative h-36 sm:h-48 bg-slate-800">
+          <div class="relative h-40 sm:h-52 bg-slate-800">
             <img id="store-detail-hero-img" src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover opacity-85" />
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/35 to-transparent"></div>
 
-            <div class="absolute bottom-3 sm:bottom-4 left-3.5 sm:left-5 right-3.5 sm:right-5 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div class="absolute bottom-3 sm:bottom-4 left-3.5 sm:left-5 right-3.5 sm:right-5 text-white flex flex-col md:flex-row md:items-end justify-between gap-2">
               <div>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                    <i class="fa fa-shield"></i> UP FSDA Verified
+                  </span>
+                  ${store.is24x7 ? `<span class="bg-amber-500 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-full">24x7</span>` : ''}
+                </div>
                 <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-tight">${store.name}</h1>
                 <p class="text-slate-200 text-[11px] sm:text-xs mt-0.5 flex items-center gap-1.5">
                   <i class="fa fa-map-marker text-amber-400"></i> ${store.address}
                 </p>
               </div>
-              <a href="tel:${store.phone}" class="self-start sm:self-auto bg-black/45 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/10 text-[11px] font-bold text-white hover:underline inline-flex items-center gap-1.5">
-                <i class="fa fa-phone text-amber-400"></i> ${store.phone}
-              </a>
+
+              <div class="bg-black/45 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10 inline-flex items-center gap-3 text-[11px] self-start md:self-auto">
+                <div>
+                  <span class="text-slate-300 block text-[9px]">Helpline</span>
+                  <a href="tel:${store.phone}" class="font-bold text-white hover:underline">${store.phone}</a>
+                </div>
+                <div class="h-5 w-px bg-white/20"></div>
+                <div>
+                  <span class="text-slate-300 block text-[9px]">Store ID</span>
+                  <span class="font-mono font-bold text-amber-400">${store.id.toUpperCase()}</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- Domain Strip -->
-          <div class="px-3.5 py-2.5 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" title="Branded Subdomain" class="text-xs font-mono font-bold text-[#135c7e] hover:underline flex items-center gap-1.5 truncate">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0"></span>
-              ${subdomainUrl}
-            </a>
-            <button type="button" onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-lg text-xs transition flex items-center gap-1.5 cursor-pointer" title="Edit Domain">
-              <i class="fa fa-globe text-[#135c7e]"></i> Custom Domain
+          <!-- Clean Owner Quick Action Toolbar -->
+          <div class="p-2.5 sm:p-3 bg-slate-50 border-t border-slate-200 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+            <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="col-span-2 sm:col-span-1 bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-2 rounded-xl text-xs font-black shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-globe"></i> View Live Website
             </button>
-          </div>
-
-          <!-- Clean Action Bar -->
-          <div class="p-2.5 sm:p-3 bg-slate-50 border-t border-slate-200 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-            <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa fa-globe"></i> View Website
+            <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-calculator"></i> Dispense Rx POS
             </button>
-            <button onclick="window.acsApp.openEditStoreModal('${store.id}')" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <button onclick="window.acsApp.openEditStoreModal('${store.id}')" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa fa-pencil text-[#135c7e]"></i> Edit Store Info
             </button>
-            <button onclick="window.acsApp.openAddMedicineModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <button onclick="window.print()" class="col-span-2 sm:col-span-1 bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-print"></i> Print Dossier
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Public Web Address & Custom Domain (Single Clean Strip) -->
+        <div class="p-3 sm:p-3.5 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
+            <span class="text-[11px] font-black uppercase tracking-wider text-teal-950" title="Branded Subdomain">Live Web Address:</span>
+            <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono font-black text-[#135c7e] hover:underline bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-2xs transition flex items-center gap-1.5 select-all truncate max-w-full">
+              <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
+            </a>
+          </div>
+
+          <button 
+            type="button" 
+            onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
+            class="self-start sm:self-auto px-3.5 py-1.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            title="Edit Domain"
+          >
+            <i class="fa fa-globe text-teal-200"></i> Custom Domain
+          </button>
+        </div>
+
+        <!-- Medicine Inventory Quick Actions Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-medkit text-[#135c7e]"></i>
+            <h3 class="font-bold text-slate-900 text-sm">Medicine Inventory</h3>
+          </div>
+          <div class="grid grid-cols-2 sm:flex items-center gap-2">
+            <button onclick="window.acsApp.openAddMedicineModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa fa-plus"></i> + Add New Medicine SKU
             </button>
-            <button onclick="window.acsApp.switchTab('stocks')" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa fa-cubes text-[#135c7e]"></i> Open Medicine Stocks
+            <button onclick="window.acsApp.switchTab('stocks')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer">
+              <i class="fa fa-cubes text-teal-700"></i> Open Medicine Stocks &rarr;
             </button>
           </div>
         </div>
