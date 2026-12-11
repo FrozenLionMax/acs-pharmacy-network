@@ -1170,7 +1170,7 @@ class ACSApp {
     if (!dock) {
       dock = document.createElement("div");
       dock.id = "floating-sync-dock";
-      dock.className = "fixed bottom-16 sm:bottom-5 right-3 sm:right-6 z-40 flex items-center gap-2 sm:gap-2.5 bg-slate-900/95 backdrop-blur-md text-white px-3 sm:px-3.5 py-2 rounded-2xl shadow-xl border border-slate-700/80 transition-all duration-300";
+      dock.className = "hidden md:flex fixed bottom-5 right-6 z-40 items-center gap-2.5 bg-slate-900/95 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl shadow-xl border border-slate-700/80 transition-all duration-300";
       dock.innerHTML = `
         <div class="flex items-center gap-2 text-xs font-semibold cursor-pointer" onclick="window.acsApp && window.acsApp.syncNow()" title="Click to view live cloud sync status">
           <span id="floating-sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] transition-all"></span>
@@ -8596,54 +8596,55 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       <div class="space-y-6 animate-fade-in">
         <!-- Store Master Banner & Hero Profile -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="relative h-64 bg-slate-800">
+          <div class="relative h-48 sm:h-64 bg-slate-800">
             <img id="store-detail-hero-img" src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover opacity-85" />
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/40 to-transparent"></div>
-            
-            <div class="absolute top-4 right-4 flex items-center gap-2 flex-wrap justify-end">
-              <button onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fa fa-globe text-teal-200"></i> Custom Domain
-              </button>
-              <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fa fa-calculator"></i> Dispense Rx POS
-              </button>
-              <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-1.5 rounded-xl text-xs font-black shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fa fa-globe"></i> View Live Hosted Website
-              </button>
-              <button onclick="window.acsApp.openEditStoreModal('${store.id}')" class="bg-white/90 hover:bg-white text-slate-800 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-md backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fa fa-pencil"></i> Edit Store Info
-              </button>
-              <button onclick="window.print()" class="bg-slate-900/80 hover:bg-slate-900 text-white border border-white/20 px-3 py-1.5 rounded-xl text-xs font-semibold shadow backdrop-blur transition flex items-center gap-1.5 cursor-pointer">
-                <i class="fa fa-print"></i> Print Dossier
-              </button>
-            </div>
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/35 to-transparent"></div>
 
-            <div class="absolute bottom-5 left-6 right-6 text-white flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="absolute bottom-3 sm:bottom-5 left-4 sm:left-6 right-4 sm:right-6 text-white flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-4">
               <div>
-                <div class="flex items-center gap-2 mb-1.5">
-                  <span class="bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="bg-emerald-500 text-white text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
                     <i class="fa fa-shield"></i> UP FSDA Verified
                   </span>
-                  ${store.is24x7 ? `<span class="bg-amber-500 text-slate-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full">24x7 Service</span>` : ''}
+                  ${store.is24x7 ? `<span class="bg-amber-500 text-slate-900 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full">24x7 Service</span>` : ''}
                 </div>
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">${store.name}</h1>
-                <p class="text-slate-200 text-xs md:text-sm mt-1 flex items-center gap-2">
+                <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight leading-tight">${store.name}</h1>
+                <p class="text-slate-200 text-[11px] sm:text-sm mt-0.5 flex items-center gap-1.5">
                   <i class="fa fa-map-marker text-amber-400"></i> ${store.address}
                 </p>
               </div>
 
-              <div class="bg-black/40 backdrop-blur-md px-4 py-3 rounded-xl border border-white/10 flex items-center gap-4 text-xs">
+              <div class="bg-black/45 backdrop-blur-md px-3 py-2 rounded-xl border border-white/10 inline-flex items-center gap-3 text-[11px] sm:text-xs self-start md:self-auto">
                 <div>
-                  <span class="text-slate-300 block">Helpline:</span>
+                  <span class="text-slate-300 block text-[9px] sm:text-[10px]">Helpline</span>
                   <a href="tel:${store.phone}" class="font-bold text-white hover:underline">${store.phone}</a>
                 </div>
-                <div class="h-6 w-px bg-white/20"></div>
+                <div class="h-5 w-px bg-white/20"></div>
                 <div>
-                  <span class="text-slate-300 block">Store ID:</span>
+                  <span class="text-slate-300 block text-[9px] sm:text-[10px]">Store ID</span>
                   <span class="font-mono font-bold text-amber-400">${store.id.toUpperCase()}</span>
                 </div>
               </div>
             </div>
+          </div>
+
+          <!-- Clean Owner Quick Action Toolbar (Below Hero Photo — Zero Overlap) -->
+          <div class="p-2.5 sm:p-3 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+            <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="col-span-2 sm:col-span-1 bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-2 rounded-xl text-xs font-black shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-globe"></i> View Live Hosted Website
+            </button>
+            <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-calculator"></i> Dispense Rx POS
+            </button>
+            <button onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-globe text-teal-200"></i> Custom Domain
+            </button>
+            <button onclick="window.acsApp.openEditStoreModal('${store.id}')" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-pencil text-[#135c7e]"></i> Edit Store Info
+            </button>
+            <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-print"></i> Print Dossier
+            </button>
           </div>
 
           <!-- Storefront Multi-Photo Mini-Gallery Bar -->
@@ -8676,24 +8677,24 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
 
           <!-- Quick Metrics Bar -->
-          <div class="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-100 bg-slate-50/50 p-4 border-t border-slate-100">
-            <div class="p-3 text-center">
-              <span class="text-xs text-slate-500 block font-medium">Pharmacists on Duty</span>
-              <span class="text-xl font-bold text-[#135c7e]">${regPharmacistsCount} Registered</span>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 bg-slate-50/70 p-2.5 sm:p-4 border-t border-slate-100">
+            <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-center">
+              <span class="text-[10px] sm:text-xs text-slate-500 block font-medium">Pharmacists</span>
+              <span class="text-base sm:text-xl font-bold text-[#135c7e]">${regPharmacistsCount} Registered</span>
             </div>
-            <div class="p-3 text-center">
-              <span class="text-xs text-slate-500 block font-medium">Medicine Inventory</span>
-              <span class="text-xl font-bold text-emerald-600">${store.stocks.length} SKUs Listed</span>
+            <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-center">
+              <span class="text-[10px] sm:text-xs text-slate-500 block font-medium">Inventory</span>
+              <span class="text-base sm:text-xl font-bold text-emerald-600">${store.stocks.length} SKUs</span>
             </div>
-            <div class="p-3 text-center">
-              <span class="text-xs text-slate-500 block font-medium">Inventory Alerts</span>
-              <span class="text-xl font-bold ${lowStockCount > 0 ? 'text-rose-600' : 'text-slate-700'}">
-                ${lowStockCount} Low / Alert
+            <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-center">
+              <span class="text-[10px] sm:text-xs text-slate-500 block font-medium">Alerts</span>
+              <span class="text-base sm:text-xl font-bold ${lowStockCount > 0 ? 'text-rose-600' : 'text-slate-700'}">
+                ${lowStockCount} Low
               </span>
             </div>
-            <div class="p-3 text-center">
-              <span class="text-xs text-slate-500 block font-medium">Current Month Sales</span>
-              <span class="text-xl font-bold text-blue-800 ${this.financialsVisible ? '' : 'privacy-blur'}" onclick="window.acsApp.toggleFinancialPrivacy()">
+            <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-center">
+              <span class="text-[10px] sm:text-xs text-slate-500 block font-medium">Month Sales</span>
+              <span class="text-base sm:text-xl font-bold text-blue-800 ${this.financialsVisible ? '' : 'privacy-blur'}" onclick="window.acsApp.toggleFinancialPrivacy()">
                 ₹ ${store.revenueData.monthlyGross.toLocaleString('en-IN')}
               </span>
             </div>
@@ -9375,59 +9376,61 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     }).length;
 
     return `
-      <div class="space-y-6 animate-fade-in">
+      <div class="space-y-4 sm:space-y-6 animate-fade-in">
         <!-- Stock Top Management Bar -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
           <div>
             <div class="flex items-center gap-2.5">
-              <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-teal-50 text-[#135c7e] font-black text-lg shadow-xs">
+              <span class="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-50 text-[#135c7e] font-black text-base sm:text-lg shadow-xs flex-shrink-0">
                 <i class="fa fa-cubes"></i>
               </span>
               <div>
-                <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">
-                  Medicine Stock & Inventory Register
-                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-teal-100 text-[#135c7e] font-bold">Fast Cashier Counter</span>
+                <h2 class="text-base sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                  <span>Medicine Stock &amp; Inventory</span>
+                  <span class="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-teal-100 text-[#135c7e] font-bold">Fast Cashier</span>
                 </h2>
-                <p class="text-xs text-slate-500 mt-0.5">
-                  Live inventory for <strong>${store.name}</strong> • Buying Cost (CP) & Selling Price (MRP) with zero profit/margin disclosure.
+                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                  Live inventory for <strong>${store.name}</strong> • Edit Stock, CP &amp; MRP directly.
                 </p>
               </div>
             </div>
           </div>
 
-          <!-- Main Action Buttons -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-smart-import" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition">
-              <i class="fa fa-file-excel-o"></i> Smart Excel / CSV Import
-            </button>
-            <button id="btn-sample-template" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold transition" title="Download Standard Wholesale Stock Excel/CSV Template">
-              <i class="fa fa-download text-teal-600"></i> Sample Template
-            </button>
-            <button id="btn-barcode-scan-top" class="inline-flex items-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 px-3 py-2 rounded-xl text-xs font-bold transition">
-              <i class="fa fa-barcode text-purple-600"></i> Scan Box / Barcode
-            </button>
-            <button id="btn-manage-racks" class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-3 py-2 rounded-xl text-xs font-bold transition">
-              <i class="fa fa-th-large text-blue-600"></i> Racks (${existingRacks.length})
-            </button>
-            <button id="btn-customize-columns" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold transition">
-              <i class="fa fa-columns"></i> Columns
-            </button>
-            <button onclick="window.acsApp.openReorderPoModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-sm transition">
-              <i class="fa fa-file-text-o"></i> PO Draft
-            </button>
-            <button onclick="window.acsApp.openBulkPriceModal()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-xl text-xs font-black shadow-sm transition">
-              <i class="fa fa-calculator"></i> Bulk Prices
-            </button>
-            <button onclick="window.acsApp.syncNow()" class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition" title="Push & Pull live stock and price updates across all phones, tablets, and computers">
-              <i class="fa fa-refresh text-emerald-600"></i> Sync All Devices
-            </button>
-            <button id="btn-export-csv" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold transition">
-              <i class="fa fa-download"></i> Export CSV
-            </button>
+          <!-- Clean Organized Action Buttons -->
+          <div class="space-y-2">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+              <button id="btn-add-medicine" class="inline-flex items-center justify-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3 py-2 rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
+                <i class="fa fa-plus"></i> Add Medicine
+              </button>
+              <button id="btn-smart-import" class="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
+                <i class="fa fa-file-excel-o"></i> Excel Import
+              </button>
+              <button id="btn-barcode-scan-top" class="inline-flex items-center justify-center gap-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer">
+                <i class="fa fa-barcode text-purple-600"></i> Scan
+              </button>
+              <button id="btn-manage-racks" class="inline-flex items-center justify-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer">
+                <i class="fa fa-th-large text-blue-600"></i> Racks (${existingRacks.length})
+              </button>
+              <button onclick="window.acsApp.openBulkPriceModal()" class="inline-flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-slate-950 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-black shadow-2xs transition cursor-pointer">
+                <i class="fa fa-calculator"></i> Bulk Prices
+              </button>
+              <button onclick="window.acsApp.openReorderPoModal()" class="inline-flex items-center justify-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold shadow-2xs transition cursor-pointer">
+                <i class="fa fa-file-text-o"></i> PO Draft
+              </button>
+              <button id="btn-customize-columns" class="inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer">
+                <i class="fa fa-columns"></i> Columns
+              </button>
+              <button onclick="window.acsApp.syncNow()" class="inline-flex items-center justify-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer" title="Push & Pull live stock and price updates across all phones, tablets, and computers">
+                <i class="fa fa-refresh text-emerald-600"></i> Sync All Devices
+              </button>
+              <button id="btn-export-csv" class="inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer">
+                <i class="fa fa-download"></i> Export
+              </button>
+              <button id="btn-sample-template" class="inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer" title="Download Standard Wholesale Stock Excel/CSV Template">
+                <i class="fa fa-file-text text-teal-600"></i> Template
+              </button>
+            </div>
             <input type="file" id="csv-file-input" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden" />
-            <button id="btn-add-medicine" class="inline-flex items-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition">
-              <i class="fa fa-plus"></i> Add New Medicine
-            </button>
           </div>
         </div>
 
@@ -9460,8 +9463,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         ` : ''}
 
         <!-- Prominent Omni-Search with Voice Search & Barcode Quick-Scan (Point 2) -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5 sm:space-y-3">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
             <!-- Full-Featured Search with Mic & Barcode -->
             <div class="relative lg:col-span-6 flex items-center">
               <i class="fa fa-search absolute left-3.5 text-slate-400 text-xs"></i>
@@ -9501,33 +9504,27 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               </div>
             </div>
 
-            <!-- Schedule Select -->
-            <div class="lg:col-span-2">
-              <select id="stock-schedule-select" class="w-full py-2.5 px-3 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#135c7e] bg-white font-medium">
-                <option value="ALL" ${this.stockScheduleFilter === "ALL" ? "selected" : ""}>All Schedules (H, H1, X, OTC)</option>
-                <option value="Schedule H" ${this.stockScheduleFilter === "Schedule H" ? "selected" : ""}>Schedule H (Prescription)</option>
-                <option value="Schedule H1" ${this.stockScheduleFilter === "Schedule H1" ? "selected" : ""}>Schedule H1 (High Alert / Antibiotic)</option>
-                <option value="Schedule X" ${this.stockScheduleFilter === "Schedule X" ? "selected" : ""}>Schedule X (Narcotics)</option>
+            <!-- Schedule, Rack & Alert Filters (Compact 3-in-a-row on phones too) -->
+            <div class="lg:col-span-6 grid grid-cols-3 gap-1.5 sm:gap-3">
+              <select id="stock-schedule-select" class="w-full py-2 px-2 sm:px-3 text-[11px] sm:text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#135c7e] bg-white font-medium">
+                <option value="ALL" ${this.stockScheduleFilter === "ALL" ? "selected" : ""}>All Schedules</option>
+                <option value="Schedule H" ${this.stockScheduleFilter === "Schedule H" ? "selected" : ""}>Schedule H</option>
+                <option value="Schedule H1" ${this.stockScheduleFilter === "Schedule H1" ? "selected" : ""}>Schedule H1</option>
+                <option value="Schedule X" ${this.stockScheduleFilter === "Schedule X" ? "selected" : ""}>Schedule X</option>
                 <option value="OTC" ${this.stockScheduleFilter === "OTC" ? "selected" : ""}>OTC / General</option>
               </select>
-            </div>
 
-            <!-- Dynamic Rack / Bay Select -->
-            <div class="lg:col-span-2">
-              <select id="stock-rack-select" class="w-full py-2.5 px-3 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#135c7e] bg-white font-medium">
-                <option value="ALL" ${this.stockRackFilter === "ALL" ? "selected" : ""}>All Racks & Bays (${existingRacks.length})</option>
+              <select id="stock-rack-select" class="w-full py-2 px-2 sm:px-3 text-[11px] sm:text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#135c7e] bg-white font-medium">
+                <option value="ALL" ${this.stockRackFilter === "ALL" ? "selected" : ""}>All Racks (${existingRacks.length})</option>
                 ${existingRacks.map(rack => `
                   <option value="${rack}" ${this.stockRackFilter === rack ? "selected" : ""}>${rack}</option>
                 `).join("")}
               </select>
-            </div>
 
-            <!-- Stock Alert Select -->
-            <div class="lg:col-span-2">
-              <select id="stock-alert-select" class="w-full py-2.5 px-3 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#135c7e] bg-white font-medium">
-                <option value="ALL" ${this.stockAlertFilter === "ALL" ? "selected" : ""}>All Stock Alert Levels</option>
-                <option value="LOW_STOCK" ${this.stockAlertFilter === "LOW_STOCK" ? "selected" : ""}>Low Stock Critical (${lowStockCount})</option>
-                <option value="EXPIRING" ${this.stockAlertFilter === "EXPIRING" ? "selected" : ""}>Expiring &le; 90 Days (${expiringCount})</option>
+              <select id="stock-alert-select" class="w-full py-2 px-2 sm:px-3 text-[11px] sm:text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#135c7e] bg-white font-medium">
+                <option value="ALL" ${this.stockAlertFilter === "ALL" ? "selected" : ""}>All Alerts</option>
+                <option value="LOW_STOCK" ${this.stockAlertFilter === "LOW_STOCK" ? "selected" : ""}>Low (${lowStockCount})</option>
+                <option value="EXPIRING" ${this.stockAlertFilter === "EXPIRING" ? "selected" : ""}>Expiring (${expiringCount})</option>
               </select>
             </div>
           </div>
@@ -12352,9 +12349,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                         </button>
                       </div>
                     </div>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${st.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
-                      <span class="w-1.5 h-1.5 rounded-full ${st.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
-                      ${st.status}
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${(!st.status || st.status === 'Active') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
+                      <span class="w-1.5 h-1.5 rounded-full ${(!st.status || st.status === 'Active') ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                      ${st.status || 'Active'}
                     </span>
                   </div>
 
