@@ -3083,6 +3083,7 @@ class ACSApp {
                     </div>
                   </div>
                 </div>
+                </div>
 
                 <!-- Card Actions -->
                 <div class="p-4 bg-slate-50/80 border-t border-slate-100 flex flex-col gap-2">
@@ -3135,6 +3136,7 @@ class ACSApp {
                       <i class="fa fa-location-arrow text-rose-600"></i> Map
                     </a>
                   </div>
+                </div>
                 </div>
               </div>
             `;
@@ -3522,7 +3524,22 @@ class ACSApp {
 
             <div id="landing-admin-error" class="hidden text-rose-600 text-[11px] font-medium bg-rose-50 border border-rose-200 rounded p-2"></div>
 
-            <div class="pt-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
+            <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
+              <span>Aadhaar Number</span>
+              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold"><i class="fa fa-lock"></i> Owner Only</span>
+            </label>
+            <input type="text" id="staff-aadhaar-number" maxlength="14" placeholder="e.g. 1234 5678 9012" class="w-full px-3 py-2 border rounded-lg font-mono" />
+            <span class="text-[10px] text-slate-400">Private: visible only to pharmacy owner, never public</span>
+          </div>
+        </div>
+
+        <div class="pt-2">
               <button id="btn-submit-admin-login" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-xl shadow transition flex items-center justify-center gap-2">
                 <i class="fa fa-shield"></i>
                 <span>Authorize & Login as Regulatory Admin</span>
@@ -3906,6 +3923,7 @@ class ACSApp {
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
 
               <!-- Multi-Photo Gallery Showcase Strip -->
@@ -3927,6 +3945,7 @@ class ACSApp {
                       </button>
                     `).join("")}
                   </div>
+                </div>
                 </div>
 
                 <div class="flex items-center gap-2">
@@ -4087,6 +4106,7 @@ class ACSApp {
                     </div>
                   </div>
                 </div>
+                </div>
 
                 <!-- Statutory Staff & Qualified Dispenser Personnel Roster (Tabular on Desktop, Optimized Cards on Phones) -->
                 <div id="hosted-store-staff-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4 ${this.mobileHostedSection === 'store' ? 'block' : 'hidden sm:block'}">
@@ -4208,6 +4228,7 @@ class ACSApp {
                     }).join("")}
                   </div>
                 </div>
+                </div>
 
                 <!-- Customer Bill & Price Verification Banner -->
                 <div id="hosted-bill-verification-banner" class="p-6 rounded-3xl bg-gradient-to-r from-teal-900 via-[#135c7e] to-slate-900 text-white shadow-lg flex flex-col lg:flex-row items-center justify-between gap-6 ${this.mobileHostedSection === 'pharmacist' ? 'block' : 'hidden sm:flex'}">
@@ -4228,6 +4249,7 @@ class ACSApp {
                       <i class="fa fa-search text-amber-300"></i> Search Medicine Below
                     </button>
                   </div>
+                </div>
                 </div>
 
                 <!-- Live Medicine Availability & Price Search Section -->
@@ -4344,6 +4366,7 @@ class ACSApp {
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
             </div>
           ` : `
@@ -4384,6 +4407,7 @@ class ACSApp {
                     ` : ''}
                   </div>
                 </div>
+                </div>
 
                 <!-- Real-time Statutory KPI Cards Bar -->
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6 pt-6 border-t border-teal-800/60 text-xs">
@@ -4412,6 +4436,7 @@ class ACSApp {
                     <span class="text-xl font-black text-amber-300 mt-0.5 block ${this.financialsVisible ? '' : 'privacy-blur'}">₹ ${(rev.monthRevenue || 0).toLocaleString('en-IN')}</span>
                   </div>
                 </div>
+                </div>
               </div>
 
               <!-- SECTION 1: MEDICINE STOCK & BATCH INVENTORY REGISTER -->
@@ -4435,6 +4460,7 @@ class ACSApp {
                     </button>
                     <input type="file" id="hosted-audit-csv-input" accept=".csv" class="hidden" />
                   </div>
+                </div>
                 </div>
 
                 <!-- Search & Filter Controls -->
@@ -4467,6 +4493,7 @@ class ACSApp {
                       <option value="EXPIRING" ${auditAlert === 'EXPIRING' ? 'selected' : ''}>Expiring Within 90 Days</option>
                     </select>
                   </div>
+                </div>
                 </div>
 
                 <!-- Full Comprehensive Audit Stock Table -->
@@ -4659,6 +4686,7 @@ class ACSApp {
                     Only qualified pharmacists with active registrations registered in the <strong>Uttar Pradesh Pharmacy Council (UPPC)</strong> registry are legally entitled to dispense prescription medications.
                   </div>
                 </div>
+                </div>
 
                 <!-- Staff Roster Cards Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -4691,6 +4719,18 @@ class ACSApp {
                             <span class="text-slate-500">Contact:</span>
                             <span class="font-mono text-slate-700">${st.phone}</span>
                           </div>
+                          ${st.address ? `
+                            <div class="flex items-start justify-between gap-2">
+                              <span class="text-slate-500 flex-shrink-0">Address:</span>
+                              <span class="text-slate-700 text-right break-words">${st.address}</span>
+                            </div>
+                          ` : ''}
+                          ${st.aadhaarNumber ? `
+                            <div class="flex items-center justify-between bg-amber-50/70 px-2 py-1 rounded border border-amber-200/70">
+                              <span class="text-amber-900 font-semibold flex items-center gap-1"><i class="fa fa-lock text-amber-600"></i> Aadhaar (Owner Only):</span>
+                              <span class="font-mono font-bold text-slate-800">${st.aadhaarNumber}</span>
+                            </div>
+                          ` : ''}
                         </div>
 
                         <div class="flex items-center justify-between border-t border-slate-200/70 pt-2 text-xs">
@@ -4752,6 +4792,7 @@ class ACSApp {
                     </table>
                   </div>
                 </div>
+                </div>
               </div>
 
               <!-- SECTION 3: PRIVATE FINANCIAL LEDGER & REVENUE INTELLIGENCE -->
@@ -4775,6 +4816,7 @@ class ACSApp {
                       <i class="fa fa-plus"></i> Record Daily Sales
                     </button>
                   </div>
+                </div>
                 </div>
 
                 <!-- Financial KPI Metric Cards -->
@@ -4811,6 +4853,7 @@ class ACSApp {
                     <span class="text-[11px] text-emerald-700 font-bold block mt-1"><i class="fa fa-check-circle"></i> GSTIN: ${store.gstin}</span>
                   </div>
                 </div>
+                </div>
 
                 <!-- Charts Row: Monthly Bar Chart & Payment Doughnut Chart -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -4833,6 +4876,7 @@ class ACSApp {
                       <canvas id="hosted-audit-payment-chart"></canvas>
                     </div>
                   </div>
+                </div>
                 </div>
 
                 <!-- Monthly Reconciliation History Table -->
@@ -5499,6 +5543,7 @@ Please confirm availability and pickup / delivery.`;
                     <span class="text-slate-300">•</span>
                     <span class="text-slate-500 truncate max-w-[140px]">${m.manufacturer}</span>
                   </div>
+                </div>
                 </div>
               </div>
 
@@ -8388,6 +8433,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                   </div>
                 </div>
+                </div>
 
                 <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5 flex-wrap">
                   <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1" title="Open live public website">
@@ -8908,6 +8954,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </button>
                   </div>
                 </div>
+                </div>
               `;
             }).join("")}
           </div>
@@ -8999,6 +9046,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       <i class="fa fa-globe text-teal-200"></i> Custom Domain
                     </button>
                   </div>
+                </div>
                 </div>
               `;
             })()}
@@ -9726,6 +9774,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       </button>
                     </div>
                   </div>
+                </div>
                 </div>
               `;
             }).join("")}
@@ -11858,6 +11907,21 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           <i class="fa fa-exclamation-triangle"></i> No item found with batch/code: "${code}"
         </div>
         <p class="text-[11px] text-amber-800">This batch does not exist in your pharmacy database yet.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
+            <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
+              <span>Aadhaar Number</span>
+              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold"><i class="fa fa-lock"></i> Owner Only</span>
+            </label>
+            <input type="text" id="staff-aadhaar-number" maxlength="14" placeholder="e.g. 1234 5678 9012" class="w-full px-3 py-2 border rounded-lg font-mono" />
+            <span class="text-[10px] text-slate-400">Private: visible only to pharmacy owner, never public</span>
+          </div>
+        </div>
+
         <div class="pt-2">
           <button onclick="window.acsApp.closeModal(); window.acsApp.openAddMedicineModalWithBatch('${code}');" class="px-4 py-2 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5">
             <i class="fa fa-plus"></i> Add New Medicine with this Batch
@@ -12248,7 +12312,14 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                   </div>
 
                   <!-- Real-Time Duty Attendance Status & Toggle -->
-                  <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+                  ${st.address || st.aadhaarNumber ? `
+                    <div class="text-[11px] space-y-1 bg-slate-50 p-2 rounded-lg border border-slate-200/70">
+                      ${st.address ? `<div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>` : ''}
+                      ${st.aadhaarNumber ? `<div class="text-amber-900 flex items-center justify-between"><span class="font-semibold flex items-center gap-1"><i class="fa fa-lock text-amber-600"></i> Aadhaar (Owner Only):</span> <span class="font-mono font-bold">${st.aadhaarNumber}</span></div>` : ''}
+                    </div>
+                  ` : ''}
+                <div class="flex items-center justify-between">
                     <div class="flex items-center gap-1.5">
                       ${st.isOnDuty ? `
                         <span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1">
@@ -12270,8 +12341,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </button>
                   </div>
                 </div>
+                </div>
 
-                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+                  ${st.address || st.aadhaarNumber ? `
+                    <div class="text-[11px] space-y-1 bg-slate-50 p-2 rounded-lg border border-slate-200/70">
+                      ${st.address ? `<div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>` : ''}
+                      ${st.aadhaarNumber ? `<div class="text-amber-900 flex items-center justify-between"><span class="font-semibold flex items-center gap-1"><i class="fa fa-lock text-amber-600"></i> Aadhaar (Owner Only):</span> <span class="font-mono font-bold">${st.aadhaarNumber}</span></div>` : ''}
+                    </div>
+                  ` : ''}
+                <div class="flex items-center justify-between">
                   <div class="flex items-center gap-1.5">
                     ${st.isAadhaarVerified ? `
                       <span class="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
@@ -12297,6 +12376,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       <i class="fa fa-trash"></i>
                     </button>
                   </div>
+                </div>
                 </div>
               </div>
             `;
@@ -13123,6 +13203,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </span>
                   </div>
                 </div>
+                </div>
 
                 <div class="space-y-1.5">
                   <label class="block text-xs font-bold text-slate-700">
@@ -13350,6 +13431,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
             </div>
 
@@ -13414,6 +13496,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       <i class="fa fa-check"></i> <span id="deploy-photo-size-text">Compressed &amp; ready</span>
                     </div>
                   </div>
+                </div>
                 </div>
               </div>
 
@@ -13538,6 +13621,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
             </div>
 
@@ -13573,6 +13657,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     <div class="font-bold text-slate-800">ORS Electrolyte Pouch</div>
                     <div class="text-[10px] text-slate-500">150 Sachets • WHO Formula</div>
                   </div>
+                </div>
                 </div>
               </div>
             </div>
@@ -13661,6 +13746,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                     <span class="text-[10px] text-slate-400 block">Remember this password or copy it after deploy.</span>
                   </div>
+                </div>
                 </div>
               </div>
             </div>
@@ -15977,6 +16063,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                     </div>
                   </div>
                 </div>
+                </div>
               `;
             }).join("")}
           </div>
@@ -16263,6 +16350,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                       <span class="text-[8px] font-bold text-slate-700 block mt-0.5 truncate">Clinical Ph.</span>
                     </button>
                   </div>
+                </div>
                 </div>
               ` : ''}
             </div>
@@ -17122,12 +17210,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Role / Designation *</label>
-            <select id="staff-role" class="w-full px-3 py-2 border rounded-lg">
+            <select id="staff-role" class="w-full px-3 py-2 border rounded-lg" onchange="const cw = document.getElementById('staff-role-custom-wrap'); const ci = document.getElementById('staff-role-custom'); if(this.value === '__custom__'){ cw.classList.remove('hidden'); ci.required = true; ci.focus(); } else { cw.classList.add('hidden'); ci.required = false; }">
               <option value="Chief Pharmacist">Chief Pharmacist</option>
               <option value="Registered Pharmacist">Registered Pharmacist</option>
               <option value="Assistant Pharmacist">Assistant Pharmacist</option>
               <option value="Billing & Inventory Desk">Billing & Inventory Desk</option>
+              <option value="__custom__">Other / Custom Designation (Type Manually)</option>
             </select>
+            <div id="staff-role-custom-wrap" class="hidden mt-2">
+              <input type="text" id="staff-role-custom" placeholder="Type custom role (e.g. Store Manager, Delivery Staff)" class="w-full px-3 py-2 border border-teal-300 rounded-lg bg-teal-50/30" />
+            </div>
           </div>
         </div>
 
@@ -17154,6 +17246,21 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
+            <input type="text" id="staff-address" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
+              <span>Aadhaar Number</span>
+              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold"><i class="fa fa-lock"></i> Owner Only</span>
+            </label>
+            <input type="text" id="staff-aadhaar-number" maxlength="14" placeholder="e.g. 1234 5678 9012" class="w-full px-3 py-2 border rounded-lg font-mono" />
+            <span class="text-[10px] text-slate-400">Private: visible only to pharmacy owner, never public</span>
+          </div>
+        </div>
+
         <div class="pt-2">
           <label class="inline-flex items-center gap-2 text-slate-700">
             <input type="checkbox" id="staff-aadhaar" checked class="rounded text-[#135c7e]" />
@@ -17173,10 +17280,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     document.getElementById("form-add-staff").onsubmit = (e) => {
       e.preventDefault();
       const store = this.getCurrentStore();
+      const roleSelect = document.getElementById("staff-role").value;
+      const customRole = (document.getElementById("staff-role-custom")?.value || "").trim();
+      const finalRole = roleSelect === "__custom__" ? (customRole || "Staff Member") : roleSelect;
       const newStaff = {
         id: `st-${Date.now()}`,
         name: document.getElementById("staff-name").value,
-        role: document.getElementById("staff-role").value,
+        role: finalRole,
         avatarUrl: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80",
         avatar: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80",
         uppcRegNo: document.getElementById("staff-uppc").value || "N/A (Non-Technical)",
@@ -17185,6 +17295,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         validUpto: "2029-01-01",
         phone: document.getElementById("staff-phone").value,
         shift: document.getElementById("staff-shift").value,
+        address: (document.getElementById("staff-address")?.value || "").trim(),
+        aadhaarNumber: (document.getElementById("staff-aadhaar-number")?.value || "").trim(),
         isAadhaarVerified: document.getElementById("staff-aadhaar").checked,
         isOnDuty: false,
         status: "Active"
@@ -17208,6 +17320,14 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     const body = document.getElementById("modal-generic-body");
     if (!modal || !title || !body) return;
 
+    const presetRoles = [
+      "Chief Pharmacist",
+      "Registered Pharmacist",
+      "Assistant Pharmacist",
+      "Billing & Inventory Desk"
+    ];
+    const isCustomRole = st.role && !presetRoles.includes(st.role);
+
     title.innerHTML = `<i class="fa fa-pencil-square-o text-teal-700"></i> Edit Staff / Pharmacist: ${st.name}`;
     body.innerHTML = `
       <form id="form-edit-staff" class="space-y-4 text-xs">
@@ -17218,12 +17338,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Role / Designation *</label>
-            <select id="edit-staff-role" class="w-full px-3 py-2 border rounded-lg">
+            <select id="edit-staff-role" class="w-full px-3 py-2 border rounded-lg" onchange="const cw = document.getElementById('edit-staff-role-custom-wrap'); const ci = document.getElementById('edit-staff-role-custom'); if(this.value === '__custom__'){ cw.classList.remove('hidden'); ci.required = true; ci.focus(); } else { cw.classList.add('hidden'); ci.required = false; }">
               <option value="Chief Pharmacist" ${st.role === 'Chief Pharmacist' ? 'selected' : ''}>Chief Pharmacist</option>
               <option value="Registered Pharmacist" ${st.role === 'Registered Pharmacist' ? 'selected' : ''}>Registered Pharmacist</option>
               <option value="Assistant Pharmacist" ${st.role === 'Assistant Pharmacist' ? 'selected' : ''}>Assistant Pharmacist</option>
               <option value="Billing & Inventory Desk" ${st.role === 'Billing & Inventory Desk' ? 'selected' : ''}>Billing & Inventory Desk</option>
+              <option value="__custom__" ${isCustomRole ? 'selected' : ''}>Other / Custom Designation (Type Manually)</option>
             </select>
+            <div id="edit-staff-role-custom-wrap" class="${isCustomRole ? '' : 'hidden'} mt-2">
+              <input type="text" id="edit-staff-role-custom" value="${isCustomRole ? st.role : ''}" ${isCustomRole ? 'required' : ''} placeholder="Type custom role (e.g. Store Manager, Delivery Staff)" class="w-full px-3 py-2 border border-teal-300 rounded-lg bg-teal-50/30" />
+            </div>
           </div>
         </div>
 
@@ -17246,6 +17370,21 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Assigned Shift</label>
             <input type="text" id="edit-staff-shift" value="${st.shift || ''}" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Staff Address</label>
+            <input type="text" id="edit-staff-address" value="${st.address || ''}" placeholder="e.g. 42 Civil Lines, Deoria, UP" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
+              <span>Aadhaar Number</span>
+              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold"><i class="fa fa-lock"></i> Owner Only</span>
+            </label>
+            <input type="text" id="edit-staff-aadhaar-number" maxlength="14" value="${st.aadhaarNumber || ''}" placeholder="e.g. 1234 5678 9012" class="w-full px-3 py-2 border rounded-lg font-mono" />
+            <span class="text-[10px] text-slate-400">Private: visible only to pharmacy owner, never public</span>
           </div>
         </div>
 
@@ -17283,11 +17422,15 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     document.getElementById("form-edit-staff").onsubmit = (e) => {
       e.preventDefault();
       st.name = document.getElementById("edit-staff-name").value.trim();
-      st.role = document.getElementById("edit-staff-role").value;
+      const editRoleSelect = document.getElementById("edit-staff-role").value;
+      const editCustomRole = (document.getElementById("edit-staff-role-custom")?.value || "").trim();
+      st.role = editRoleSelect === "__custom__" ? (editCustomRole || "Staff Member") : editRoleSelect;
       st.uppcRegNo = document.getElementById("edit-staff-uppc").value.trim() || "N/A";
       st.qualification = document.getElementById("edit-staff-qual").value.trim() || "N/A";
       st.phone = document.getElementById("edit-staff-phone").value.trim();
       st.shift = document.getElementById("edit-staff-shift").value.trim();
+      st.address = (document.getElementById("edit-staff-address")?.value || "").trim();
+      st.aadhaarNumber = (document.getElementById("edit-staff-aadhaar-number")?.value || "").trim();
       st.status = document.getElementById("edit-staff-status").value;
       st.isAadhaarVerified = document.getElementById("edit-staff-aadhaar").checked;
 
