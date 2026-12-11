@@ -1760,34 +1760,24 @@ class ACSApp {
     }
 
     if (this.currentUser) {
-      // User is logged in as Akhileshwar Tripathi (Deoria Drug House)
       if (authContainer) {
         authContainer.innerHTML = `
-          <div class="flex items-center gap-2 sm:gap-2.5">
-            <button id="header-pwa-install-btn" onclick="window.acsApp.triggerPwaInstall()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 shadow-xs cursor-pointer transition" title="Install Progressive Web App on Phone / Desktop">
-              <i class="fa fa-download text-amber-300"></i> <span class="hidden sm:inline">Install</span> App
-            </button>
-            <button onclick="window.acsApp.syncNow()" class="cloud-sync-indicator inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30 border border-emerald-400/40 shadow-xs cursor-pointer transition" title="Live multi-device cloud synchronization active. Tap to force instant sync.">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> <span class="hidden sm:inline">Live Cloud</span> Synced
-            </button>
-            <button onclick="window.acsApp.showDeploymentPage()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-black bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-xs cursor-pointer transition" title="Deploy a new licensed pharmacy website">
-              <i class="fa fa-rocket text-slate-950"></i> <span class="hidden sm:inline">Deploy</span> New Store
-            </button>
-            <div class="bg-white/15 px-3 py-1.5 rounded-xl border border-white/20 text-xs text-right">
-              <span class="text-[10px] uppercase font-black text-amber-300 block flex items-center justify-end gap-1">
-                <i class="fa fa-hospital-o"></i> ${this.getCurrentStore() ? this.getCurrentStore().name : 'Deoria Drug House'}
+          <div class="flex items-center gap-2">
+            <div class="bg-white/10 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-xl border border-white/15 text-right max-w-[170px] sm:max-w-none">
+              <span class="text-[9px] sm:text-[10px] uppercase font-black text-amber-300 block truncate">
+                ${this.getCurrentStore() ? this.getCurrentStore().name : 'Deoria Drug House'}
               </span>
-              <span class="font-bold text-white text-[11px] sm:text-xs">
+              <span class="font-bold text-white text-[11px] block truncate">
                 <i class="fa fa-user-circle text-teal-200 mr-1"></i>${this.currentUser.name || 'Owner'}
               </span>
             </div>
             ${this.activeTab === 'landing' ? `
-              <button onclick="window.acsApp.switchTab('store-detail')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow" title="Open Store Management Portal">
-                <i class="fa fa-dashboard"></i> Store Dashboard
+              <button onclick="window.acsApp.switchTab('store-detail')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1 shadow-sm cursor-pointer" title="Open Store Management Portal">
+                <i class="fa fa-dashboard"></i> <span class="hidden sm:inline">Dashboard</span>
               </button>
             ` : ''}
-            <button onclick="window.acsApp.logout()" class="bg-rose-600/90 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow">
-              <i class="fa fa-sign-out"></i> Logout
+            <button onclick="window.acsApp.logout()" class="bg-rose-600/90 hover:bg-rose-600 text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+              <i class="fa fa-sign-out"></i> <span class="hidden sm:inline">Logout</span>
             </button>
           </div>
         `;
@@ -1803,22 +1793,16 @@ class ACSApp {
         }
       }
     } else {
-      // Guest / Not logged in: Show live status & single Pharmacist Login button
       if (authContainer) {
         authContainer.innerHTML = `
           <div class="flex items-center gap-2">
-            <button id="header-pwa-install-btn" onclick="window.acsApp.triggerPwaInstall()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 shadow-xs cursor-pointer transition" title="Install Progressive Web App on Phone / Desktop">
-              <i class="fa fa-download text-amber-300"></i> <span class="hidden sm:inline">Install</span> App
+            <button onclick="window.acsApp.showDeploymentPage()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-black bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-sm cursor-pointer transition" title="Deploy your verified pharmacy website live in 60 seconds">
+              <i class="fa fa-rocket"></i>
+              <span class="whitespace-nowrap">Deploy<span class="hidden sm:inline"> Website</span></span>
             </button>
-            <button onclick="window.acsApp.syncNow()" class="cloud-sync-indicator inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 text-white hover:bg-white/20 border border-white/20 shadow-xs cursor-pointer transition" title="Live network sync. Tap to refresh">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live Synced
-            </button>
-            <button onclick="window.acsApp.showDeploymentPage()" class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-md border border-emerald-300/40 cursor-pointer transition transform hover:scale-[1.02]" title="Deploy your verified pharmacy website live in 60 seconds">
-              <i class="fa fa-rocket text-slate-950"></i>
-              <span>Deploy Pharmacy Website</span>
-            </button>
-            <button onclick="window.acsApp.openLoginModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-black shadow-md transition flex items-center gap-1.5">
-              <i class="fa fa-lock"></i> Pharmacist Login
+            <button onclick="window.acsApp.openLoginModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-black shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa fa-lock"></i>
+              <span class="whitespace-nowrap"><span class="hidden sm:inline">Pharmacist </span>Login</span>
             </button>
           </div>
         `;
