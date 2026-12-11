@@ -452,10 +452,10 @@ try {
   if (pharmacistCatalog.includes('>Free<')) {
     throw new Error('Wholesale Free header should not be present in public catalog even for logged-in pharmacist');
   }
-  // Instead verify Free Scheme is present in Owner Portal
+  // Verify Store Portal links to Medicine Stocks where Free Scheme is managed
   const ownerDetailHtml = app.getStoreDetailViewHtml(currentStore);
-  if (!ownerDetailHtml.includes('Free Scheme')) {
-    throw new Error('Free Scheme column missing from Owner Portal medicine table');
+  if (!ownerDetailHtml.includes('Open Medicine Stocks')) {
+    throw new Error('Open Medicine Stocks shortcut missing from Store Portal');
   }
   app.currentUser = null;
 
@@ -895,16 +895,13 @@ try {
     throw new Error('Owner mobile bottom bar missing Portal shortcut!');
   }
 
-  // 3. Centralized Owner Portal SKU Management & Per-Medicine Editor
+  // 3. Centralized Owner Portal Quick SKU & Medicine Stocks Shortcut
   const ownerDetailViewHtml = app.getStoreDetailViewHtml(currentStore);
-  if (!ownerDetailViewHtml.includes('Active Medicine SKUs &amp; Per-Medicine Data Editor') && !ownerDetailViewHtml.includes('Active Medicine SKUs & Per-Medicine Data Editor')) {
-    throw new Error('Owner Portal missing Active Medicine SKUs & Per-Medicine Data Editor!');
-  }
   if (!ownerDetailViewHtml.includes('+ Add New Medicine SKU')) {
     throw new Error('Owner Portal missing + Add New Medicine SKU button!');
   }
-  if (!ownerDetailViewHtml.includes('openEditMedicineModal') || !ownerDetailViewHtml.includes('deleteMedicine')) {
-    throw new Error('Owner Portal missing inline Edit and Delete medicine actions!');
+  if (!ownerDetailViewHtml.includes("switchTab('stocks')")) {
+    throw new Error('Owner Portal missing Medicine Stocks shortcut!');
   }
   console.log('Authenticated Owner experience verified: Clean public storefront, with SKU CRUD & multi-photos centralized in Owner Portal!');
 
@@ -1259,11 +1256,8 @@ try {
     throw new Error('Edit buttons or Googlebot leaked into hosted storefront!');
   }
 
-  // Test 6: Verify Owner Portal contains the Active Medicine SKUs & Per-Medicine Editor and Photo Suite
+  // Test 6: Verify Owner Portal contains SKU shortcut and Photo Suite
   const ownerPortalHtml = app.getStoreDetailViewHtml(deployedStore);
-  if (!ownerPortalHtml.includes('Active Medicine SKUs &amp; Per-Medicine Data Editor') && !ownerPortalHtml.includes('Active Medicine SKUs & Per-Medicine Data Editor')) {
-    throw new Error('Owner Portal missing Active Medicine SKUs & Per-Medicine Data Editor!');
-  }
   if (!ownerPortalHtml.includes('+ Add New Medicine SKU')) {
     throw new Error('Owner Portal missing + Add New Medicine SKU button!');
   }

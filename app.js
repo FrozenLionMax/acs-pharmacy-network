@@ -8588,162 +8588,106 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       return `<div class="p-8 text-center bg-white rounded-xl">No store selected.</div>`;
     }
 
-    const regPharmacistsCount = store.staff.filter((s) => s.uppcRegNo && s.uppcRegNo.startsWith("UPPC")).length;
-    const lowStockCount = store.stocks.filter((m) => m.quantity <= (m.minAlertThreshold || 20)).length;
     const gallery = this.ensureStoreGallery(store);
+    const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
+    const subdomainUrl = `https://${activeSubdomain}.drugs.systems`;
 
     return `
-      <div class="space-y-6 animate-fade-in">
+      <div class="space-y-3.5 sm:space-y-4 animate-fade-in">
         <!-- Store Master Banner & Hero Profile -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="relative h-48 sm:h-64 bg-slate-800">
+          <div class="relative h-40 sm:h-52 bg-slate-800">
             <img id="store-detail-hero-img" src="${store.photoUrl}" alt="${store.name}" class="w-full h-full object-cover opacity-85" />
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/35 to-transparent"></div>
 
-            <div class="absolute bottom-3 sm:bottom-5 left-4 sm:left-6 right-4 sm:right-6 text-white flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-4">
+            <div class="absolute bottom-3 sm:bottom-4 left-3.5 sm:left-5 right-3.5 sm:right-5 text-white flex flex-col md:flex-row md:items-end justify-between gap-2">
               <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="bg-emerald-500 text-white text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
                     <i class="fa fa-shield"></i> UP FSDA Verified
                   </span>
-                  ${store.is24x7 ? `<span class="bg-amber-500 text-slate-900 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full">24x7 Service</span>` : ''}
+                  ${store.is24x7 ? `<span class="bg-amber-500 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-full">24x7</span>` : ''}
                 </div>
-                <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight leading-tight">${store.name}</h1>
-                <p class="text-slate-200 text-[11px] sm:text-sm mt-0.5 flex items-center gap-1.5">
+                <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-tight">${store.name}</h1>
+                <p class="text-slate-200 text-[11px] sm:text-xs mt-0.5 flex items-center gap-1.5">
                   <i class="fa fa-map-marker text-amber-400"></i> ${store.address}
                 </p>
               </div>
 
-              <div class="bg-black/45 backdrop-blur-md px-3 py-2 rounded-xl border border-white/10 inline-flex items-center gap-3 text-[11px] sm:text-xs self-start md:self-auto">
+              <div class="bg-black/45 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10 inline-flex items-center gap-3 text-[11px] self-start md:self-auto">
                 <div>
-                  <span class="text-slate-300 block text-[9px] sm:text-[10px]">Helpline</span>
+                  <span class="text-slate-300 block text-[9px]">Helpline</span>
                   <a href="tel:${store.phone}" class="font-bold text-white hover:underline">${store.phone}</a>
                 </div>
                 <div class="h-5 w-px bg-white/20"></div>
                 <div>
-                  <span class="text-slate-300 block text-[9px] sm:text-[10px]">Store ID</span>
+                  <span class="text-slate-300 block text-[9px]">Store ID</span>
                   <span class="font-mono font-bold text-amber-400">${store.id.toUpperCase()}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Clean Owner Quick Action Toolbar (Below Hero Photo — Zero Overlap) -->
-          <div class="p-2.5 sm:p-3 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- Clean Owner Quick Action Toolbar -->
+          <div class="p-2.5 sm:p-3 bg-slate-50 border-t border-slate-200 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
             <button onclick="window.acsApp.viewHostedWebsite('${store.id}')" class="col-span-2 sm:col-span-1 bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-2 rounded-xl text-xs font-black shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa fa-globe"></i> View Live Hosted Website
+              <i class="fa fa-globe"></i> View Live Website
             </button>
             <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa fa-calculator"></i> Dispense Rx POS
             </button>
-            <button onclick="window.acsApp.openCustomDomainModal('${store.id}')" class="bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa fa-globe text-teal-200"></i> Custom Domain
-            </button>
             <button onclick="window.acsApp.openEditStoreModal('${store.id}')" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa fa-pencil text-[#135c7e]"></i> Edit Store Info
             </button>
-            <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <button onclick="window.print()" class="col-span-2 sm:col-span-1 bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa fa-print"></i> Print Dossier
             </button>
           </div>
-
-          <!-- Storefront Multi-Photo Mini-Gallery Bar -->
-          <div class="p-3 bg-slate-900 border-t border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div class="flex items-center gap-2 overflow-x-auto py-0.5">
-              <span class="text-amber-400 font-bold text-[11px] uppercase tracking-wider flex items-center gap-1 flex-shrink-0">
-                <i class="fa fa-camera"></i> Photos (${gallery.length}):
-              </span>
-              <div class="flex items-center gap-1.5 overflow-x-auto">
-                ${gallery.map((p, idx) => `
-                  <button 
-                    type="button" 
-                    onclick="window.acsApp.switchStoreHeroPhoto('${store.id}', '${p.url}')" 
-                    class="group relative w-14 h-9 rounded-md overflow-hidden border-2 ${p.url === store.photoUrl ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-white/20 hover:border-white'} flex-shrink-0 transition cursor-pointer"
-                    title="${p.title || 'Photo ' + (idx + 1)}"
-                  >
-                    <img src="${p.url}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" />
-                  </button>
-                `).join("")}
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="window.acsApp.openManageStorePhotosModal('${store.id}')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-[11px] transition inline-flex items-center gap-1">
-                <i class="fa fa-plus-circle text-amber-400"></i> Manage Photos
-              </button>
-              <button onclick="window.acsApp.openPhotoStudioModal('store-primary', '${store.id}', '${store.photoUrl}')" class="px-2.5 py-1 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-lg font-bold text-[11px] transition inline-flex items-center gap-1">
-                <i class="fa fa-crop text-amber-300"></i> Crop / Look
-              </button>
-            </div>
-          </div>
-
-          <!-- Quick Metrics Bar -->
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 bg-slate-50/70 p-2.5 sm:p-4 border-t border-slate-100">
-            <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-center">
-              <span class="text-[10px] sm:text-xs text-slate-500 block font-medium">Pharmacists</span>
-              <span class="text-base sm:text-xl font-bold text-[#135c7e]">${regPharmacistsCount} Registered</span>
-            </div>
-            <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-center">
-              <span class="text-[10px] sm:text-xs text-slate-500 block font-medium">Inventory</span>
-              <span class="text-base sm:text-xl font-bold text-emerald-600">${store.stocks.length} SKUs</span>
-            </div>
-            <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-center">
-              <span class="text-[10px] sm:text-xs text-slate-500 block font-medium">Alerts</span>
-              <span class="text-base sm:text-xl font-bold ${lowStockCount > 0 ? 'text-rose-600' : 'text-slate-700'}">
-                ${lowStockCount} Low
-              </span>
-            </div>
-            <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-center">
-              <span class="text-[10px] sm:text-xs text-slate-500 block font-medium">Month Sales</span>
-              <span class="text-base sm:text-xl font-bold text-blue-800 ${this.financialsVisible ? '' : 'privacy-blur'}" onclick="window.acsApp.toggleFinancialPrivacy()">
-                ₹ ${store.revenueData.monthlyGross.toLocaleString('en-IN')}
-              </span>
-            </div>
-          </div>
         </div>
 
-        <!-- Live Public Web Address Strip at Top of Store Detail -->
-        ${(() => {
-          const activeSubdomain = store.subdomain || (store.slugAliases && store.slugAliases.find(a => a && a.length <= 25 && !a.startsWith("pharmacy-") && a !== store.slug && !a.includes("."))) || (store.slug && store.slug.split("-")[0]) || "store";
-          const subdomainUrl = `https://${activeSubdomain}.drugs.systems`;
-          return `
-            <div class="p-3 sm:p-4 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2 flex-wrap min-w-0">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
-                <span class="text-[11px] font-black uppercase tracking-wider text-teal-950" title="Branded Subdomain">Live Web Address:</span>
-                <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono font-black text-[#135c7e] hover:underline bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-2xs transition flex items-center gap-1.5 select-all truncate max-w-full">
-                  <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
-                </a>
-              </div>
-
-              <button 
-                type="button" 
-                onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
-                class="self-start sm:self-auto px-3.5 py-1.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                title="Edit Domain"
-              >
-                <i class="fa fa-globe text-teal-200"></i> Custom Domain
-              </button>
-            </div>
-          `;
-        })()}
-
-        <!-- Prescription Dispensing POS Simulator & Digital Bill Generator Banner -->
-        <div class="bg-gradient-to-r from-teal-900 via-[#135c7e] to-slate-900 text-white p-3.5 sm:p-5 rounded-2xl shadow-md border border-teal-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 class="text-sm sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
-              <i class="fa fa-calculator text-amber-400"></i> Prescription POS &amp; Cash Memo
-            </h3>
-            <p class="text-[11px] sm:text-xs text-teal-100 mt-0.5">
-              Dispense Rx, auto-deduct stock &amp; print GST tax invoice.
-            </p>
+        <!-- Live Public Web Address & Custom Domain (Single Clean Strip) -->
+        <div class="p-3 sm:p-3.5 bg-gradient-to-r from-teal-50 via-slate-50 to-indigo-50 rounded-2xl border border-teal-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
+            <span class="text-[11px] font-black uppercase tracking-wider text-teal-950" title="Branded Subdomain">Live Web Address:</span>
+            <a href="${subdomainUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono font-black text-[#135c7e] hover:underline bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-2xs transition flex items-center gap-1.5 select-all truncate max-w-full">
+              <i class="fa fa-globe text-teal-600"></i> ${subdomainUrl}
+            </a>
           </div>
-          <button onclick="window.acsApp.openPosDispensingModal('${store.id}')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-4 py-2 rounded-xl text-xs shadow transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer">
-            <i class="fa fa-plus-circle"></i> Launch POS
+
+          <button 
+            type="button" 
+            onclick="window.acsApp.openCustomDomainModal('${store.id}')" 
+            class="self-start sm:self-auto px-3.5 py-1.5 bg-gradient-to-r from-teal-700 to-[#135c7e] hover:from-teal-800 hover:to-[#0f4b67] text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            title="Edit Domain"
+          >
+            <i class="fa fa-globe text-teal-200"></i> Custom Domain
           </button>
         </div>
 
+        <!-- Medicine Inventory Quick Actions Bar (Full Table lives in Medicine Stocks tab) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-teal-50 text-[#135c7e] flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
+              <i class="fa fa-medkit"></i>
+            </span>
+            <div>
+              <h3 class="font-extrabold text-slate-900 text-sm">Medicine Inventory &amp; Billing</h3>
+              <p class="text-[11px] text-slate-500">Add or edit medicines in the Medicine Stocks tab, or launch Rx POS.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:flex items-center gap-2">
+            <button onclick="window.acsApp.openAddMedicineModal()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa fa-plus-circle text-amber-300"></i> + Add New Medicine SKU
+            </button>
+            <button onclick="window.acsApp.switchTab('stocks')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer">
+              <i class="fa fa-cubes text-teal-700"></i> Open Medicine Stocks &rarr;
+            </button>
+          </div>
+        </div>
+
         <!-- Incoming Patient Prescriptions (Digital Rx Queue) -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-6 space-y-3 sm:space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-2.5 sm:space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
@@ -8827,216 +8771,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           `}
         </div>
 
-        <!-- Active Medicine SKUs & Per-Medicine Data Editor Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-teal-50 text-[#135c7e] flex items-center justify-center font-bold text-sm shadow-2xs flex-shrink-0">
-                <i class="fa fa-medkit"></i>
-              </span>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Active Medicine SKUs &amp; Per-Medicine Data Editor</h3>
-                <span class="stock-sku-count-badge px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
-                  ${store.stocks.length} SKUs
-                </span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:flex items-center gap-2">
-              <button onclick="window.acsApp.openAddMedicineModal()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                <i class="fa fa-plus-circle text-amber-300"></i> + Add New Medicine SKU
-              </button>
-              <button onclick="window.acsApp.switchTab('stocks')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer">
-                <i class="fa fa-cubes text-teal-700"></i> Full Stock Register &rarr;
-              </button>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 text-xs">
-            <span class="font-bold text-slate-600 flex items-center gap-1.5 text-[11px]">
-              <i class="fa fa-table text-[#135c7e]"></i> ${store.stocks.length} SKUs • Pinch or tap Zoom to adjust view
-            </span>
-            ${this.getTableZoomToolbarHtml({ showViewToggle: true })}
-          </div>
-
-          <!-- Quick Owner Medicine Table (Desktop & One-Page Fit on Mobile) -->
-          <div class="${this.stockViewMode === 'cards' ? 'hidden ' : ''}acs-fit-table-outer rounded-xl border border-slate-200" data-min-width="960">
-            <div class="acs-fit-table-inner">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100/90 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
-                  <th class="py-2.5 px-2.5 min-w-[155px]">Medicine / Brand</th>
-                  <th class="py-2.5 px-2 min-w-[130px]">Generic Salt</th>
-                  <th class="py-2.5 px-2 min-w-[75px]">Category</th>
-                  <th class="py-2.5 px-2 min-w-[105px]">Batch &amp; Expiry</th>
-                  <th class="py-2.5 px-2 min-w-[85px] text-center">In Stock</th>
-                  <th class="py-2.5 px-2 min-w-[85px] text-right">Cost Price (CP)</th>
-                  <th class="py-2.5 px-2 min-w-[90px] text-right">Retail MRP</th>
-                  <th class="py-2.5 px-2 min-w-[70px] text-center">Free Scheme</th>
-                  <th class="py-2.5 px-2 min-w-[75px]">Rack</th>
-                  <th class="py-2.5 px-2 text-center min-w-[95px]">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${store.stocks.map((m) => {
-                  const inStock = m.quantity > 0;
-                  const isLow = m.quantity <= (m.minAlertThreshold || 20);
-                  const isSchedH = m.schedule && m.schedule.includes("H");
-                  const freeScheme = this.formatFreeScheme(m.freeScheme);
-
-                  return `
-                    <tr data-stock-item="${m.id}" class="hover:bg-teal-50/20 transition">
-                      <td class="py-3 px-3.5">
-                        <strong data-stock-cell-name="${m.id}" class="font-extrabold text-slate-900 text-xs block">${m.name}</strong>
-                        <span data-stock-cell-mfg="${m.id}" class="text-[10px] text-slate-400 block">${m.manufacturer}</span>
-                      </td>
-                      <td data-stock-cell-salt="${m.id}" class="py-3 px-3 font-mono text-[11px] text-slate-700">
-                        ${m.saltName}
-                      </td>
-                      <td class="py-3 px-2.5">
-                        <span data-stock-cell-sched="${m.id}" class="px-2 py-0.5 rounded text-[10px] font-bold ${isSchedH ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
-                          ${m.schedule}
-                        </span>
-                      </td>
-                      <td class="py-3 px-3 font-mono text-[11px] text-slate-700">
-                        <span data-stock-cell-batch="${m.id}" class="font-bold">${m.batchNo}</span>
-                        <span data-stock-cell-exp="${m.id}" class="text-[10px] text-slate-400 block">${m.expiryDate}</span>
-                      </td>
-                      <td class="py-3 px-2.5 text-center">
-                        <span data-stock-cell-qty="${m.id}" class="font-bold font-mono text-xs px-2 py-0.5 rounded ${inStock ? (isLow ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-800') : 'bg-rose-100 text-rose-800'}">
-                          ${m.quantity} ${m.unit || 'Strips'}
-                        </span>
-                      </td>
-                      <td data-stock-cell-cp="${m.id}" class="py-3 px-2.5 text-right font-mono text-xs font-semibold text-slate-700">
-                        ₹ ${(m.purchaseRate || 0).toFixed(2)}
-                      </td>
-                      <td data-stock-cell-mrp="${m.id}" class="py-3 px-3 text-right font-mono text-xs font-black text-emerald-700">
-                        ₹ ${m.mrp.toFixed(2)}
-                      </td>
-                      <td class="py-3 px-2.5 text-center">
-                        <span data-stock-cell-free="${m.id}">
-                          ${(freeScheme && freeScheme !== '-') ? `
-                            <span class="px-2 py-0.5 rounded font-bold text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-mono">
-                              ${freeScheme}
-                            </span>
-                          ` : `<span class="text-slate-300 font-mono">-</span>`}
-                        </span>
-                      </td>
-                      <td class="py-3 px-2.5 font-mono text-xs text-slate-600">
-                        <span data-stock-cell-rack="${m.id}" class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold text-[10px]">${m.rackLocation || 'Shelf A'}</span>
-                      </td>
-                      <td class="py-3 px-3 text-center">
-                        <div class="inline-flex items-center gap-1.5">
-                          <button 
-                            type="button" 
-                            onclick="window.acsApp.openEditMedicineModal('${m.id}')" 
-                            class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white rounded-lg font-bold text-xs transition flex items-center gap-1 shadow-2xs cursor-pointer"
-                            title="Edit all fields of ${m.name}"
-                          >
-                            <i class="fa fa-pencil"></i> Edit
-                          </button>
-                          <button 
-                            type="button" 
-                            onclick="window.acsApp.deleteMedicine('${m.id}')" 
-                            class="p-1.5 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white rounded-lg text-xs font-bold transition shadow-2xs cursor-pointer"
-                            title="Delete SKU"
-                          >
-                            <i class="fa fa-trash"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  `;
-                }).join("")}
-              </tbody>
-            </table>
-            </div>
-          </div>
-
-          <!-- Quick Owner Medicine Mobile Cards (shown only when Cards mode is toggled on mobile) -->
-          <div class="${this.stockViewMode === 'cards' ? 'md:hidden ' : 'hidden '}space-y-3">
-            ${store.stocks.map((m) => {
-              const inStock = m.quantity > 0;
-              const isLow = m.quantity <= (m.minAlertThreshold || 20);
-              const isSchedH = m.schedule && m.schedule.includes("H");
-              const freeScheme = this.formatFreeScheme(m.freeScheme);
-
-              return `
-                <div data-stock-item="${m.id}" class="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/90 space-y-3 transition">
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <strong data-stock-cell-name="${m.id}" class="font-extrabold text-slate-900 text-sm block leading-snug">${m.name}</strong>
-                      <span data-stock-cell-mfg="${m.id}" class="text-[11px] text-slate-500 block">${m.manufacturer}</span>
-                    </div>
-                    <span data-stock-cell-sched="${m.id}" class="px-2 py-0.5 rounded text-[10px] font-bold ${isSchedH ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
-                      ${m.schedule}
-                    </span>
-                  </div>
-
-                  <div class="p-2 bg-white rounded-xl border border-slate-200/60 space-y-1">
-                    <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Generic Salt:</span>
-                    <span data-stock-cell-salt="${m.id}" class="font-mono text-xs text-slate-700 block font-semibold">${m.saltName}</span>
-                  </div>
-
-                  <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div class="bg-white p-2 rounded-xl border border-slate-200/60">
-                      <span class="text-[10px] text-slate-400 block">Batch &amp; Expiry</span>
-                      <span data-stock-cell-batch="${m.id}" class="font-mono font-bold text-slate-800 block">${m.batchNo}</span>
-                      <span data-stock-cell-exp="${m.id}" class="text-[10px] text-slate-500 block">${m.expiryDate}</span>
-                    </div>
-                    <div class="bg-white p-2 rounded-xl border border-slate-200/60">
-                      <span class="text-[10px] text-slate-400 block">Current Stock</span>
-                      <span data-stock-cell-qty="${m.id}" class="font-mono font-black text-xs block ${inStock ? (isLow ? 'text-amber-800' : 'text-emerald-700') : 'text-rose-700'}">
-                        ${m.quantity} ${m.unit || 'Strips'}
-                      </span>
-                      <span data-stock-cell-rack="${m.id}" class="text-[10px] text-slate-500 block">Rack: ${m.rackLocation || 'Shelf A'}</span>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200/60 text-xs">
-                    <div>
-                      <span class="text-[9px] uppercase font-bold text-slate-400 block">Cost Price (CP)</span>
-                      <span data-stock-cell-cp="${m.id}" class="font-mono font-bold text-slate-800">₹ ${(m.purchaseRate || 0).toFixed(2)}</span>
-                    </div>
-                    <div class="text-right">
-                      <span class="text-[9px] uppercase font-bold text-emerald-800 block">Retail MRP</span>
-                      <span data-stock-cell-mrp="${m.id}" class="font-mono font-black text-emerald-700 text-sm">₹ ${m.mrp.toFixed(2)}</span>
-                    </div>
-                    ${(freeScheme && freeScheme !== '-') ? `
-                      <div class="text-right">
-                        <span class="text-[9px] uppercase font-bold text-amber-800 block">Free Scheme</span>
-                        <span data-stock-cell-free="${m.id}" class="font-mono font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">${freeScheme}</span>
-                      </div>
-                    ` : ''}
-                  </div>
-
-                  <div class="flex items-center gap-2 pt-1 border-t border-slate-200/60">
-                    <button 
-                      type="button" 
-                      onclick="window.acsApp.openEditMedicineModal('${m.id}')" 
-                      class="flex-1 min-h-[40px] py-2 px-3 bg-[#135c7e] hover:bg-[#0f4b67] text-white rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
-                      title="Edit all fields of ${m.name}"
-                    >
-                      <i class="fa fa-pencil"></i> Edit Medicine SKU
-                    </button>
-                    <button 
-                      type="button" 
-                      onclick="window.acsApp.deleteMedicine('${m.id}')" 
-                      class="min-h-[40px] px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 active:scale-95 cursor-pointer"
-                      title="Delete SKU"
-                    >
-                      <i class="fa fa-trash"></i>
-                    </button>
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        </div>
-
         <!-- Compliance & Regulatory Dossier Card -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-4">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
             <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div class="flex items-center gap-2">
                 <i class="fa fa-id-card-o text-lg text-[#135c7e]"></i>
