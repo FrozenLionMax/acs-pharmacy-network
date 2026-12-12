@@ -1610,6 +1610,84 @@ try {
 
   console.log('Supabase Cloud Database integration suite verified successfully!');
 
+  // --- Testing Production Security & Logic Audit Regression Suite ---
+  // 1. Empty auth bypass rejection
+  if (app.authenticate('', '') !== false) {
+    throw new Error('Empty credentials must be rejected by authenticate()!');
+  }
+  if (app.loginAsAdmin('Admin', '') !== false) {
+    throw new Error('Empty admin password must be rejected by loginAsAdmin()!');
+  }
+
+  // 2. Cross-store IDOR isolation check (Store A owner cannot edit Store B)
+  app.authenticate('akhil@acs.com', 'akhil123');
+  mockElements['modal-generic-title'].innerHTML = 'SENTINEL_UNTOUCHED';
+  app.openEditStoreModal('store-up-2112');
+  if (mockElements['modal-generic-title'].innerHTML !== 'SENTINEL_UNTOUCHED') {
+    throw new Error('Store A owner must NOT be permitted to open Edit Store modal for Store B!');
+  }
+
+  // 3. Audit Dossier owner gating when logged out
+  app.logout();
+  app.hostedSubTab = 'audit-dossier';
+  const publicAuditHtml = app.getHostedWebsiteViewHtml(app.stores.find(s => s.id === 'store-up-001'));
+  if (publicAuditHtml.includes('openAddStaffModal') || publicAuditHtml.includes('openAddSalesModal') || publicAuditHtml.includes('hosted-audit-btn-import-csv')) {
+    throw new Error('Public unauthenticated Audit Dossier exposed write/import controls!');
+  }
+
+  // 4. CSV RFC-4180 escaped quotes & Excel serial expiry date conversion
+  const csvParsed = app.parseDelimitedText('Name,Price\n"Pan ""D"" 40",125');
+  if (csvParsed[1][0] !== 'Pan "D" 40') {
+    throw new Error(`parseDelimitedText failed RFC-4180 quote unescaping! Got: ${csvParsed[1][0]}`);
+  }
+  const serialIso = app.normalizeExpiryDate(46789);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(serialIso) || serialIso === '2028-12-31') {
+    throw new Error(`normalizeExpiryDate failed Excel serial date conversion! Got: ${serialIso}`);
+  }
+
+  // 5. Custom domain stale alias cleanup
+  const domainStore = app.stores.find(s => s.id === 'store-up-2112');
+  app.saveCustomDomain('store-up-2112', 'oldmeds.in');
+  app.saveCustomDomain('store-up-2112', 'newmeds.in');
+  if (domainStore.slugAliases.includes('oldmeds.in') || !domainStore.slugAliases.includes('newmeds.in')) {
+    throw new Error('saveCustomDomain failed to prune previous custom domain alias!');
+  }
+  app.saveCustomDomain('store-up-2112', '');
+
+  // 6. API Security Checks: Email unsupported action/CRLF, Revalidate secret check
+  let badActionCode = 0;
+  await emailHandler({
+    method: 'POST',
+    headers: {},
+    body: { action: 'custom_html_relay', to: 'test@example.com', html: '<script>x</script>' }
+  }, {
+    headers: {},
+    setHeader() {},
+    status(c) { badActionCode = c; return this; },
+    json() {}
+  });
+  if (badActionCode !== 400) {
+    throw new Error(`Email gateway must reject arbitrary custom relay action with 400! Got: ${badActionCode}`);
+  }
+
+  process.env.REVALIDATE_SECRET = 'test_secret_123';
+  let revalUnauthCode = 0;
+  await revalidateHandler({
+    method: 'GET',
+    query: { slug: 'deoria-drug-house', secret: 'wrong' },
+    headers: {}
+  }, {
+    headers: {},
+    setHeader() {},
+    status(c) { revalUnauthCode = c; return this; },
+    json() {}
+  });
+  delete process.env.REVALIDATE_SECRET;
+  if (revalUnauthCode !== 401) {
+    throw new Error(`Revalidate endpoint must return 401 on wrong secret when REVALIDATE_SECRET is set! Got: ${revalUnauthCode}`);
+  }
+  console.log('Production Security & Logic Audit Regression Suite verified 100%!');
+
   console.log('ALL CONNECTION TESTS VERIFIED AND PASSED 100%!');
   console.log('ALL PHOTO & PROFILE STUDIO TESTS PASSED 100%!');
   console.log('ALL PUBLIC STOREFRONT & AUTO-MATCHER TESTS PASSED 100%!');

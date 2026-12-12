@@ -82,7 +82,6 @@ class ACSApp {
     this.renderCurrentView();
     this.initSupabase();
     this.initCloudSync();
-    this.flushOfflineOutbox();
     this.initPwaInstallation();
     this.handleUrlActionParams();
 
@@ -107,6 +106,13 @@ class ACSApp {
       const urlParams = new URLSearchParams(window.location.search);
       const action = urlParams.get("action");
       const portal = urlParams.get("portal");
+      const loginParam = urlParams.get("login");
+      const storeSlug = urlParams.get("store");
+
+      if (storeSlug) {
+        const matched = this.stores.find((s) => s.slug === storeSlug || s.id === storeSlug);
+        if (matched) this.currentStoreId = matched.id;
+      }
 
       if (action === "rx") {
         const store = this.getCurrentStore() || this.stores[0];
@@ -115,15 +121,18 @@ class ACSApp {
         }, 300);
       } else if (action === "stock") {
         setTimeout(() => {
-          const searchEl = document.getElementById("hosted-stock-search-input") || 
-                           document.getElementById("search-public-medicines") || 
+          if (typeof window !== "undefined" && window.innerWidth < 640 && typeof this.setMobileHostedSection === "function") {
+            this.setMobileHostedSection("medicines");
+          }
+          const searchEl = document.getElementById("hosted-stock-search-input") ||
+                           document.getElementById("search-public-medicines") ||
                            document.getElementById("search-medicines");
           if (searchEl) {
             searchEl.scrollIntoView({ behavior: "smooth" });
             searchEl.focus();
           }
         }, 350);
-      } else if (portal === "true") {
+      } else if (portal === "true" || loginParam === "true") {
         if (this.currentUser) {
           this.switchTab("store-detail");
         } else {
@@ -135,6 +144,14 @@ class ACSApp {
     } catch (e) {
       console.warn("handleUrlActionParams notice:", e);
     }
+  }
+
+  getMonthsUntilExpiry(expiryDateStr) {
+    if (!expiryDateStr) return 999;
+    const exp = new Date(expiryDateStr);
+    if (isNaN(exp.getTime())) return 999;
+    const now = new Date();
+    return (exp.getFullYear() - now.getFullYear()) * 12 + (exp.getMonth() - now.getMonth());
   }
 
   /* ========================================================================= */
@@ -1039,7 +1056,7 @@ class ACSApp {
       const activeModal = typeof document !== "undefined" ? document.getElementById("modal-generic") : null;
       const isEditingInModal = activeModal && !activeModal.classList.contains("hidden");
 
-      if ((isCloudNewer || (isInitial && hasNeverSynced) || isContentDifferent) && !isEditingInModal) {
+      if ((isCloudNewer || (isInitial && hasNeverSynced)) && !isEditingInModal && this.getOfflineOutbox().length === 0) {
         if (isContentDifferent) {
           const cloudStores = cloudPayload.stores || [];
           const mergedStores = [...cloudStores];
@@ -1190,16 +1207,26 @@ class ACSApp {
     }
   }
 
-  syncNow() {
+  async syncNow() {
     this.updateCloudSyncBadge("syncing", "Syncing all devices...");
     const dock = this.ensureFloatingSyncDock();
     if (dock) dock.classList.add("sync-pulse");
     this.showToast("Synchronizing live pharmacy data across all devices...", "info");
-    this.pushToCloud();
-    this.pullFromCloud(true);
-    setTimeout(() => {
-      this.updateCloudSyncBadge("synced", "All devices synchronized");
-    }, 800);
+    try {
+      if (this.isSupabaseConnected && this.supabase) {
+        await this.flushOfflineOutbox();
+        await this.syncAllToSupabase(true);
+        await this.pullFromSupabase(false);
+      }
+      await this.pushToCloud();
+      await this.pullFromCloud(true);
+    } catch (err) {
+      console.warn("syncNow notice:", err);
+    } finally {
+      setTimeout(() => {
+        this.updateCloudSyncBadge("synced", "All devices synchronized");
+      }, 600);
+    }
   }
 
   ensureFloatingSyncDock() {
@@ -1704,9 +1731,17 @@ class ACSApp {
 
     if (!matchedStore) {
       statusBox.className = "p-3 rounded-xl text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-800 block";
-      statusBox.innerHTML = `<i class="fa fa-exclamation-circle text-rose-600"></i> No registered pharmacy found matching "<strong>${val}</strong>". Please verify your email or Store ID.`;
+      statusBox.innerHTML = `<i class="fa fa-exclamation-circle text-rose-600"></i> No registered pharmacy found matching "<strong>${this.escapeHtml(val)}</strong>". Please verify your email or Store ID.`;
       return;
     }
+
+    this._resetCooldownMap = this._resetCooldownMap || {};
+    const lastResetTs = this._resetCooldownMap[matchedStore.id] || 0;
+    if (Date.now() - lastResetTs < 15000) {
+      this.showToast("Please wait a moment before requesting another password reset.", "warning");
+      return;
+    }
+    this._resetCooldownMap[matchedStore.id] = Date.now();
 
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -1746,7 +1781,7 @@ class ACSApp {
       <div class="flex items-center gap-1.5 text-emerald-950 font-bold">
         <i class="fa fa-check-circle text-emerald-600 text-sm"></i> Password Reset Email Dispatched!
       </div>
-      <div>New temporary credentials were sent to <strong>${maskedEmail}</strong>. Please check your inbox or spam folder.</div>
+      <div>New temporary credentials were sent to <strong>${this.escapeHtml(maskedEmail)}</strong>. Please check your inbox or spam folder.</div>
       <div class="pt-1.5 border-t border-emerald-200/80 flex items-center justify-between">
         <span class="text-[11px] text-emerald-700">Temporary Password active:</span>
         <button type="button" onclick="window.acsApp.openLoginModal();" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs">
@@ -1763,13 +1798,13 @@ class ACSApp {
     const body = document.getElementById("modal-generic-body");
     if (!modal || !title || !body) return;
 
-    title.innerHTML = `<i class="fa fa-check-circle text-emerald-600"></i> Welcome, ${this.currentUser.name}!`;
+    title.innerHTML = `<i class="fa fa-check-circle text-emerald-600"></i> Welcome, ${this.escapeHtml(this.currentUser.name)}!`;
     body.innerHTML = `
       <div class="space-y-4 text-xs">
         <div class="p-4 bg-teal-50 border border-teal-200 rounded-xl text-teal-900">
           <p class="font-bold text-sm text-[#135c7e]">Your Pharmacy is ready on ACS!</p>
           <p class="mt-1 text-slate-600">
-            You are managing <strong>${store.name}</strong>. What would you like to do right now?
+            You are managing <strong>${this.escapeHtml(store.name)}</strong>. What would you like to do right now?
           </p>
         </div>
 
@@ -2223,6 +2258,7 @@ class ACSApp {
       inner.style.zoom = "";
       inner.style.transform = "";
       inner.style.width = "";
+      inner.style.minWidth = "";
       outer.style.height = "";
       outer.classList.remove("is-zoomed-fit", "is-zoomed-manual");
 
@@ -2239,6 +2275,7 @@ class ACSApp {
         outer.classList.add("is-zoomed-fit");
         const outerW = outer.clientWidth || (typeof window !== "undefined" ? window.innerWidth - 24 : 360);
         const minW = parseInt(outer.getAttribute("data-min-width") || "960", 10);
+        inner.style.minWidth = `${minW}px`;
         const tblW = Math.max(minW, tbl ? tbl.scrollWidth : 0);
         const scale = Math.max(0.28, Math.min(1, (outerW - 2) / tblW));
         this._lastComputedFitZoom = scale;
@@ -3872,7 +3909,9 @@ class ACSApp {
     }
 
     const isAudit = this.hostedSubTab === "audit-dossier";
-    const cleanPhone = store.phone.replace(/[^0-9]/g, "");
+    const isAuthorizedEditor = !!(this.currentUser && (this.currentUser.role === 'admin' || (this.currentUser.role === 'pharmacy_owner' && this.currentUser.storeId === store.id)));
+    const esc = (v) => this.escapeHtml(v);
+    const cleanPhone = (store.phone || "").replace(/[^0-9]/g, "");
     const waUrl = `https://wa.me/${cleanPhone.startsWith('91') ? cleanPhone : '91' + cleanPhone}?text=Hello%20${encodeURIComponent(store.name)},%20I%20am%20inquiring%20about%20medicine%20availability.`;
     const mapsUrl = store.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.name + ' ' + store.address)}`;
 
@@ -3911,8 +3950,7 @@ class ACSApp {
       if (auditAlert === "LOW_STOCK") {
         matchAlert = m.quantity <= (m.minAlertThreshold || 20);
       } else if (auditAlert === "EXPIRING") {
-        const exp = new Date(m.expiryDate);
-        const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
+        const diffMonths = this.getMonthsUntilExpiry(m.expiryDate);
         matchAlert = diffMonths <= 3;
       }
 
@@ -3923,12 +3961,11 @@ class ACSApp {
     const totalInventoryValue = store.stocks.reduce((acc, curr) => acc + (curr.quantity * curr.purchaseRate), 0);
     const lowStockCount = store.stocks.filter((m) => m.quantity <= (m.minAlertThreshold || 20)).length;
     const expiringCount = store.stocks.filter((m) => {
-      const exp = new Date(m.expiryDate);
-      const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
+      const diffMonths = this.getMonthsUntilExpiry(m.expiryDate);
       return diffMonths <= 3;
     }).length;
     const uppcStaffCount = store.staff.filter((st) => st.uppcRegNo && st.uppcRegNo.startsWith("UPPC")).length;
-    const rev = store.revenueData;
+    const rev = store.revenueData || { todaySales: 0, monthlyGross: 0, transactions: [], monthlyHistory: [] };
 
     return `
       <div class="hosted-standalone-site w-full bg-white text-slate-800 animate-fade-in min-h-screen flex flex-col justify-between">
@@ -4134,15 +4171,14 @@ class ACSApp {
                   <div class="flex items-center gap-3 bg-black/60 backdrop-blur-md px-3 sm:px-4 py-2 sm:py-3 rounded-2xl border border-white/20 text-xs self-start sm:self-auto flex-shrink-0">
                     <div>
                       <span class="text-slate-400 block text-[9px] sm:text-[10px] uppercase font-bold">Form 20 Lic:</span>
-                      <span class="font-mono font-bold text-white text-[11px] sm:text-xs">${store.license20}</span>
+                      <span class="font-mono font-bold text-white text-[11px] sm:text-xs">${esc(store.license20)}</span>
                     </div>
                     <div class="h-6 sm:h-7 w-px bg-white/20"></div>
                     <div>
                       <span class="text-slate-400 block text-[9px] sm:text-[10px] uppercase font-bold">Form 21 Lic:</span>
-                      <span class="font-mono font-bold text-white text-[11px] sm:text-xs">${store.license21}</span>
+                      <span class="font-mono font-bold text-white text-[11px] sm:text-xs">${esc(store.license21)}</span>
                     </div>
                   </div>
-                </div>
                 </div>
               </div>
 
@@ -4667,10 +4703,12 @@ class ACSApp {
                     <button id="hosted-audit-btn-export-csv" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
                       <i class="fa fa-download"></i> Export CSV
                     </button>
-                    <button id="hosted-audit-btn-import-csv" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-                      <i class="fa fa-upload"></i> Bulk CSV Import
-                    </button>
-                    <input type="file" id="hosted-audit-csv-input" accept=".csv" class="hidden" />
+                    ${isAuthorizedEditor ? `
+                      <button id="hosted-audit-btn-import-csv" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa fa-upload"></i> Bulk CSV Import
+                      </button>
+                      <input type="file" id="hosted-audit-csv-input" accept=".csv" class="hidden" />
+                    ` : ''}
                   </div>
                 </div>
 
@@ -4735,16 +4773,15 @@ class ACSApp {
                         </tr>
                       ` : filteredAuditStock.map((m) => {
                         const isLow = m.quantity <= (m.minAlertThreshold || 20);
-                        const exp = new Date(m.expiryDate);
-                        const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
+                        const diffMonths = this.getMonthsUntilExpiry(m.expiryDate);
                         const isExpiring = diffMonths <= 3;
 
                         return `
                           <tr class="hover:bg-slate-50/80 transition">
                             <td class="py-3 px-3">
-                              <span class="font-bold text-slate-900 block text-xs">${m.name}</span>
-                              <span class="text-[11px] text-slate-500 font-mono">${m.saltName}</span>
-                              <span class="text-[10px] text-slate-400 block mt-0.5">${m.manufacturer}</span>
+                              <span class="font-bold text-slate-900 block text-xs">${esc(m.name)}</span>
+                              <span class="text-[11px] text-slate-500 font-mono">${esc(m.saltName)}</span>
+                              <span class="text-[10px] text-slate-400 block mt-0.5">${esc(m.manufacturer)}</span>
                             </td>
                             <td class="py-3 px-3 font-mono text-slate-700 font-semibold">
                               ${m.batchNo}
@@ -4890,9 +4927,11 @@ class ACSApp {
                     </p>
                   </div>
 
-                  <button onclick="window.acsApp.openAddStaffModal()" class="bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm self-start sm:self-auto">
-                    <i class="fa fa-user-plus"></i> Add Staff / Pharmacist
-                  </button>
+                  ${isAuthorizedEditor ? `
+                    <button onclick="window.acsApp.openAddStaffModal()" class="bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm self-start sm:self-auto">
+                      <i class="fa fa-user-plus"></i> Add Staff / Pharmacist
+                    </button>
+                  ` : ''}
                 </div>
 
                 <!-- Statutory Callout -->
@@ -4903,7 +4942,6 @@ class ACSApp {
                     Only qualified pharmacists with active registrations registered in the <strong>Uttar Pradesh Pharmacy Council (UPPC)</strong> registry are legally entitled to dispense prescription medications.
                   </div>
                 </div>
-                </div>
 
                 <!-- Staff Roster Cards Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -4912,11 +4950,11 @@ class ACSApp {
                     return `
                       <div class="p-4 rounded-xl border ${isUppc ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200 bg-slate-50/40'} flex flex-col justify-between space-y-3">
                         <div class="flex items-start gap-3">
-                          <img src="${st.avatarUrl || st.avatar || 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=150&q=80'}" alt="${st.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-teal-400 transition" onclick="window.acsApp.openStaffProfilePhotoModal('${st.id}')" title="Click to crop / edit photo" onerror="this.src='https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=150&q=80'" />
+                          <img src="${esc(st.avatarUrl || st.avatar || 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=150&q=80')}" alt="${esc(st.name)}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0 ${isAuthorizedEditor ? 'cursor-pointer hover:ring-2 hover:ring-teal-400' : ''} transition" ${isAuthorizedEditor ? `onclick="window.acsApp.openStaffProfilePhotoModal('${esc(st.id)}')"` : ''} title="Pharmacist profile" onerror="this.src='https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=150&q=80'" />
                           <div class="flex-1 min-w-0">
-                            <h4 class="font-black text-slate-900 text-sm truncate">${st.name}</h4>
-                            <span class="text-xs font-bold text-[#135c7e] block">${st.role}</span>
-                            <span class="text-[11px] text-slate-500 block">${st.qualification}</span>
+                            <h4 class="font-black text-slate-900 text-sm truncate">${esc(st.name)}</h4>
+                            <span class="text-xs font-bold text-[#135c7e] block">${esc(st.role)}</span>
+                            <span class="text-[11px] text-slate-500 block">${esc(st.qualification)}</span>
                           </div>
                         </div>
 
@@ -4924,39 +4962,41 @@ class ACSApp {
                           <div class="flex items-center justify-between">
                             <span class="text-slate-500">UPPC Reg ID:</span>
                             <span class="font-mono font-bold text-[#135c7e] flex items-center gap-1">
-                              ${st.uppcRegNo}
+                              ${esc(st.uppcRegNo)}
                               ${isUppc ? `<i class="fa fa-check-circle text-emerald-600"></i>` : ''}
                             </span>
                           </div>
                           <div class="flex items-center justify-between">
                             <span class="text-slate-500">Shift Timing:</span>
-                            <span class="font-semibold text-slate-800">${st.shift}</span>
+                            <span class="font-semibold text-slate-800">${esc(st.shift)}</span>
                           </div>
                           <div class="flex items-center justify-between">
                             <span class="text-slate-500">Contact:</span>
-                            <span class="font-mono text-slate-700">${st.phone}</span>
+                            <span class="font-mono text-slate-700">${esc(st.phone)}</span>
                           </div>
                           ${st.address ? `
                             <div class="flex items-start justify-between gap-2">
                               <span class="text-slate-500 flex-shrink-0">Address:</span>
-                              <span class="text-slate-700 text-right break-words">${st.address}</span>
+                              <span class="text-slate-700 text-right break-words">${esc(st.address)}</span>
                             </div>
                           ` : ''}
                         </div>
 
-                        <div class="flex items-center justify-between border-t border-slate-200/70 pt-2 text-xs">
-                          <button onclick="window.acsApp.openStaffProfilePhotoModal('${st.id}')" class="text-teal-700 hover:text-teal-900 hover:bg-teal-50 px-2 py-1 rounded text-xs font-bold transition inline-flex items-center gap-1" title="Crop & adjust profile photo look">
-                            <i class="fa fa-camera text-teal-600"></i> Edit Photo / Crop
-                          </button>
-                          <div class="flex items-center gap-1">
-                            <button onclick="window.acsApp.openEditStaffModal('${st.id}')" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded text-xs font-bold transition inline-flex items-center gap-1" title="Edit Staff Details">
-                              <i class="fa fa-pencil"></i> Edit
+                        ${isAuthorizedEditor ? `
+                          <div class="flex items-center justify-between border-t border-slate-200/70 pt-2 text-xs">
+                            <button onclick="window.acsApp.openStaffProfilePhotoModal('${esc(st.id)}')" class="text-teal-700 hover:text-teal-900 hover:bg-teal-50 px-2 py-1 rounded text-xs font-bold transition inline-flex items-center gap-1" title="Crop & adjust profile photo look">
+                              <i class="fa fa-camera text-teal-600"></i> Edit Photo / Crop
                             </button>
-                            <button onclick="window.acsApp.deleteStaff('${st.id}')" class="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded text-xs transition" title="Remove staff">
-                              <i class="fa fa-trash"></i> Remove
-                            </button>
+                            <div class="flex items-center gap-1">
+                              <button onclick="window.acsApp.openEditStaffModal('${esc(st.id)}')" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded text-xs font-bold transition inline-flex items-center gap-1" title="Edit Staff Details">
+                                <i class="fa fa-pencil"></i> Edit
+                              </button>
+                              <button onclick="window.acsApp.deleteStaff('${esc(st.id)}')" class="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded text-xs transition" title="Remove staff">
+                                <i class="fa fa-trash"></i> Remove
+                              </button>
+                            </div>
                           </div>
-                        </div>
+                        ` : ''}
                       </div>
                     `;
                   }).join("")}
@@ -5024,9 +5064,11 @@ class ACSApp {
                       <i class="fa ${this.financialsVisible ? 'fa-eye-slash' : 'fa-eye'}"></i>
                       <span>${this.financialsVisible ? 'Hide Numbers' : 'Reveal Numbers'}</span>
                     </button>
-                    <button onclick="window.acsApp.openAddSalesModal()" class="bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-                      <i class="fa fa-plus"></i> Record Daily Sales
-                    </button>
+                    ${isAuthorizedEditor ? `
+                      <button onclick="window.acsApp.openAddSalesModal()" class="bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa fa-plus"></i> Record Daily Sales
+                      </button>
+                    ` : ''}
                   </div>
                 </div>
 
@@ -5175,11 +5217,11 @@ class ACSApp {
             <i class="fa fa-home text-base text-teal-300"></i>
             <span class="text-[9px] font-bold">Home</span>
           </button>
-          <button onclick="const el = document.getElementById('hosted-stock-search-input') || document.getElementById('search-public-medicines'); if (el) { el.focus(); el.scrollIntoView({behavior: 'smooth'}); }" class="flex-1 py-1.5 px-1 text-slate-200 hover:text-white flex flex-col items-center justify-center gap-0.5">
+          <button onclick="if (window.innerWidth < 640 && window.acsApp && window.acsApp.setMobileHostedSection) { window.acsApp.setMobileHostedSection('medicines'); } const el = document.getElementById('hosted-stock-search-input') || document.getElementById('search-public-medicines'); if (el) { el.focus(); el.scrollIntoView({behavior: 'smooth'}); }" class="flex-1 py-1.5 px-1 text-slate-200 hover:text-white flex flex-col items-center justify-center gap-0.5">
             <i class="fa fa-search text-base text-amber-300"></i>
             <span class="text-[9px] font-bold">Search</span>
           </button>
-          <button onclick="window.acsApp.openPrescriptionUploadModal('${store.name}')" class="flex-1 py-1.5 px-1 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl flex flex-col items-center justify-center gap-0.5 font-black shadow-md -mt-2 border-2 border-slate-900">
+          <button onclick="window.acsApp.openPrescriptionUploadModal(window.acsApp.getCurrentStore()?.name || '')" class="flex-1 py-1.5 px-1 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl flex flex-col items-center justify-center gap-0.5 font-black shadow-md -mt-2 border-2 border-slate-900">
             <i class="fa fa-file-text-o text-base"></i>
             <span class="text-[9px]">Scan Rx</span>
           </button>
@@ -6023,13 +6065,14 @@ Please confirm availability and pickup / delivery.`;
     const body = document.getElementById("modal-generic-body");
     if (!modal || !title || !body) return;
 
-    const isPharmacist = !!(this.currentUser && (this.currentUser.storeId === store.id || this.currentUser.role === 'admin' || this.currentUser.role === 'pharmacy_owner'));
+    const isPharmacist = !!(this.currentUser && (this.currentUser.role === 'admin' || (this.currentUser.role === 'pharmacy_owner' && this.currentUser.storeId === store.id)));
+    const esc = (v) => this.escapeHtml(v);
     const inStock = med.quantity > 0;
     const isScheduleH = med.schedule && med.schedule.includes("H");
-    const cleanPhone = store.phone.replace(/[^0-9]/g, "");
+    const cleanPhone = (store.phone || "").replace(/[^0-9]/g, "");
     const waUrl = `https://wa.me/${cleanPhone.startsWith('91') ? cleanPhone : '91' + cleanPhone}?text=Hello%20${encodeURIComponent(store.name)},%20I%20am%20inquiring%20about%20availability%20of%20${encodeURIComponent(med.name)}%20(${encodeURIComponent(med.saltName)}).`;
 
-    title.innerHTML = `<i class="fa fa-medkit text-teal-700"></i> Medicine Information: ${med.name}`;
+    title.innerHTML = `<i class="fa fa-medkit text-teal-700"></i> Medicine Information: ${esc(med.name)}`;
     body.innerHTML = `
       <div class="space-y-5 text-xs text-slate-800">
         <!-- Top Hero Badge & Price Banner -->
@@ -6037,17 +6080,17 @@ Please confirm availability and pickup / delivery.`;
           <div>
             <div class="flex items-center gap-2 flex-wrap mb-1">
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${inStock ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-rose-100 text-rose-800 border border-rose-300'}">
-                <i class="fa ${inStock ? 'fa-check-circle' : 'fa-times-circle'}"></i> ${inStock ? `In Stock (${med.quantity} ${med.unit})` : 'Out of Stock'}
+                <i class="fa ${inStock ? 'fa-check-circle' : 'fa-times-circle'}"></i> ${inStock ? `In Stock (${med.quantity} ${esc(med.unit)})` : 'Out of Stock'}
               </span>
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${isScheduleH ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
-                ${med.schedule}
+                ${esc(med.schedule)}
               </span>
               <span class="px-2 py-0.5 bg-white text-slate-500 rounded text-[10px] border border-slate-200 font-mono">
-                Rack: ${med.rackLocation || 'Front A-01'}
+                Rack: ${esc(med.rackLocation || 'Front A-01')}
               </span>
             </div>
-            <h2 class="text-xl font-black text-slate-900 tracking-tight">${med.name}</h2>
-            <p class="text-xs text-slate-600 mt-0.5 font-medium">${med.manufacturer}</p>
+            <h2 class="text-xl font-black text-slate-900 tracking-tight">${esc(med.name)}</h2>
+            <p class="text-xs text-slate-600 mt-0.5 font-medium">${esc(med.manufacturer)}</p>
           </div>
 
           <div class="bg-white px-4 py-3 rounded-2xl border border-slate-200 shadow-xs self-start sm:self-auto flex items-center gap-4">
@@ -6474,17 +6517,17 @@ Please confirm availability and pickup / delivery.`;
 
     if (testResultEl) {
       testResultEl.className = "p-3 rounded-xl text-xs font-medium bg-blue-50 text-blue-800 border border-blue-300 block";
-      testResultEl.innerHTML = `<i class="fa fa-spinner fa-spin"></i> Testing connection to Google Gemini 1.5 Flash endpoint...`;
+      testResultEl.innerHTML = `<i class="fa fa-spinner fa-spin"></i> Testing connection to Google Gemini 2.5 Flash endpoint...`;
     }
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{
-            parts: [{ text: "Respond with valid JSON: {\"status\": \"ok\", \"model\": \"gemini-1.5-flash\"}" }]
+            parts: [{ text: "Respond with valid JSON: {\"status\": \"ok\", \"model\": \"gemini-2.5-flash\"}" }]
           }],
           generationConfig: { responseMimeType: "application/json" }
         })
@@ -6547,6 +6590,9 @@ Please confirm availability and pickup / delivery.`;
     if (!groqKey || !base64Image || typeof fetch !== "function") {
       return null;
     }
+    if (typeof base64Image === "string" && base64Image.startsWith("data:application/pdf")) {
+      return null;
+    }
 
     const systemPrompt = customPrompt || `You are an expert Indian clinical pharmacist and medical OCR specialist. Analyze this doctor prescription slip or pharmacy cash memo image. Decipher the doctor's handwriting, clinic details, doctor credentials, and all prescribed medicines. Return ONLY valid JSON matching this exact structure without markdown:
 {"doctorName": "Doctor full name with qualification", "doctorRegNo": "MCI or State Council Reg No", "clinicName": "Clinic or Hospital name", "patientName": "Patient full name", "patientAge": "Age and gender", "rxDate": "Prescription date", "slipId": "OPD or slip number", "medicines": [{"name": "Brand name", "saltName": "Active salt", "dosage": "Dosage", "frequency": "Frequency", "duration": "Duration", "quantity": 10}], "clinicalNotes": "Diagnosis or instructions"}`;
@@ -6564,7 +6610,7 @@ Please confirm availability and pickup / delivery.`;
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          model: "llama-3.2-11b-vision-preview",
+          model: "meta-llama/llama-4-scout-17b-16e-instruct",
           messages: [
             {
               role: "user",
@@ -6585,7 +6631,7 @@ Please confirm availability and pickup / delivery.`;
         if (content) {
           const parsed = JSON.parse(content.trim());
           parsed.source = "groq-live";
-          parsed.model = "llama-3.2-11b-vision";
+          parsed.model = "llama-4-scout-17b";
           return parsed;
         }
       }
@@ -6636,7 +6682,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           cleanBase64 = parts[1];
         }
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const payload = {
           contents: [
             {
@@ -6670,7 +6716,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           if (candidate) {
             let parsed = JSON.parse(candidate.trim());
             parsed.source = "gemini-live";
-            parsed.model = "gemini-1.5-flash";
+            parsed.model = "gemini-2.5-flash";
             return parsed;
           }
         }
@@ -6884,28 +6930,30 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       this.renderRxMatchedItems(store);
 
       if (scanBanner) {
+        const esc = (v) => this.escapeHtml(v);
+        const isLiveAi = result.source === "gemini-live" || result.source === "groq-live";
         scanBanner.className = "p-3.5 bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border border-emerald-300 rounded-2xl space-y-2 text-slate-800 block";
         scanBanner.innerHTML = `
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-full font-black text-[10px] bg-emerald-600 text-white">
-                <i class="fa fa-check-circle"></i> Verified Prescription
+              <span class="px-2 py-0.5 rounded-full font-black text-[10px] ${isLiveAi ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'}">
+                <i class="fa ${isLiveAi ? 'fa-check-circle' : 'fa-magic'}"></i> ${isLiveAi ? 'AI Verified Prescription' : 'Demo / Sample Extraction'}
               </span>
-              <span class="text-[11px] font-bold text-slate-800">Prescription Details Verified</span>
+              <span class="text-[11px] font-bold text-slate-800">${isLiveAi ? 'Prescription Details Verified' : 'Configure Gemini/Groq Key for Live OCR'}</span>
             </div>
-            <span class="text-[10px] font-mono text-slate-500">${result.rxDate || ''}</span>
+            <span class="text-[10px] font-mono text-slate-500">${esc(result.rxDate || '')}</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-white/90 p-2.5 rounded-xl border border-emerald-200">
             <div>
               <span class="text-[10px] text-slate-400 block font-bold uppercase">Prescribing Doctor</span>
-              <strong class="text-slate-900 block">${result.doctorName}</strong>
-              <span class="text-[10px] text-slate-500 font-mono">${result.doctorRegNo ? result.doctorRegNo + ' • ' : ''}${result.clinicName}</span>
+              <strong class="text-slate-900 block">${esc(result.doctorName)}</strong>
+              <span class="text-[10px] text-slate-500 font-mono">${result.doctorRegNo ? esc(result.doctorRegNo) + ' • ' : ''}${esc(result.clinicName)}</span>
             </div>
             <div>
               <span class="text-[10px] text-slate-400 block font-bold uppercase">Patient</span>
-              <strong class="text-slate-900 block">${result.patientName}</strong>
-              <span class="text-[10px] text-slate-500">${result.patientAge} • Rx ID: ${result.slipId}</span>
+              <strong class="text-slate-900 block">${esc(result.patientName)}</strong>
+              <span class="text-[10px] text-slate-500">${esc(result.patientAge)} • Rx ID: ${esc(result.slipId)}</span>
             </div>
           </div>
 
@@ -6916,19 +6964,19 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 if (m.matchedStock && m.status === 'in_stock') {
                   return `
                     <span class="px-2 py-1 bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold rounded-lg text-[10px] flex items-center gap-1">
-                      <i class="fa fa-check-circle text-emerald-600"></i> ${m.matchedStock.name} (₹${m.matchedStock.mrp.toFixed(2)}) — In Stock
+                      <i class="fa fa-check-circle text-emerald-600"></i> ${esc(m.matchedStock.name)} (₹${(parseFloat(m.matchedStock.mrp) || 0).toFixed(2)}) — In Stock
                     </span>
                   `;
                 } else if (m.matchedStock) {
                   return `
                     <span class="px-2 py-1 bg-amber-100 border border-amber-300 text-amber-950 font-bold rounded-lg text-[10px] flex items-center gap-1">
-                      <i class="fa fa-exclamation-circle text-amber-600"></i> ${m.matchedStock.name} — Currently Out of Stock
+                      <i class="fa fa-exclamation-circle text-amber-600"></i> ${esc(m.matchedStock.name)} — Currently Out of Stock
                     </span>
                   `;
                 } else {
                   return `
                     <span class="px-2 py-1 bg-slate-100 border border-slate-300 text-slate-700 font-medium rounded-lg text-[10px] flex items-center gap-1">
-                      <i class="fa fa-info-circle text-slate-500"></i> ${m.extracted.name} (${m.extracted.saltName})
+                      <i class="fa fa-info-circle text-slate-500"></i> ${esc(m.extracted.name)} (${esc(m.extracted.saltName)})
                     </span>
                   `;
                 }
@@ -7067,20 +7115,22 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       phoneInput.value = "+91 94520 18273";
     }
 
-    const trialImgUrl = "trial_handwritten_rx_photo.jpg";
+    const trialSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220"><rect width="420" height="220" fill="#f8fafc"/><text x="20" y="34" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0f172a">Dr. R. K. Mishra, MBBS, MD • Trial Rx Slip</text><text x="20" y="64" font-family="monospace" font-size="12" fill="#334155">1. Tab Augmentin 625 Duo - BD x 5d</text><text x="20" y="90" font-family="monospace" font-size="12" fill="#334155">2. Tab Dolo 650 - SOS</text><text x="20" y="116" font-family="monospace" font-size="12" fill="#334155">3. Cap Pan-40 - OD AC</text><text x="20" y="142" font-family="monospace" font-size="12" fill="#334155">4. Tab Azithral 500 - OD x 3d</text><text x="20" y="168" font-family="monospace" font-size="12" fill="#334155">5. Tab Montek LC - HS</text></svg>`;
+    const trialImgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(trialSvg);
     if (previewImg && previewContainer) {
-      previewImg.src = trialImgUrl;
-      if (previewFilename) previewFilename.innerText = "trial_handwritten_rx_photo.jpg (5 Prescribed Medicines)";
+      previewImg.src = trialImgDataUrl;
+      if (previewFilename) previewFilename.innerText = "trial_handwritten_rx_photo.jpg (Sample 5 Medicines)";
       previewContainer.classList.remove("hidden");
     }
 
     if (typeof window !== "undefined") {
-      window._lastUploadedRxDataUrl = trialImgUrl;
+      window._lastUploadedRxDataUrl = trialImgDataUrl;
+      window._lastUploadedRxFileName = "trial_handwritten_rx_photo.jpg";
     }
 
     const store = this.getCurrentStore();
     this.handlePrescriptionGeminiOcr(store);
-    this.showToast("Loaded trial handwritten doctor Rx photo with 5 medicines!", "info");
+    this.showToast("Loaded sample doctor Rx preview with 5 medicines!", "info");
   }
 
   openPrescriptionUploadModal(storeName, initialMedName = "") {
@@ -7331,8 +7381,14 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           reader.onload = (loadEvt) => {
             uploadedFileDataUrl = loadEvt.target.result;
             if (typeof window !== "undefined") window._lastUploadedRxDataUrl = uploadedFileDataUrl;
-            if (previewContainer && previewImg && file.type.startsWith("image/")) {
-              previewImg.src = uploadedFileDataUrl;
+            if (previewContainer && previewImg) {
+              if (file.type.startsWith("image/")) {
+                previewImg.classList.remove("hidden");
+                previewImg.src = uploadedFileDataUrl;
+              } else {
+                previewImg.classList.add("hidden");
+                previewImg.src = "";
+              }
               if (previewFilename) previewFilename.innerText = file.name;
               previewContainer.classList.remove("hidden");
             }
@@ -7359,17 +7415,17 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         ).slice(0, 4);
 
         if (matches.length === 0) {
-          searchResultsBox.innerHTML = `<div class="p-2 text-[11px] text-slate-400 bg-white rounded-lg border border-slate-200">No matching stock found for "${e.target.value}". You can still submit the prescription photo for pharmacist sourcing.</div>`;
+          searchResultsBox.innerHTML = `<div class="p-2 text-[11px] text-slate-400 bg-white rounded-lg border border-slate-200">No matching stock found for "${this.escapeHtml(e.target.value)}". You can still submit the prescription photo for pharmacist sourcing.</div>`;
           return;
         }
 
         searchResultsBox.innerHTML = matches.map(m => `
           <div class="flex items-center justify-between p-2 bg-white hover:bg-teal-50 border border-slate-200 rounded-lg text-xs transition">
             <div>
-              <strong class="text-slate-900 block">${m.name}</strong>
-              <span class="text-[10px] text-slate-500 font-mono">${m.saltName} • In Stock: ${m.quantity}</span>
+              <strong class="text-slate-900 block">${this.escapeHtml(m.name)}</strong>
+              <span class="text-[10px] text-slate-500 font-mono">${this.escapeHtml(m.saltName)} • In Stock: ${m.quantity}</span>
             </div>
-            <button type="button" onclick="window.acsApp.addMedicineToRxList('${m.id}')" class="px-2.5 py-1 bg-[#135c7e] hover:bg-[#0f4b67] text-white font-bold rounded-lg text-[10px] transition flex items-center gap-1">
+            <button type="button" onclick="window.acsApp.addMedicineToRxList('${this.escapeHtml(m.id)}')" class="px-2.5 py-1 bg-[#135c7e] hover:bg-[#0f4b67] text-white font-bold rounded-lg text-[10px] transition flex items-center gap-1">
               <i class="fa fa-plus"></i> Add (₹${m.mrp})
             </button>
           </div>
@@ -7390,13 +7446,15 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         const itemsSummary = matchedItems.map(m => `${m.name} (₹${m.mrp.toFixed(2)})`).join(", ");
         const totalEstimate = matchedItems.reduce((acc, m) => acc + m.mrp, 0);
 
+        const effectiveFileData = uploadedFileDataUrl || (typeof window !== "undefined" && window._lastUploadedRxDataUrl) || "";
+        const effectiveFileName = uploadedFileName || (typeof window !== "undefined" && window._lastUploadedRxFileName) || "Doctor_Prescription.jpg";
         const newRx = {
           id: rxId,
           patientName: patientName,
           phone: phone,
           notes: notes || (itemsSummary ? `Requested: ${itemsSummary}` : "Doctor Prescription Dispensing"),
-          fileName: uploadedFileName || "Doctor_Prescription.jpg",
-          fileData: uploadedFileDataUrl || "",
+          fileName: effectiveFileName,
+          fileData: effectiveFileData,
           matchedMedicines: matchedItems.map(m => ({ id: m.id, name: m.name, mrp: m.mrp, salt: m.saltName })),
           totalEstimate: totalEstimate,
           createdAt: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
@@ -7482,32 +7540,38 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     const body = document.getElementById("modal-generic-body");
     if (!modal || !title || !body) return;
 
-    title.innerHTML = `<i class="fa fa-file-text-o text-teal-700"></i> Prescription: ${rx.id} (${rx.patientName})`;
+    const esc = (v) => this.escapeHtml(v);
+    title.innerHTML = `<i class="fa fa-file-text-o text-teal-700"></i> Prescription: ${esc(rx.id)} (${esc(rx.patientName)})`;
     body.innerHTML = `
       <div class="space-y-4 text-xs">
         <div class="flex items-center justify-between border-b pb-2 text-[11px] font-mono text-slate-600">
-          <span>Patient: <strong class="text-slate-900">${rx.patientName}</strong> (${rx.phone})</span>
-          <span>Submitted: <strong>${rx.createdAt}</strong></span>
+          <span>Patient: <strong class="text-slate-900">${esc(rx.patientName)}</strong> (${esc(rx.phone)})</span>
+          <span>Submitted: <strong>${esc(rx.createdAt)}</strong></span>
         </div>
         <div class="max-h-96 overflow-auto border border-slate-200 rounded-xl bg-slate-900 flex items-center justify-center p-2">
-          ${rx.fileData ? `
-            <img src="${rx.fileData}" alt="Prescription" class="max-w-full max-h-80 object-contain rounded" />
+          ${rx.fileData && rx.fileData.startsWith('data:application/pdf') ? `
+            <div class="w-full space-y-2 text-center p-4 text-slate-200">
+              <iframe src="${esc(rx.fileData)}" class="w-full h-72 rounded bg-white"></iframe>
+              <a href="${esc(rx.fileData)}" download="${esc(rx.fileName || 'prescription.pdf')}" class="inline-block px-3 py-1 bg-teal-600 text-white rounded text-xs font-bold">Download PDF</a>
+            </div>
+          ` : rx.fileData ? `
+            <img src="${esc(rx.fileData)}" alt="Prescription" class="max-w-full max-h-80 object-contain rounded" />
           ` : `
             <div class="p-8 text-center text-slate-300">
               <i class="fa fa-file-pdf-o text-4xl text-rose-400 mb-2 block"></i>
-              <strong>${rx.fileName}</strong>
+              <strong>${esc(rx.fileName)}</strong>
               <p class="text-xs text-slate-400 mt-1">Document attached: Patient uploaded digital copy.</p>
             </div>
           `}
         </div>
         <div class="p-3 bg-slate-50 border rounded-xl text-slate-700">
           <span class="font-bold text-slate-900 block mb-0.5">Patient Notes:</span>
-          <p class="text-xs">${rx.notes || "No special instructions provided."}</p>
+          <p class="text-xs">${esc(rx.notes || "No special instructions provided.")}</p>
         </div>
         <div class="flex justify-between items-center pt-2">
-          <span class="text-xs font-bold ${rx.status === 'Dispensed' ? 'text-emerald-600' : 'text-amber-600'}">Status: ${rx.status}</span>
+          <span class="text-xs font-bold ${rx.status === 'Dispensed' ? 'text-emerald-600' : 'text-amber-600'}">Status: ${esc(rx.status)}</span>
           <div class="flex gap-2">
-            <button onclick="window.acsApp.openPosDispensingModal('${store.id}', '${encodeURIComponent(rx.patientName)}', '${rx.id}')" class="px-3.5 py-1.5 bg-teal-700 text-white rounded-lg font-bold">Dispense in POS</button>
+            <button onclick="window.acsApp.openPosDispensingModal('${esc(store.id)}', '${encodeURIComponent(rx.patientName || '')}', '${esc(rx.id)}')" class="px-3.5 py-1.5 bg-teal-700 text-white rounded-lg font-bold">Dispense in POS</button>
             <button onclick="window.acsApp.closeModal()" class="px-4 py-1.5 bg-slate-100 text-slate-700 rounded-lg font-semibold">Close</button>
           </div>
         </div>
@@ -7725,7 +7789,11 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         }
 
         this.subscribeToSupabaseRealtime();
-        this.pullFromSupabase(true);
+        Promise.resolve(this.flushOfflineOutbox())
+          .catch(() => {})
+          .finally(() => {
+            this.pullFromSupabase(true);
+          });
       } catch (err) {
         console.warn("Supabase client init notice:", err);
       }
@@ -7753,7 +7821,33 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
   }
 
   handleSupabaseStockRealtime(payload) {
-    if (!payload || !payload.new) return;
+    if (!payload) return;
+    if (payload.eventType === "DELETE" || (!payload.new && payload.old)) {
+      const oldRow = payload.old || {};
+      const deletedId = oldRow.id;
+      if (!deletedId) return;
+      const targetStores = oldRow.store_id ? this.stores.filter((s) => s.id === oldRow.store_id) : this.stores;
+      let removed = false;
+      targetStores.forEach((st) => {
+        if (Array.isArray(st.stocks)) {
+          const next = st.stocks.filter((m) => m.id !== deletedId);
+          if (next.length !== st.stocks.length) {
+            st.stocks = next;
+            removed = true;
+          }
+        }
+      });
+      if (removed) {
+        this.saveStores(false);
+        if (typeof document !== "undefined" && document.querySelectorAll) {
+          document.querySelectorAll(`[data-stock-item="${deletedId}"]`).forEach((el) => el.remove());
+        }
+        const activeStore = this.getCurrentStore();
+        if (activeStore) this.applySilentStockMetricsUpdate(activeStore);
+      }
+      return;
+    }
+
     const newStock = payload.new;
     const store = this.stores.find((s) => s.id === newStock.store_id);
     if (!store) return;
@@ -7797,6 +7891,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
 
   async pullFromSupabase(isInitial = false) {
     if (!this.supabase) return;
+    if (this.getOfflineOutbox().length > 0) return;
     try {
       const { data: storesData, error: storesErr } = await this.supabase
         .from("stores")
@@ -7807,6 +7902,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       }
 
       const mappedStores = storesData.map((s) => {
+        const localMatch = this.stores ? this.stores.find((st) => st.id === s.id) : null;
         const stocks = (s.medicine_stocks || []).map((m) => ({
           id: m.id,
           name: m.name,
@@ -7825,28 +7921,38 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         }));
         stocks.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' }));
 
-        const staff = (s.staff_members || []).map((st) => ({
-          id: st.id,
-          name: st.name,
-          role: st.role,
-          uppcRegNo: st.uppc_reg_no,
-          qualification: st.qualification,
-          regDate: st.reg_date,
-          validUpto: st.valid_upto,
-          phone: st.phone,
-          shift: st.shift,
-          isRegisteredPharmacist: st.is_registered_pharmacist,
-          isAadhaarVerified: st.is_aadhaar_verified,
-          isOnDuty: st.is_on_duty,
-          avatarUrl: st.avatar_url
-        }));
+        const staff = (s.staff_members || []).map((st) => {
+          const localSt = localMatch && Array.isArray(localMatch.staff) ? localMatch.staff.find((x) => x.id === st.id) : null;
+          return {
+            id: st.id,
+            name: st.name,
+            role: st.role,
+            uppcRegNo: st.uppc_reg_no,
+            qualification: st.qualification,
+            regDate: st.reg_date,
+            validUpto: st.valid_upto,
+            phone: st.phone,
+            shift: st.shift,
+            address: st.address || (localSt && localSt.address) || "",
+            status: st.status || (localSt && localSt.status) || "Active",
+            dutyCheckInTime: st.duty_check_in_time || (localSt && localSt.dutyCheckInTime) || "",
+            aadhaarNo: (localSt && localSt.aadhaarNo) || st.aadhaar_no || "",
+            isRegisteredPharmacist: st.is_registered_pharmacist,
+            isAadhaarVerified: st.is_aadhaar_verified,
+            isOnDuty: st.is_on_duty,
+            avatarUrl: st.avatar_url
+          };
+        });
         staff.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' }));
 
         return {
+          ...(localMatch || {}),
           id: s.id,
           slug: s.slug,
+          subdomain: s.subdomain || (localMatch && localMatch.subdomain) || "",
           customDomain: s.custom_domain || (s.slug_aliases && s.slug_aliases.find((a) => a && a.includes(".") && !a.endsWith(".drugs.systems") && !a.endsWith(".local"))) || "",
           slugAliases: s.slug_aliases || [],
+          alternateNames: s.alternate_names || (localMatch && localMatch.alternateNames) || [],
           name: s.name,
           district: s.district,
           city: s.city,
@@ -7856,22 +7962,30 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           whatsapp: s.whatsapp,
           email: s.email,
           ownerName: s.owner_name,
+          ownerPhotoUrl: s.owner_photo_url || (localMatch && localMatch.ownerPhotoUrl) || "",
           license20: s.license20,
           license21: s.license21,
           gstin: s.gstin,
           establishedYear: s.established_year,
           operatingHours: s.operating_hours,
           is24x7: s.is_24x7,
+          isViewOnly: typeof s.is_view_only === "boolean" ? s.is_view_only : Boolean(localMatch && localMatch.isViewOnly),
           photoUrl: s.photo_url,
           galleryPhotos: s.gallery_photos || [],
-          pin: s.pin || "1998",
+          pin: s.pin || (localMatch && localMatch.pin) || "1998",
+          adminUsername: s.admin_username || (localMatch && localMatch.adminUsername) || s.slug,
+          adminPassword: s.admin_password || (localMatch && localMatch.adminPassword) || "Pharma@8004",
           status: s.status || "Active",
           rating: parseFloat(s.rating || 4.9),
           stocks: stocks,
           staff: staff,
-          customServices: s.custom_services || (this.stores && this.stores.find(st => st.id === s.id)?.customServices) || [],
-          extraNotes: s.extra_notes || (this.stores && this.stores.find(st => st.id === s.id)?.extraNotes) || "",
-          revenueData: (this.stores && this.stores.find(st => st.id === s.id)?.revenueData) || s.revenue_data || { todaySales: 21500, monthlyGross: 520000, transactions: [] }
+          customServices: s.custom_services || (localMatch && localMatch.customServices) || [],
+          extraNotes: s.extra_notes || (localMatch && localMatch.extraNotes) || "",
+          prescriptions: (localMatch && localMatch.prescriptions) || [],
+          scheduleH1Register: s.schedule_h1_register || (localMatch && localMatch.scheduleH1Register) || [],
+          staffDutyLog: s.staff_duty_log || (localMatch && localMatch.staffDutyLog) || [],
+          purchaseExpenses: s.purchase_expenses || (localMatch && localMatch.purchaseExpenses) || [],
+          revenueData: (localMatch && localMatch.revenueData) || s.revenue_data || { todaySales: 0, monthlyGross: 0, transactions: [] }
         };
       });
 
@@ -7924,15 +8038,21 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       let stockCount = 0;
       let staffCount = 0;
 
-      for (const s of this.stores) {
+      const targetStores = (this.currentUser && this.currentUser.role !== "admin" && this.currentUser.storeId)
+        ? this.stores.filter((s) => s.id === this.currentUser.storeId)
+        : this.stores;
+
+      for (const s of targetStores) {
         const finalAliases = Array.from(new Set([
           ...(s.slugAliases || []),
           ...(s.customDomain ? [s.customDomain.replace(/^www\./, "").toLowerCase(), `www.${s.customDomain.replace(/^www\./, "").toLowerCase()}`] : [])
         ])).filter(Boolean);
 
-        await this.supabase.from("stores").upsert({
+        const { error: storeUpsertErr } = await this.supabase.from("stores").upsert({
           id: s.id,
           slug: s.slug,
+          subdomain: s.subdomain || "",
+          custom_domain: s.customDomain || "",
           slug_aliases: finalAliases,
           name: s.name,
           district: s.district,
@@ -7949,12 +8069,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           established_year: s.establishedYear || "1998",
           operating_hours: s.operatingHours || "08:00 AM - 10:30 PM",
           is_24x7: Boolean(s.is24x7),
+          is_view_only: Boolean(s.isViewOnly),
           photo_url: s.photoUrl || "",
           gallery_photos: s.galleryPhotos || [],
+          custom_services: s.customServices || [],
+          extra_notes: s.extraNotes || "",
           pin: s.pin || "1998",
           status: s.status || "Active",
           rating: s.rating || 4.9
         });
+        if (storeUpsertErr) throw storeUpsertErr;
         storeCount++;
 
         if (Array.isArray(s.stocks) && s.stocks.length > 0) {
@@ -7975,7 +8099,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             rack_location: m.rackLocation || "Rack A-01",
             min_alert_threshold: m.minAlertThreshold || 15
           }));
-          await this.supabase.from("medicine_stocks").upsert(stockRows);
+          const { error: stockUpsertErr } = await this.supabase.from("medicine_stocks").upsert(stockRows);
+          if (stockUpsertErr) throw stockUpsertErr;
           stockCount += stockRows.length;
         }
 
@@ -7990,13 +8115,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             reg_date: st.regDate || "",
             valid_upto: st.validUpto || "",
             phone: st.phone || "",
+            address: st.address || "",
+            status: st.status || "Active",
             shift: st.shift || "Day Shift",
             is_registered_pharmacist: st.isRegisteredPharmacist !== false,
             is_aadhaar_verified: st.isAadhaarVerified !== false,
             is_on_duty: st.isOnDuty !== false,
             avatar_url: st.avatarUrl || ""
           }));
-          await this.supabase.from("staff_members").upsert(staffRows);
+          const { error: staffUpsertErr } = await this.supabase.from("staff_members").upsert(staffRows);
+          if (staffUpsertErr) throw staffUpsertErr;
           staffCount += staffRows.length;
         }
       }
@@ -9034,12 +9162,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       if (this.stockAlertFilter === "LOW_STOCK" || this.stockHorizonFilter === "LOW_STOCK") {
         matchAlert = m.quantity <= (m.minAlertThreshold || 20);
       } else if (this.stockAlertFilter === "EXPIRING" || this.stockHorizonFilter === "EXPIRING") {
-        const exp = new Date(m.expiryDate);
-        const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
+        const diffMonths = this.getMonthsUntilExpiry(m.expiryDate);
         matchAlert = diffMonths <= 3;
       } else if (this.stockHorizonFilter === "HEALTHY") {
-        const exp = new Date(m.expiryDate);
-        const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
+        const diffMonths = this.getMonthsUntilExpiry(m.expiryDate);
         matchAlert = diffMonths > 3 && m.quantity > (m.minAlertThreshold || 20);
       }
 
@@ -9050,11 +9176,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     const totalRetailValue = store.stocks.reduce((acc, curr) => acc + (curr.quantity * curr.mrp), 0);
     const totalStockUnits = store.stocks.reduce((acc, curr) => acc + curr.quantity, 0);
     const lowStockCount = store.stocks.filter((m) => m.quantity <= (m.minAlertThreshold || 20)).length;
-    const expiringCount = store.stocks.filter((m) => {
-      const exp = new Date(m.expiryDate);
-      const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
-      return diffMonths <= 3;
-    }).length;
+    const expiringCount = store.stocks.filter((m) => this.getMonthsUntilExpiry(m.expiryDate) <= 3).length;
 
     return `
       <div class="space-y-4 sm:space-y-6 animate-fade-in">
@@ -9094,7 +9216,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               <div>
                 <strong class="text-xs font-black text-slate-900 block">Inventory Risk Intelligence &amp; Expiry Monitor</strong>
                 <p class="text-[11px] text-slate-600">
-                  <span class="font-bold text-rose-700">${lowStockCount} critical low-stock SKU(s)</span> (&le; 20 units) and <span class="font-bold text-amber-800">${expiringCount} batch(es)</span> expiring within 90 days.
+                  <span class="font-bold text-rose-700"><span class="stock-metric-low-count">${lowStockCount}</span> critical low-stock SKU(s)</span> (&le; 20 units) and <span class="font-bold text-amber-800">${expiringCount} batch(es)</span> expiring within 90 days.
                 </p>
               </div>
             </div>
@@ -9187,7 +9309,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               <i class="fa fa-info-circle text-[#135c7e]"></i> Tip: Cashier mode active. Edit Buying Cost (CP ₹), Selling Price (MRP ₹), or Stock Quantity directly. Changes auto-save instantly.
             </span>
             <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-              <span id="stock-showing-count" class="text-[11px] text-slate-500 font-mono">Showing ${filteredStocks.length} of ${store.stocks.length} SKUs</span>
+              <span id="stock-showing-count" class="text-[11px] text-slate-500 font-mono stock-sku-count-badge">Showing ${filteredStocks.length} of ${store.stocks.length} SKUs</span>
               ${this.getTableZoomToolbarHtml({ showViewToggle: true, includeCustomize: true })}
             </div>
           </div>
@@ -9224,8 +9346,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                 </tr>
                 ${filteredStocks.length === 0 ? '' : filteredStocks.map((m) => {
                   const isLow = m.quantity <= (m.minAlertThreshold || 20);
-                  const expDate = new Date(m.expiryDate);
-                  const diffMonths = (expDate.getFullYear() - 2026) * 12 + (expDate.getMonth() - 9);
+                  const diffMonths = this.getMonthsUntilExpiry(m.expiryDate);
                   const isExpiringSoon = diffMonths <= 3;
 
                   let scheduleBadge = `<span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-bold">${m.schedule}</span>`;
@@ -9396,8 +9517,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
             </div>
             ${filteredStocks.length === 0 ? '' : filteredStocks.map((m) => {
               const isLow = m.quantity <= (m.minAlertThreshold || 20);
-              const expDate = new Date(m.expiryDate);
-              const diffMonths = (expDate.getFullYear() - 2026) * 12 + (expDate.getMonth() - 9);
+              const diffMonths = this.getMonthsUntilExpiry(m.expiryDate);
               const isExpiringSoon = diffMonths <= 3;
 
               return `
@@ -9607,6 +9727,12 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     this.stockAlertFilter = "ALL";
     this.stockRackFilter = "ALL";
     this.stockHorizonFilter = "ALL";
+    const store = this.getCurrentStore();
+    if (store && typeof document !== "undefined" && document.querySelectorAll &&
+        document.querySelectorAll("tbody [data-stock-item]").length < (store.stocks || []).length) {
+      this.renderCurrentView();
+      return;
+    }
     const searchInput = document.getElementById("stock-search-input");
     if (searchInput) searchInput.value = "";
     const schedSelect = document.getElementById("stock-schedule-select");
@@ -9621,6 +9747,25 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
   applySilentStockFilter() {
     const store = this.getCurrentStore();
     if (!store || !store.stocks) return;
+
+    if (typeof document !== "undefined" && document.querySelectorAll &&
+        this.stockHorizonFilter === "ALL" &&
+        document.querySelectorAll("tbody [data-stock-item]").length < store.stocks.length) {
+      const searchEl = document.getElementById("stock-search-input");
+      const selStart = searchEl && typeof searchEl.selectionStart === "number" ? searchEl.selectionStart : null;
+      const hadFocus = document.activeElement && searchEl === document.activeElement;
+      this.renderCurrentView();
+      if (hadFocus) {
+        const nextSearchEl = document.getElementById("stock-search-input");
+        if (nextSearchEl) {
+          nextSearchEl.focus();
+          if (selStart !== null && typeof nextSearchEl.setSelectionRange === "function") {
+            nextSearchEl.setSelectionRange(selStart, selStart);
+          }
+        }
+      }
+      return;
+    }
 
     const q = (this.stockSearchQuery || "").toLowerCase().trim();
     const scheduleFilter = this.stockScheduleFilter || "ALL";
@@ -9658,13 +9803,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       if (alertFilter === "LOW_STOCK" || this.stockHorizonFilter === "LOW_STOCK") {
         matchAlert = m.quantity <= (m.minAlertThreshold || 20);
       } else if (alertFilter === "EXPIRING" || this.stockHorizonFilter === "EXPIRING") {
-        const exp = new Date(m.expiryDate);
-        const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
-        matchAlert = diffMonths <= 3;
+        matchAlert = this.getMonthsUntilExpiry(m.expiryDate) <= 3;
       } else if (this.stockHorizonFilter === "HEALTHY") {
-        const exp = new Date(m.expiryDate);
-        const diffMonths = (exp.getFullYear() - 2026) * 12 + (exp.getMonth() - 9);
-        matchAlert = diffMonths > 3 && m.quantity > (m.minAlertThreshold || 20);
+        matchAlert = this.getMonthsUntilExpiry(m.expiryDate) > 3 && m.quantity > (m.minAlertThreshold || 20);
       }
 
       const isMatch = matchSearch && matchSchedule && matchRack && matchAlert;
@@ -10426,22 +10567,26 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       if (delimiter === "\t") {
         return line.split("\t").map(s => s.trim().replace(/^"|"$/g, ''));
       }
-      // Simple quote-aware CSV tokenizer
       const tokens = [];
       let current = "";
       let inQuote = false;
       for (let i = 0; i < line.length; i++) {
         const c = line[i];
         if (c === '"') {
-          inQuote = !inQuote;
+          if (inQuote && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuote = !inQuote;
+          }
         } else if (c === delimiter && !inQuote) {
-          tokens.push(current.trim().replace(/^"|"$/g, ''));
+          tokens.push(current.trim());
           current = "";
         } else {
           current += c;
         }
       }
-      tokens.push(current.trim().replace(/^"|"$/g, ''));
+      tokens.push(current.trim());
       return tokens;
     });
   }
@@ -11032,7 +11177,13 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
               </button>
             </div>
           `;
-          if (btnDeselectAnomalies) btnDeselectAnomalies.classList.remove("hidden");
+          if (btnDeselectAnomalies) {
+            btnDeselectAnomalies.classList.remove("hidden");
+            btnDeselectAnomalies.onclick = () => {
+              const btnUncheckEl = document.getElementById("btn-auto-uncheck-flags");
+              if (btnUncheckEl) btnUncheckEl.click();
+            };
+          }
 
           const btnUncheck = document.getElementById("btn-auto-uncheck-flags");
           if (btnUncheck) {
@@ -11199,8 +11350,21 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
   }
 
   normalizeExpiryDate(val) {
-    if (!val) return "2028-12-31";
+    if (val === undefined || val === null || val === "") return "2028-12-31";
+    if (typeof val === "number" && Number.isFinite(val) && val > 20000 && val < 90000) {
+      const serialEpoch = new Date(Date.UTC(1899, 11, 30));
+      serialEpoch.setUTCDate(serialEpoch.getUTCDate() + Math.floor(val));
+      return serialEpoch.toISOString().split("T")[0];
+    }
     const s = String(val).trim();
+    if (/^\d{5}$/.test(s)) {
+      const n = parseInt(s, 10);
+      if (n > 20000 && n < 90000) {
+        const serialEpoch = new Date(Date.UTC(1899, 11, 30));
+        serialEpoch.setUTCDate(serialEpoch.getUTCDate() + n);
+        return serialEpoch.toISOString().split("T")[0];
+      }
+    }
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
     const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
     if (dmy) {
@@ -11272,15 +11436,17 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       }
 
       // Purchase Rate (CP)
+      const hasCpCol = colMap.purchaseRate !== -1 && row[colMap.purchaseRate] !== undefined && String(row[colMap.purchaseRate]).trim() !== "";
       let buyCost = 70.0;
-      if (colMap.purchaseRate !== -1 && row[colMap.purchaseRate] !== undefined) {
+      if (hasCpCol) {
         const parsedCp = parseFloat(String(row[colMap.purchaseRate]).replace(/[^0-9.]/g, ""));
         if (!isNaN(parsedCp) && parsedCp >= 0) buyCost = parsedCp;
       }
 
       // MRP
+      const hasMrpCol = colMap.mrp !== -1 && row[colMap.mrp] !== undefined && String(row[colMap.mrp]).trim() !== "";
       let mrp = buyCost > 0 ? parseFloat((buyCost * 1.35).toFixed(2)) : 100.0;
-      if (colMap.mrp !== -1 && row[colMap.mrp] !== undefined) {
+      if (hasMrpCol) {
         const parsedMrp = parseFloat(String(row[colMap.mrp]).replace(/[^0-9.]/g, ""));
         if (!isNaN(parsedMrp) && parsedMrp >= 0) mrp = parsedMrp;
       }
@@ -11316,8 +11482,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       let targetItem = null;
       if (existing && importMode === "MERGE") {
         existing.quantity += qty;
-        if (buyCost > 0) existing.purchaseRate = buyCost;
-        if (mrp > 0) existing.mrp = mrp;
+        if (hasCpCol && buyCost > 0) existing.purchaseRate = buyCost;
+        if (hasMrpCol && mrp > 0) existing.mrp = mrp;
         if (rack && rack !== "General Shelf") existing.rackLocation = rack;
         if (freeScheme) existing.freeScheme = freeScheme;
         targetItem = existing;
@@ -12205,8 +12371,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider">Historical Monthly Settlements</h4>
-            <button onclick="window.acsApp.showToast('Monthly ledger exported to PDF successfully!', 'success')" class="text-xs text-[#135c7e] hover:underline font-semibold flex items-center gap-1">
-              <i class="fa fa-file-pdf-o"></i> Download Tax Summary
+            <button onclick="window.acsApp.exportTaxSummaryCsv()" class="text-xs text-[#135c7e] hover:underline font-semibold flex items-center gap-1 cursor-pointer">
+              <i class="fa fa-file-excel-o"></i> Download Tax Summary (CSV)
             </button>
           </div>
           <div class="acs-fit-table-outer" data-min-width="760">
@@ -14756,9 +14922,9 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
   openEditStoreModal(storeId) {
     const store = this.stores.find((s) => s.id === storeId);
     if (!store) return;
-    const isOwner = this.currentUser && (this.currentUser.storeId === store.id || this.currentUser.role === 'admin' || this.currentUser.role === 'pharmacy_owner');
-    if (store.isViewOnly && !isOwner) {
-      this.showToast("This pharmacy is deployed for public view only. Editing is disabled.", "warning");
+    const isOwner = !!(this.currentUser && (this.currentUser.role === 'admin' || (this.currentUser.role === 'pharmacy_owner' && this.currentUser.storeId === store.id)));
+    if (!isOwner) {
+      this.showToast("Please sign in as this pharmacy owner or state admin to edit store details.", "warning");
       return;
     }
 
@@ -15082,6 +15248,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       store.gstin = document.getElementById("edit-store-gstin").value.trim();
       store.phone = document.getElementById("edit-store-phone").value.trim();
       store.whatsapp = (document.getElementById("edit-store-whatsapp").value || store.phone).replace(/[^0-9]/g, "");
+      const hoursEl = document.getElementById("edit-store-hours");
+      if (hoursEl && hoursEl.value.trim()) {
+        store.operatingHours = hoursEl.value.trim();
+      }
       store.is24x7 = document.getElementById("edit-store-24x7").checked;
 
       const emailEl = document.getElementById("edit-store-email");
@@ -15287,6 +15457,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     const store = this.stores.find((s) => s.id === storeId) || this.getCurrentStore();
     if (!store) return;
 
+    const prevDomain = (store.customDomain || "").trim().toLowerCase().replace(/^www\./, "");
     const clean = (domainStr || "")
       .trim()
       .toLowerCase()
@@ -15295,7 +15466,11 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       .trim();
 
     store.customDomain = clean;
-    store.slugAliases = store.slugAliases || (store.slug ? [store.slug] : []);
+    store.slugAliases = (store.slugAliases || (store.slug ? [store.slug] : [])).filter((alias) => {
+      if (!prevDomain) return true;
+      const normalized = String(alias || "").toLowerCase();
+      return normalized !== prevDomain && normalized !== `www.${prevDomain}`;
+    });
 
     if (clean) {
       const baseClean = clean.replace(/^www\./, "");
@@ -17099,8 +17274,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       }
       if (store.revenueData.paymentChannels && gross > 0) {
         const upiPct = Math.min(100, Math.max(0, Math.round((digital / gross) * 100)));
+        const existingCards = Math.min(100 - upiPct, Math.max(0, store.revenueData.paymentChannels.cards || 0));
         store.revenueData.paymentChannels.upi = upiPct;
-        store.revenueData.paymentChannels.cash = Math.max(0, 100 - upiPct - (store.revenueData.paymentChannels.cards || 0));
+        store.revenueData.paymentChannels.cards = existingCards;
+        store.revenueData.paymentChannels.cash = Math.max(0, 100 - upiPct - existingCards);
       }
       this.saveStores(true);
       this.pushSingleStoreToSupabase(store);
@@ -18018,7 +18195,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     }
 
     // Keyboard shortcuts inside POS modal (/ to search, F2 to dispense)
-    const posKeyDownHandler = (e) => {
+    if (this._posKeyDownHandler && typeof modal.removeEventListener === "function") {
+      modal.removeEventListener("keydown", this._posKeyDownHandler);
+    }
+    this._posKeyDownHandler = (e) => {
       if (e.key === "/" && document.activeElement !== searchInput && document.activeElement !== qtyInput) {
         if (searchInput) {
           e.preventDefault();
@@ -18031,7 +18211,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         if (submitBtn) submitBtn.click();
       }
     };
-    modal.addEventListener("keydown", posKeyDownHandler);
+    modal.addEventListener("keydown", this._posKeyDownHandler);
 
     if (medSelect) medSelect.addEventListener("change", updateCalc);
     if (qtyInput) qtyInput.addEventListener("input", updateCalc);
@@ -18788,6 +18968,35 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     this.applyBulkPrice(1 + (marginPercent / 100), targetSchedule);
   }
 
+  exportTaxSummaryCsv() {
+    const store = this.getCurrentStore();
+    if (!store || !store.revenueData) return;
+    const rev = store.revenueData;
+    const rows = [
+      ["Billing Month", "Gross Turnover (INR)", "Digital Mode (INR)", "Cash Mode (INR)", "Digital Share %"],
+      ...((rev.monthlyHistory || []).map((m) => [
+        `"${String(m.month || "").replace(/"/g, '""')}"`,
+        m.revenue || 0,
+        m.digital || 0,
+        m.cash || 0,
+        m.revenue > 0 ? `${Math.round(((m.digital || 0) / m.revenue) * 100)}%` : "0%"
+      ]))
+    ];
+    const csvContent = rows.map((r) => r.join(",")).join("\n");
+    if (typeof document !== "undefined" && typeof Blob !== "undefined" && typeof URL !== "undefined" && URL.createObjectURL) {
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${store.slug || "pharmacy"}-tax-summary.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    this.showToast(`Downloaded GST & Revenue Tax Summary CSV for ${store.name}!`, "success");
+  }
+
   closeModal() {
     this.stopCameraScanner();
     if (typeof window !== "undefined") {
@@ -18795,6 +19004,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     }
     const modal = document.getElementById("modal-generic");
     if (modal) {
+      if (this._posKeyDownHandler && typeof modal.removeEventListener === "function") {
+        modal.removeEventListener("keydown", this._posKeyDownHandler);
+        this._posKeyDownHandler = null;
+      }
       modal.classList.add("hidden");
       const box = typeof modal.querySelector === "function" ? modal.querySelector(".bg-white.rounded-2xl") : null;
       if (box && box.classList) {
@@ -18892,11 +19105,14 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     // Cross-tab reactive synchronization
     window.addEventListener("storage", (e) => {
       if (
+        !e.key ||
         e.key === "ACS_STORES_DATA_V2" ||
         e.key === "ACS_STORES_DATA_V1" ||
         e.key === "ACS_USER_SESSION_V2" ||
         e.key === "ACS_USER_SESSION_V1"
       ) {
+        const modal = document.getElementById("modal-generic");
+        if (modal && !modal.classList.contains("hidden")) return;
         this.loadUserSession();
         this.loadStores();
         this.renderHeaderBar();

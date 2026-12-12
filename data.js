@@ -334,7 +334,7 @@ const INITIAL_STORES_DATA = [
           "docName": "Dr. K.N. Pandey, MD",
           "docReg": "UPMC-M-29180",
           "rxId": "RX-DEO-H1-8812",
-          "medId": "med-ddh-005",
+          "medId": "med-ddh-006",
           "medName": "Azithral 500 Tablet",
           "saltName": "Azithromycin 500mg",
           "batchNo": "BAT-AZI-8821",
@@ -619,8 +619,8 @@ const INITIAL_STORES_DATA = [
         "subtotal": 235.71,
         "tax": 28.29,
         "totalBill": 264.00,
-        "pharmacistName": "Vivek Mishra",
-        "pharmacistReg": "UPPC-PH-33120"
+        "pharmacistName": "Satish Chandra Shukla",
+        "pharmacistReg": "UPPC-PH-33108"
       }
     ],
     "staffDutyLog": [
@@ -628,9 +628,9 @@ const INITIAL_STORES_DATA = [
         "id": "DUTY-MVM-901",
         "timestamp": "08 Oct 2026, 08:30 AM",
         "staffId": "st-mvm-201",
-        "staffName": "Vivek Mishra",
-        "uppcRegNo": "UPPC-PH-33120",
-        "qualification": "B.Pharm (UP Tech Univ)",
+        "staffName": "Satish Chandra Shukla",
+        "uppcRegNo": "UPPC-PH-33108",
+        "qualification": "B.Pharm (Gorakhpur Univ)",
         "action": "CLOCK_IN",
         "method": "Aadhaar Biometric Match Verified",
         "status": "Present On Duty (Chief Pharmacist)"
@@ -639,9 +639,9 @@ const INITIAL_STORES_DATA = [
         "id": "DUTY-MVM-902",
         "timestamp": "07 Oct 2026, 04:00 PM",
         "staffId": "st-mvm-202",
-        "staffName": "Sunil Kumar Tiwari",
-        "uppcRegNo": "UPPC-PH-41902",
-        "qualification": "D.Pharm (BTE UP)",
+        "staffName": "Abhishek Dwivedi",
+        "uppcRegNo": "UPPC-PH-51902",
+        "qualification": "D.Pharm",
         "action": "CLOCK_IN",
         "method": "Aadhaar Biometric Match Verified",
         "status": "Evening Shift Duty Verified"
@@ -676,7 +676,7 @@ const INITIAL_STORES_DATA = [
           "docName": "Dr. R.K. Mishra, MD",
           "docReg": "UPMC-M-34190",
           "rxId": "RX-MVM-H1-4192",
-          "medId": "med-mvm-01",
+          "medId": "med-mvm-05",
           "medName": "Azithral 500 Tablet",
           "saltName": "Azithromycin 500mg",
           "batchNo": "BAT-AZI-9901",
@@ -687,7 +687,7 @@ const INITIAL_STORES_DATA = [
           "mrp": 132,
           "totalBill": 295.68,
           "mode": "UPI",
-          "pharmacistName": "Vivek Mishra"
+          "pharmacistName": "Satish Chandra Shukla"
         }
       ],
       "monthlyHistory": [
@@ -949,7 +949,7 @@ const INITIAL_STORES_DATA = [
           "docName": "Dr. S.P. Singh, MS",
           "docReg": "UPMC-M-22104",
           "rxId": "RX-KMS-H1-1049",
-          "medId": "med-kms-01",
+          "medId": "med-kms-04",
           "medName": "Taxim-O 200 Tablet",
           "saltName": "Cefixime 200mg",
           "batchNo": "BAT-TAX-2201",
@@ -1162,8 +1162,8 @@ const INITIAL_STORES_DATA = [
         "subtotal": 199.55,
         "tax": 23.95,
         "totalBill": 223.50,
-        "pharmacistName": "Raghavendra Pratap Singh",
-        "pharmacistReg": "UPPC-PH-41290"
+        "pharmacistName": "Raghavendra Nath Tiwari",
+        "pharmacistReg": "UPPC-PH-24510"
       }
     ],
     "staffDutyLog": [
@@ -1171,9 +1171,9 @@ const INITIAL_STORES_DATA = [
         "id": "DUTY-RAG-901",
         "timestamp": "08 Oct 2026, 09:30 AM",
         "staffId": "st-rcd-401",
-        "staffName": "Raghavendra Pratap Singh",
-        "uppcRegNo": "UPPC-PH-41290",
-        "qualification": "D.Pharm (BTEUP Lucknow)",
+        "staffName": "Raghavendra Nath Tiwari",
+        "uppcRegNo": "UPPC-PH-24510",
+        "qualification": "B.Pharm (Gorakhpur)",
         "action": "CLOCK_IN",
         "method": "Aadhaar Biometric Match Verified",
         "status": "Present On Duty (Incharge)"
@@ -1208,7 +1208,7 @@ const INITIAL_STORES_DATA = [
           "docName": "Dr. Anita Gupta, DGO",
           "docReg": "UPMC-M-44129",
           "rxId": "RX-RAG-H1-6621",
-          "medId": "med-rcd-01",
+          "medId": "med-rcd-04",
           "medName": "Augmentin 625 Duo Tablet",
           "saltName": "Amoxicillin + Clavulanate",
           "batchNo": "BAT-AUG-7712",

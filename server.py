@@ -6,7 +6,6 @@ Supports clean SPA routing for /pharmacy/<slug> (e.g. /pharmacy/anand-chemist).
 
 import http.server
 import socketserver
-import webbrowser
 import os
 import sys
 from urllib.parse import urlparse

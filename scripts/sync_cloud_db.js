@@ -49,14 +49,18 @@ const blobReq = https.request({
 
     // 2. Sync to deployed Vercel endpoint: https://www.drugs.systems/api/stores
     console.log('Updating https://www.drugs.systems/api/stores ...');
+    const apiHeaders = {
+      'Content-Type': 'application/json',
+      'Content-Length': Buffer.byteLength(payload)
+    };
+    if (process.env.ACS_API_SECRET) {
+      apiHeaders['Authorization'] = `Bearer ${process.env.ACS_API_SECRET}`;
+    }
     const apiReq = https.request({
       hostname: 'www.drugs.systems',
       path: '/api/stores',
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(payload)
-      }
+      headers: apiHeaders
     }, (apiRes) => {
       let apiBody = '';
       apiRes.on('data', c => apiBody += c);

@@ -562,13 +562,13 @@ body.overflow-hidden {
     overflow-x: hidden;
   }
   .acs-fit-table-outer.is-zoomed-fit .acs-fit-table-inner {
-    min-width: 960px;
+    min-width: 100%;
   }
   .acs-fit-table-outer.is-zoomed-manual .acs-fit-table-inner {
-    min-width: 960px;
+    min-width: 100%;
   }
   .acs-fit-table-outer table {
-    min-width: 960px;
+    width: 100%;
   }
   .acs-fit-table-outer table th,
   .acs-fit-table-outer table td {

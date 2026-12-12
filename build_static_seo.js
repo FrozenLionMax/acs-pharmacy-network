@@ -1,11 +1,21 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const https = require('https');
 
 const baseDir = __dirname;
 const dataCode = fs.readFileSync(path.join(baseDir, 'data.js'), 'utf8');
 const appCode = fs.readFileSync(path.join(baseDir, 'app.js'), 'utf8');
 const indexTemplate = fs.readFileSync(path.join(baseDir, 'index.html'), 'utf8');
+
+function escapeAttr(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
 // Mock DOM environment for rendering static views
 const storage = {};
@@ -73,13 +83,24 @@ console.log(`Building Static SEO pre-rendered pages for ${stores.length} pharmac
 const baseOrigin = "https://www.drugs.systems";
 const currentDate = new Date().toISOString().split('T')[0];
 
+// Prune stale orphaned pharmacy/<slug> directories
+const pharmacyRoot = path.join(baseDir, 'pharmacy');
+const validSlugs = new Set(stores.map((s) => s.slug));
+if (fs.existsSync(pharmacyRoot)) {
+  fs.readdirSync(pharmacyRoot, { withFileTypes: true }).forEach((entry) => {
+    if (entry.isDirectory() && !validSlugs.has(entry.name)) {
+      fs.rmSync(path.join(pharmacyRoot, entry.name), { recursive: true, force: true });
+      console.log(`Pruned orphaned directory: pharmacy/${entry.name}`);
+    }
+  });
+}
+
 stores.forEach((store) => {
   const storeUrl = `${baseOrigin}/pharmacy/${store.slug}`;
   const ownerLabel = store.ownerName ? ` (${store.ownerName})` : "";
-  const pageTitle = `${store.name}${ownerLabel} - Licensed Retail Pharmacy | ${store.address.split(',')[0]}, ${store.district}, UP`;
+  const pageTitle = `${store.name}${ownerLabel} - Licensed Retail Pharmacy | ${(store.address || '').split(',')[0]}, ${store.district}, UP`;
   const pageDesc = `${store.name} located at ${store.address}. Licensed under Form 20/21 (${store.license20}). UPPC registered pharmacist ${store.ownerName || 'Qualified Pharmacist'} on duty. Phone ${store.phone}. Browse live stock, verified retail MRP & statutory medicine catalog.`;
 
-  // Use Universal Generator from ACSApp
   const alternateNames = app.generateStoreAliases(store);
   const storeSchema = app.generateStoreSchemaGraph(store, baseOrigin);
 
@@ -97,57 +118,45 @@ stores.forEach((store) => {
     "drugs.systems"
   ].filter(Boolean).join(", ");
 
-  // Render the full customer-facing hosted website HTML
   app.currentStoreId = store.id;
   app.hostedSubTab = 'storefront';
   const preRenderedBodyHtml = app.getHostedWebsiteViewHtml(store);
 
-  // Inject into indexTemplate
   let html = indexTemplate;
 
-  // Replace Title
-  html = html.replace(/<title>.*?<\/title>/, `<title>${pageTitle}</title>`);
+  html = html.replace(/<title>.*?<\/title>/, `<title>${escapeAttr(pageTitle)}</title>`);
+  html = html.replace(/<meta name="description" id="meta-description" content=".*?" \/>/, `<meta name="description" id="meta-description" content="${escapeAttr(pageDesc)}" />`);
+  html = html.replace(/<meta name="keywords" id="meta-keywords" content=".*?" \/>/, `<meta name="keywords" id="meta-keywords" content="${escapeAttr(pageKeywords)}" />`);
 
-  // Replace Description & Keywords
-  html = html.replace(/<meta name="description" id="meta-description" content=".*?" \/>/, `<meta name="description" id="meta-description" content="${pageDesc}" />`);
-  html = html.replace(/<meta name="keywords" id="meta-keywords" content=".*?" \/>/, `<meta name="keywords" id="meta-keywords" content="${pageKeywords}" />`);
+  html = html.replace(/<link rel="canonical" id="canonical-url" href=".*?" \/>/, `<link rel="canonical" id="canonical-url" href="${escapeAttr(storeUrl)}" />`);
+  html = html.replace(/<meta property="og:title" id="og-title" content=".*?" \/>/, `<meta property="og:title" id="og-title" content="${escapeAttr(pageTitle)}" />`);
+  html = html.replace(/<meta property="og:description" id="og-description" content=".*?" \/>/, `<meta property="og:description" id="og-description" content="${escapeAttr(pageDesc)}" />`);
+  html = html.replace(/<meta property="og:url" id="og-url" content=".*?" \/>/, `<meta property="og:url" id="og-url" content="${escapeAttr(storeUrl)}" />`);
+  html = html.replace(/<meta property="og:image" id="og-image" content=".*?" \/>/, `<meta property="og:image" id="og-image" content="${escapeAttr(store.photoUrl)}" />`);
 
-  // Replace Canonical & OG
-  html = html.replace(/<link rel="canonical" id="canonical-url" href=".*?" \/>/, `<link rel="canonical" id="canonical-url" href="${storeUrl}" />`);
-  html = html.replace(/<meta property="og:title" id="og-title" content=".*?" \/>/, `<meta property="og:title" id="og-title" content="${pageTitle}" />`);
-  html = html.replace(/<meta property="og:description" id="og-description" content=".*?" \/>/, `<meta property="og:description" id="og-description" content="${pageDesc}" />`);
-  html = html.replace(/<meta property="og:url" id="og-url" content=".*?" \/>/, `<meta property="og:url" id="og-url" content="${storeUrl}" />`);
-  html = html.replace(/<meta property="og:image" id="og-image" content=".*?" \/>/, `<meta property="og:image" id="og-image" content="${store.photoUrl}" />`);
+  html = html.replace(/<meta name="twitter:title" id="twitter-title" content=".*?" \/>/, `<meta name="twitter:title" id="twitter-title" content="${escapeAttr(pageTitle)}" />`);
+  html = html.replace(/<meta name="twitter:description" id="twitter-description" content=".*?" \/>/, `<meta name="twitter:description" id="twitter-description" content="${escapeAttr(pageDesc)}" />`);
+  html = html.replace(/<meta name="twitter:image" id="twitter-image" content=".*?" \/>/, `<meta name="twitter:image" id="twitter-image" content="${escapeAttr(store.photoUrl)}" />`);
 
-  // Replace Twitter
-  html = html.replace(/<meta name="twitter:title" id="twitter-title" content=".*?" \/>/, `<meta name="twitter:title" id="twitter-title" content="${pageTitle}" />`);
-  html = html.replace(/<meta name="twitter:description" id="twitter-description" content=".*?" \/>/, `<meta name="twitter:description" id="twitter-description" content="${pageDesc}" />`);
-  html = html.replace(/<meta name="twitter:image" id="twitter-image" content=".*?" \/>/, `<meta name="twitter:image" id="twitter-image" content="${store.photoUrl}" />`);
+  const safeSchemaJson = JSON.stringify(storeSchema, null, 2).replace(/</g, '\\u003c');
+  html = html.replace(/<script id="seo-schema" type="application\/ld\+json">[\s\S]*?<\/script>/, `<script id="seo-schema" type="application/ld+json">\n${safeSchemaJson}\n</script>`);
 
-  // Replace JSON-LD Schema
-  html = html.replace(/<script id="seo-schema" type="application\/ld\+json">[\s\S]*?<\/script>/, `<script id="seo-schema" type="application/ld+json">\n${JSON.stringify(storeSchema, null, 2)}\n</script>`);
-
-  // Pre-render the full store body inside #main-view-container!
   html = html.replace(
     /<div id="main-view-container">[\s\S]*?<\/div>(?=\s*<\/main>)/,
     `<div id="main-view-container">\n${preRenderedBodyHtml}\n</div>`
   );
 
-  // Set hosted-mode and hide portal header/footer in pre-rendered static HTML
-  html = html.replace('class="bg-[#f4f7fa] text-slate-800 antialiased min-h-screen flex flex-col justify-between"', 'class="bg-[#f4f7fa] text-slate-800 antialiased min-h-screen flex flex-col justify-between hosted-mode"');
-  html = html.replace('<header class="w-full no-print">', '<header class="w-full no-print" style="display:none">');
-  html = html.replace('<footer class="bg-[#0b3447] text-slate-300 pt-10 pb-6 border-t-4 border-amber-400 no-print mt-12">', '<footer class="bg-[#0b3447] text-slate-300 pt-10 pb-6 border-t-4 border-amber-400 no-print mt-12" style="display:none">');
-  html = html.replace('<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6">', '<main class="w-full p-0 m-0 max-w-none flex-1">');
+  // Set hosted-mode and hide portal chrome cleanly regardless of Tailwind utility tweaks
+  html = html.replace(/<body\s+class="([^"]*)"/, '<body class="$1 hosted-mode"');
+  html = html.replace(/<header(\s+[^>]*class="[^"]*no-print[^"]*")>/, '<header$1 style="display:none">');
+  html = html.replace(/<footer(\s+[^>]*class="[^"]*no-print[^"]*")>/, '<footer$1 style="display:none">');
+  html = html.replace(/<main\s+class="[^"]*">/, '<main class="w-full p-0 m-0 max-w-none flex-1">');
 
-
-  // Write canonical static file in pharmacy/<slug>/index.html
   const targetDir = path.join(baseDir, 'pharmacy', store.slug);
   fs.mkdirSync(targetDir, { recursive: true });
   fs.writeFileSync(path.join(targetDir, 'index.html'), html, 'utf8');
   console.log(`Generated canonical: pharmacy/${store.slug}/index.html (${html.length} bytes)`);
 });
-
-const https = require('https');
 
 // Dynamically generate master sitemap.xml with canonical URLs only
 let sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
@@ -158,16 +167,15 @@ const allIndexedUrls = [`${baseOrigin}/`];
 stores.forEach(store => {
   const storeUrl = `${baseOrigin}/pharmacy/${store.slug}`;
   allIndexedUrls.push(storeUrl);
-  const escapedName = (store.name || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escapedName = escapeAttr(store.name || "");
 
-  sitemapXml += `  <!-- ${escapedName} -->\n  <url>\n    <loc>${storeUrl}</loc>\n    <lastmod>${currentDate}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>\n`;
+  sitemapXml += `  <!-- ${escapedName} -->\n  <url>\n    <loc>${escapeAttr(storeUrl)}</loc>\n    <lastmod>${currentDate}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>\n`;
 });
 
 sitemapXml += `</urlset>\n`;
 fs.writeFileSync(path.join(baseDir, 'sitemap.xml'), sitemapXml, 'utf8');
 console.log(`Generated canonical sitemap.xml with ${stores.length} pharmacies and ${allIndexedUrls.length} indexed URLs!`);
 
-// Write indexnow.json with canonical URLs
 const indexNowPayload = {
   host: "www.drugs.systems",
   key: "acsakhil2026indexnow",
@@ -177,7 +185,6 @@ const indexNowPayload = {
 fs.writeFileSync(path.join(baseDir, 'indexnow.json'), JSON.stringify(indexNowPayload, null, 2), 'utf8');
 console.log(`Generated indexnow.json for automated search engine submission.`);
 
-// Generate live RSS Feed (feed.xml) for rapid search indexing with proper XML escaping
 let rssXml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n`;
 rssXml += `  <title>ACS Uttar Pradesh Pharmacy Network - Live Stores</title>\n`;
 rssXml += `  <link>${baseOrigin}</link>\n`;
@@ -188,12 +195,12 @@ rssXml += `  <atom:link href="${baseOrigin}/feed.xml" rel="self" type="applicati
 
 stores.forEach(store => {
   const sUrl = `${baseOrigin}/pharmacy/${store.slug}`;
-  const escapedName = (store.name || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const escapedAddress = (store.address || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escapedName = escapeAttr(store.name || "");
+  const escapedAddress = escapeAttr(store.address || "");
   rssXml += `  <item>\n`;
-  rssXml += `    <title>${escapedName} (${store.district || 'UP'})</title>\n`;
-  rssXml += `    <link>${sUrl}</link>\n`;
-  rssXml += `    <guid isPermaLink="true">${sUrl}</guid>\n`;
+  rssXml += `    <title>${escapedName} (${escapeAttr(store.district || 'UP')})</title>\n`;
+  rssXml += `    <link>${escapeAttr(sUrl)}</link>\n`;
+  rssXml += `    <guid isPermaLink="true">${escapeAttr(sUrl)}</guid>\n`;
   rssXml += `    <pubDate>${new Date().toUTCString()}</pubDate>\n`;
   rssXml += `    <description>${escapedName} located at ${escapedAddress}. Licensed retail pharmacy with live stock and Form 20/21 compliance.</description>\n`;
   rssXml += `  </item>\n`;
@@ -201,7 +208,6 @@ stores.forEach(store => {
 rssXml += `</channel>\n</rss>\n`;
 fs.writeFileSync(path.join(baseDir, 'feed.xml'), rssXml, 'utf8');
 
-// Generate public HTML Sitemap & Directory Hub (/sitemap.html and /pharmacy/index.html)
 const sitemapHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -220,8 +226,15 @@ const sitemapHtml = `<!DOCTYPE html>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       ${stores.map(s => {
-        const escapedName = (s.name || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const escapedAddr = (s.address || "").replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const escapedName = escapeAttr(s.name || "");
+        const escapedAddr = escapeAttr(s.address || "");
+        const escapedDistrict = escapeAttr(s.district || "UP");
+        const escapedLic20 = escapeAttr(s.license20 || "");
+        const escapedLic21 = escapeAttr(s.license21 || "");
+        const escapedOwner = escapeAttr(s.ownerName || "");
+        const escapedReg = escapeAttr((s.staff && s.staff[0] && s.staff[0].uppcRegNo) || 'UPPC-PH');
+        const escapedPhone = escapeAttr(s.phone || "");
+        const escapedSlug = encodeURIComponent(s.slug || "");
         return `
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
@@ -229,25 +242,25 @@ const sitemapHtml = `<!DOCTYPE html>
               <span class="text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
                 UPPC Licensed Pharmacy
               </span>
-              <span class="text-xs font-mono font-bold text-slate-500">${s.district}, UP</span>
+              <span class="text-xs font-mono font-bold text-slate-500">${escapedDistrict}, UP</span>
             </div>
             <h2 class="text-xl font-bold text-slate-900 mb-1">
-              <a href="/pharmacy/${s.slug}" class="text-[#135c7e] hover:underline">${escapedName}</a>
+              <a href="/pharmacy/${escapedSlug}" class="text-[#135c7e] hover:underline">${escapedName}</a>
             </h2>
             <p class="text-xs text-slate-500 mb-4">${escapedAddr}</p>
             <div class="text-xs space-y-1.5 text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
-              <div><strong class="text-slate-900">Form 20 Drug License:</strong> <span class="font-mono">${s.license20}</span></div>
-              <div><strong class="text-slate-900">Form 21 Drug License:</strong> <span class="font-mono">${s.license21}</span></div>
-              <div><strong class="text-slate-900">Chief Pharmacist:</strong> ${s.ownerName} (${(s.staff && s.staff[0] && s.staff[0].uppcRegNo) || 'UPPC-PH'})</div>
-              <div><strong class="text-slate-900">Helpline / Order:</strong> ${s.phone}</div>
-              <div><strong class="text-slate-900">Live Medicine Catalog:</strong> ${s.stocks.length} Verified In-Stock Medicines</div>
+              <div><strong class="text-slate-900">Form 20 Drug License:</strong> <span class="font-mono">${escapedLic20}</span></div>
+              <div><strong class="text-slate-900">Form 21 Drug License:</strong> <span class="font-mono">${escapedLic21}</span></div>
+              <div><strong class="text-slate-900">Chief Pharmacist:</strong> ${escapedOwner} (${escapedReg})</div>
+              <div><strong class="text-slate-900">Helpline / Order:</strong> ${escapedPhone}</div>
+              <div><strong class="text-slate-900">Live Medicine Catalog:</strong> ${(s.stocks || []).length} Verified In-Stock Medicines</div>
             </div>
           </div>
           <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <a href="/pharmacy/${s.slug}" class="font-bold text-[#135c7e] hover:underline flex items-center gap-1">
+            <a href="/pharmacy/${escapedSlug}" class="font-bold text-[#135c7e] hover:underline flex items-center gap-1">
               Verify Store &amp; Medicine Stock &rarr;
             </a>
-            <a href="/pharmacy/${s.slug}/audit" class="text-slate-500 hover:text-slate-800 underline">
+            <a href="/pharmacy/${escapedSlug}/audit" class="text-slate-500 hover:text-slate-800 underline">
               License Dossier
             </a>
           </div>
@@ -264,7 +277,6 @@ fs.writeFileSync(path.join(baseDir, 'sitemap.html'), sitemapHtml, 'utf8');
 fs.writeFileSync(path.join(baseDir, 'pharmacy', 'index.html'), sitemapHtml, 'utf8');
 console.log(`Generated public HTML sitemap & pharmacy index hub (/sitemap.html & /pharmacy/index.html)!`);
 
-// Ping IndexNow and notify Google Indexing
 async function finalizeBuild() {
   await new Promise((resolve) => {
     try {
@@ -277,13 +289,18 @@ async function finalizeBuild() {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Content-Length': Buffer.byteLength(reqData)
-        }
+        },
+        timeout: 4000
       }, (res) => {
         console.log(`Automated IndexNow Dispatch: Search engines notified with HTTP status ${res.statusCode}`);
         resolve();
       });
       req.on('error', (err) => {
         console.log(`IndexNow ping notice: ${err.message}`);
+        resolve();
+      });
+      req.on('timeout', () => {
+        req.destroy();
         resolve();
       });
       req.write(reqData);
@@ -307,5 +324,3 @@ finalizeBuild().then(() => {
   console.log('Static SEO build completed.');
   process.exit(0);
 });
-
-

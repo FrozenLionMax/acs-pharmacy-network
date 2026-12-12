@@ -1,5 +1,6 @@
 {
-  "cleanUrls": false,
+  "cleanUrls": true,
+  "trailingSlash": false,
   "outputDirectory": ".",
   "headers": [
     {
@@ -20,6 +21,18 @@
       ]
     },
     {
+      "source": "/",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/pharmacy/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
       "source": "/(.*)\\.html",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
@@ -32,7 +45,7 @@
       "destination": "/api/:path*"
     },
     {
-      "source": "/((?!api/|.*\\.).*)",
+      "source": "/:path((?!api/|.*\\.).*)",
       "destination": "/index.html"
     }
   ]

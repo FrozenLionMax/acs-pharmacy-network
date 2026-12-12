@@ -4,7 +4,7 @@
   "private": true,
   "description": "Akhil Consultancy Services (ACS) - Uttar Pradesh Pharmacy Network & Compliance Platform",
   "scripts": {
-    "start": "python server.py || python3 server.py",
+    "start": "node -e \"const {spawnSync}=require('child_process');const r=spawnSync('python',['server.py'],{stdio:'inherit'});if(r.error)spawnSync('python3',['server.py'],{stdio:'inherit'});\"",
     "build": "node build_static_seo.js",
     "index:google": "node google_indexing.js",
     "test": "node test_app_views.js"

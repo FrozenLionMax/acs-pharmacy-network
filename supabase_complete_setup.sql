@@ -11,7 +11,10 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TABLE IF NOT EXISTS public.stores (
     id TEXT PRIMARY KEY,
     slug TEXT UNIQUE NOT NULL,
+    subdomain TEXT,
+    custom_domain TEXT,
     slug_aliases TEXT[] DEFAULT '{}',
+    alternate_names TEXT[] DEFAULT '{}',
     name TEXT NOT NULL,
     district TEXT NOT NULL,
     city TEXT NOT NULL,
@@ -21,17 +24,27 @@ CREATE TABLE IF NOT EXISTS public.stores (
     whatsapp TEXT NOT NULL,
     email TEXT,
     owner_name TEXT NOT NULL,
+    owner_photo_url TEXT,
     license20 TEXT NOT NULL,
     license21 TEXT NOT NULL,
     gstin TEXT NOT NULL,
     established_year TEXT DEFAULT '2000',
     operating_hours TEXT DEFAULT '08:00 AM - 10:30 PM',
     is_24x7 BOOLEAN DEFAULT FALSE,
+    is_view_only BOOLEAN DEFAULT FALSE,
     photo_url TEXT,
     gallery_photos JSONB DEFAULT '[]'::jsonb,
+    custom_services JSONB DEFAULT '[]'::jsonb,
+    extra_notes TEXT DEFAULT '',
     pin TEXT DEFAULT '1998',
+    admin_username TEXT,
+    admin_password TEXT,
     status TEXT DEFAULT 'Active',
     rating NUMERIC(3, 2) DEFAULT 4.90,
+    revenue_data JSONB DEFAULT '{}'::jsonb,
+    purchase_expenses JSONB DEFAULT '[]'::jsonb,
+    schedule_h1_register JSONB DEFAULT '[]'::jsonb,
+    staff_duty_log JSONB DEFAULT '[]'::jsonb,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -68,7 +81,11 @@ CREATE TABLE IF NOT EXISTS public.staff_members (
     reg_date TEXT,
     valid_upto TEXT,
     phone TEXT,
+    address TEXT DEFAULT '',
+    aadhaar_no TEXT DEFAULT '',
     shift TEXT DEFAULT 'Day Shift (08:00 AM - 04:00 PM)',
+    status TEXT DEFAULT 'Active',
+    duty_check_in_time TEXT DEFAULT '',
     is_registered_pharmacist BOOLEAN DEFAULT TRUE,
     is_aadhaar_verified BOOLEAN DEFAULT TRUE,
     is_on_duty BOOLEAN DEFAULT TRUE,
@@ -100,11 +117,64 @@ CREATE TABLE IF NOT EXISTS public.transactions (
     type TEXT NOT NULL DEFAULT 'cash_memo',
     patient_name TEXT,
     doctor_name TEXT,
+    med_id TEXT,
+    med_name TEXT,
+    quantity INTEGER DEFAULT 1,
+    mrp NUMERIC(10, 2) DEFAULT 0.00,
+    subtotal NUMERIC(10, 2) DEFAULT 0.00,
+    tax NUMERIC(10, 2) DEFAULT 0.00,
+    total_bill NUMERIC(10, 2) DEFAULT 0.00,
     items_summary TEXT,
     amount NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
     payment_mode TEXT DEFAULT 'Cash',
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- 6B. IDEMPOTENT COLUMN MIGRATIONS & TRIGGERS
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS subdomain TEXT;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS custom_domain TEXT;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS alternate_names TEXT[] DEFAULT '{}';
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS owner_photo_url TEXT;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS is_view_only BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS custom_services JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS extra_notes TEXT DEFAULT '';
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS admin_username TEXT;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS admin_password TEXT;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS revenue_data JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS purchase_expenses JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS schedule_h1_register JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS staff_duty_log JSONB DEFAULT '[]'::jsonb;
+
+ALTER TABLE public.staff_members ADD COLUMN IF NOT EXISTS address TEXT DEFAULT '';
+ALTER TABLE public.staff_members ADD COLUMN IF NOT EXISTS aadhaar_no TEXT DEFAULT '';
+ALTER TABLE public.staff_members ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'Active';
+ALTER TABLE public.staff_members ADD COLUMN IF NOT EXISTS duty_check_in_time TEXT DEFAULT '';
+
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS med_id TEXT;
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS med_name TEXT;
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS mrp NUMERIC(10, 2) DEFAULT 0.00;
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS subtotal NUMERIC(10, 2) DEFAULT 0.00;
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS tax NUMERIC(10, 2) DEFAULT 0.00;
+ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS total_bill NUMERIC(10, 2) DEFAULT 0.00;
+
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_stores_updated_at ON public.stores;
+CREATE TRIGGER trg_stores_updated_at BEFORE UPDATE ON public.stores FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+DROP TRIGGER IF EXISTS trg_stocks_updated_at ON public.medicine_stocks;
+CREATE TRIGGER trg_stocks_updated_at BEFORE UPDATE ON public.medicine_stocks FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+DROP TRIGGER IF EXISTS trg_staff_updated_at ON public.staff_members;
+CREATE TRIGGER trg_staff_updated_at BEFORE UPDATE ON public.staff_members FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 -- 7. PERFORMANCE INDEXES
 CREATE INDEX IF NOT EXISTS idx_stores_slug ON public.stores(slug);
@@ -136,19 +206,42 @@ DROP POLICY IF EXISTS "Write Staff" ON public.staff_members;
 DROP POLICY IF EXISTS "Write Prescriptions" ON public.prescriptions;
 DROP POLICY IF EXISTS "Write Transactions" ON public.transactions;
 
--- Allow public read of verified stores, stock availability & statutory pharmacists
+-- Allow public read of verified directory, stocks & pharmacists (sensitive tables require auth)
 CREATE POLICY "Public Read Stores" ON public.stores FOR SELECT USING (true);
 CREATE POLICY "Public Read Stocks" ON public.medicine_stocks FOR SELECT USING (true);
 CREATE POLICY "Public Read Staff" ON public.staff_members FOR SELECT USING (true);
-CREATE POLICY "Public Read Prescriptions" ON public.prescriptions FOR SELECT USING (true);
-CREATE POLICY "Public Read Transactions" ON public.transactions FOR SELECT USING (true);
 
--- Allow authenticated/anon modifications
-CREATE POLICY "Write Stores" ON public.stores FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Write Stocks" ON public.medicine_stocks FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Write Staff" ON public.staff_members FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Write Prescriptions" ON public.prescriptions FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Write Transactions" ON public.transactions FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public Submit Prescriptions" ON public.prescriptions
+    FOR INSERT WITH CHECK (store_id IS NOT NULL AND patient_name IS NOT NULL AND phone IS NOT NULL);
+
+CREATE POLICY "Authenticated Manage Own Stores" ON public.stores
+    FOR ALL TO authenticated
+    USING (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = id)
+    WITH CHECK (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = id);
+
+CREATE POLICY "Authenticated Manage Own Stocks" ON public.medicine_stocks
+    FOR ALL TO authenticated
+    USING (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id)
+    WITH CHECK (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id);
+
+CREATE POLICY "Authenticated Manage Own Staff" ON public.staff_members
+    FOR ALL TO authenticated
+    USING (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id)
+    WITH CHECK (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id);
+
+CREATE POLICY "Authenticated Read Own Prescriptions" ON public.prescriptions
+    FOR SELECT TO authenticated
+    USING (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id);
+
+CREATE POLICY "Authenticated Manage Own Prescriptions" ON public.prescriptions
+    FOR UPDATE TO authenticated
+    USING (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id)
+    WITH CHECK (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id);
+
+CREATE POLICY "Authenticated Manage Own Transactions" ON public.transactions
+    FOR ALL TO authenticated
+    USING (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id)
+    WITH CHECK (COALESCE((auth.jwt() ->> 'app_role'), '') = 'admin' OR COALESCE((auth.jwt() ->> 'store_id'), '') = store_id);
 
 -- 9. REALTIME BROADCAST ENABLEMENT
 DO $$
@@ -707,11 +800,24 @@ CREATE OR REPLACE FUNCTION public.dispense_pos_bill(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
     v_current_stock INT;
     v_new_stock INT;
 BEGIN
+    IF p_quantity IS NULL OR p_quantity <= 0 THEN
+        RAISE EXCEPTION 'Invalid dispense quantity: %. Must be greater than 0.', p_quantity;
+    END IF;
+
+    IF p_amount IS NULL OR p_amount < 0 THEN
+        RAISE EXCEPTION 'Invalid transaction amount: %. Cannot be negative.', p_amount;
+    END IF;
+
+    IF COALESCE(TRIM(p_invoice_no), '') = '' THEN
+        RAISE EXCEPTION 'Invoice number is required.';
+    END IF;
+
     -- 1. Lock and retrieve current inventory row for atomic consistency
     SELECT quantity INTO v_current_stock
     FROM public.medicine_stocks
@@ -768,4 +874,5 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.dispense_pos_bill TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.dispense_pos_bill FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.dispense_pos_bill TO authenticated, service_role;

@@ -1,0 +1,16 @@
+# Exclude secrets, local scripts, SQL backups, and test runners from Vercel static deployment
+config/secrets/
+google-service-account.json
+*gserviceaccount*.json
+.env
+.env.*
+*.sql
+supabase_complete_setup.sql
+scripts/
+server.py
+test_app_views.js
+.git/
+.vscode/
+__pycache__/
+*.pyc
+*.log
