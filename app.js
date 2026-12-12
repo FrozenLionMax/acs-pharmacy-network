@@ -11854,181 +11854,111 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       store.staff[0];
 
     return `
-      <div class="space-y-3.5 sm:space-y-4 animate-fade-in">
-        <!-- Staff Top Management Bar -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-800 font-bold text-sm shadow-xs">
-                <i class="fa fa-user-md"></i>
-              </span>
-              <h2 class="text-lg sm:text-xl font-bold text-slate-800">Pharmacist & Staff Roster</h2>
+      <div class="space-y-3 animate-fade-in">
+        <!-- Staff Top Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-800 text-sm flex-shrink-0">
+              <i class="fa fa-user-md"></i>
+            </span>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-800">Pharmacist &amp; Staff Roster</h2>
+              <p class="text-[11px] text-slate-500">${store.name} • ${store.staff.length} staff</p>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Registered Pharmacists &amp; staff for <strong>${store.name}</strong> (Pharmacy Act 1948).
-            </p>
           </div>
 
-          <button id="btn-add-staff" class="inline-flex items-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm transition">
+          <button id="btn-add-staff" class="inline-flex items-center justify-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer">
             <i class="fa fa-user-plus"></i> Add Staff / Pharmacist
           </button>
         </div>
 
-        <!-- Live Statutory Shift & Pharmacist Duty Presence Board -->
-        <div class="bg-gradient-to-r from-[#0d3b51] via-[#135c7e] to-[#1c4d75] text-white p-3.5 sm:p-4 rounded-xl shadow-md border border-teal-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="space-y-0.5">
-            <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live Shift Attendance
-            </div>
-            <h3 class="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
-              <i class="fa fa-user-md text-amber-400"></i> Active Registered Pharmacist on Duty: ${activeDutyStaff ? activeDutyStaff.name : 'Qualified Incharge'}
-            </h3>
-            <p class="text-xs text-teal-100 max-w-2xl leading-snug">
-              UPPC Reg: <strong class="text-amber-300 font-mono">${activeDutyStaff ? activeDutyStaff.uppcRegNo : 'UPPC-PH-Verified'}</strong> • Shift: <strong>${activeDutyStaff ? activeDutyStaff.shift : 'Active Duty'}</strong> • Biometric Clock-in: <strong>${activeDutyStaff ? (activeDutyStaff.dutyCheckInTime || '08:30 AM Logged') : 'Verified'}</strong>
-            </p>
-          </div>
-          <div class="flex items-center gap-2 flex-shrink-0">
-            <span class="bg-emerald-500 text-slate-950 font-black text-xs px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1.5">
-              <i class="fa fa-check-circle"></i> Section 42 Compliant
-            </span>
-          </div>
-        </div>
-
-        <!-- Pharmacist Statutory Warning Callout -->
-        <div class="p-2.5 sm:p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] sm:text-xs text-amber-900 flex items-start gap-2.5">
-          <i class="fa fa-shield text-amber-600 text-base mt-0.5"></i>
-          <div>
-            <strong class="font-bold">Pharmacy Act Statutory Compliance:</strong>
-            Active <strong>Uttar Pradesh Pharmacy Council (UPPC)</strong> registered pharmacist presence is mandatory during all dispensing hours (Form 20/21).
-          </div>
-        </div>
-
         <!-- Staff Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           ${store.staff.length === 0 ? `
             <div class="col-span-full p-8 text-center bg-white rounded-xl border border-dashed border-slate-300">
               <i class="fa fa-users text-3xl text-slate-300 mb-2"></i>
-              <h4 class="text-base font-semibold text-slate-700">No Staff Members Registered</h4>
+              <h4 class="text-sm font-semibold text-slate-700">No Staff Members Registered</h4>
               <p class="text-xs text-slate-500 mt-1">Click "Add Staff / Pharmacist" above to enroll personnel.</p>
             </div>
           ` : store.staff.map((st) => {
             const isPharmacist = st.uppcRegNo && st.uppcRegNo.startsWith("UPPC");
             return `
-              <div class="portal-card bg-white p-3.5 sm:p-4 flex flex-col justify-between">
+              <div class="portal-card bg-white p-3 flex flex-col justify-between text-xs">
                 <div>
                   <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-center gap-3">
-                      <div class="relative w-12 h-12 rounded-full overflow-hidden border-2 ${isPharmacist ? 'border-teal-400' : 'border-slate-300'} shadow-xs flex items-center justify-center bg-slate-100 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-teal-400 transition" onclick="window.acsApp.openPhotoStudioModal('staff-avatar', '${st.id}', '${st.avatarUrl || ''}')" title="Click to crop / edit profile photo">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-10 h-10 rounded-full overflow-hidden border ${isPharmacist ? 'border-teal-400' : 'border-slate-300'} flex items-center justify-center bg-slate-100 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-teal-400 transition" onclick="window.acsApp.openPhotoStudioModal('staff-avatar', '${st.id}', '${st.avatarUrl || ''}')" title="Edit photo">
                         ${st.avatarUrl ? `
                           <img src="${st.avatarUrl}" alt="${st.name}" class="w-full h-full object-cover" />
                         ` : `
-                          <i class="fa ${isPharmacist ? 'fa-user-md text-xl text-[#135c7e]' : 'fa-user text-xl text-slate-500'}"></i>
+                          <i class="fa ${isPharmacist ? 'fa-user-md text-base text-[#135c7e]' : 'fa-user text-base text-slate-500'}"></i>
                         `}
                       </div>
-                      <div>
-                        <h4 class="font-bold text-slate-900 text-base">${st.name}</h4>
-                        <span class="text-xs text-slate-500 block">${st.role}</span>
-                        <button type="button" onclick="window.acsApp.openPhotoStudioModal('staff-avatar', '${st.id}', '${st.avatarUrl || ''}')" class="text-blue-700 hover:underline font-bold text-[10px] inline-flex items-center gap-1 mt-0.5">
-                          <i class="fa fa-camera"></i> Crop / Edit Profile Photo
-                        </button>
+                      <div class="min-w-0">
+                        <h4 class="font-bold text-slate-900 text-sm truncate">${st.name}</h4>
+                        <span class="text-[11px] text-slate-500 block truncate">${st.role}</span>
                       </div>
                     </div>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${(!st.status || st.status === 'Active') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
+                    <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${(!st.status || st.status === 'Active') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
                       <span class="w-1.5 h-1.5 rounded-full ${(!st.status || st.status === 'Active') ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
                       ${st.status || 'Active'}
                     </span>
                   </div>
 
-                  <div class="mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5 text-xs">
-                    <div class="flex items-center justify-between py-1 bg-slate-50 px-2 rounded">
-                      <span class="text-slate-500 font-medium">UPPC Registration:</span>
-                      <span class="font-mono font-bold ${isPharmacist ? 'text-[#135c7e]' : 'text-slate-400'}">
-                        ${st.uppcRegNo}
-                      </span>
+                  <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-[11px]">
+                    <div class="flex items-center justify-between bg-slate-50 px-2 py-1 rounded">
+                      <span class="text-slate-500">UPPC Reg</span>
+                      <span class="font-mono font-bold ${isPharmacist ? 'text-[#135c7e]' : 'text-slate-400'}">${st.uppcRegNo}</span>
                     </div>
-
-                    <div class="flex items-center justify-between py-0.5">
-                      <span class="text-slate-500">Qualification:</span>
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-500">Qualification</span>
                       <span class="font-semibold text-slate-800">${st.qualification}</span>
                     </div>
-
                     ${isPharmacist ? `
-                      <div class="flex items-center justify-between py-0.5">
-                        <span class="text-slate-500">UPPC Validity:</span>
+                      <div class="flex items-center justify-between">
+                        <span class="text-slate-500">Valid Upto</span>
                         <span class="font-semibold text-emerald-700 font-mono">${st.validUpto}</span>
                       </div>
                     ` : ''}
-
-                    <div class="flex items-center justify-between py-0.5">
-                      <span class="text-slate-500">Assigned Shift:</span>
-                      <span class="font-medium text-slate-700">${st.shift}</span>
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-500">Shift</span>
+                      <span class="font-medium text-slate-700 truncate max-w-[170px]">${st.shift}</span>
                     </div>
-
-                    <div class="flex items-center justify-between py-0.5">
-                      <span class="text-slate-500">Contact:</span>
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-500">Phone</span>
                       <a href="tel:${st.phone}" class="font-medium text-blue-700 hover:underline">${st.phone}</a>
                     </div>
-                  </div>
-
-                  <!-- Real-Time Duty Attendance Status & Toggle -->
-                  <div class="mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-1.5">
-                      ${st.isOnDuty ? `
-                        <span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1">
-                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> PRESENT ON DUTY
-                        </span>
-                      ` : `
-                        <span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-[10px] font-bold">
-                          OFF DUTY
-                        </span>
-                      `}
-                    </div>
-                    <button 
-                      onclick="window.acsApp.toggleStaffDuty('${st.id}')" 
-                      class="text-xs px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 ${st.isOnDuty ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300' : 'bg-[#135c7e] hover:bg-[#0f4b67] text-white shadow-xs'}"
-                      title="${st.isOnDuty ? 'Mark staff off duty' : 'Biometric shift clock-in'}"
-                    >
-                      <i class="fa ${st.isOnDuty ? 'fa-clock-o' : 'fa-check-circle'}"></i>
-                      <span>${st.isOnDuty ? 'Mark Off Duty' : 'Biometric Clock-In'}</span>
-                    </button>
+                    ${st.address ? `
+                      <div class="text-slate-600 bg-slate-50 px-2 py-1 rounded border border-slate-200/60 truncate" title="${st.address}">
+                        <span class="font-semibold text-slate-700">Address:</span> ${st.address}
+                      </div>
+                    ` : ''}
                   </div>
                 </div>
-                </div>
 
-                <div class="mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5">
-                  ${st.address ? `
-                    <div class="text-[11px] bg-slate-50 p-1.5 rounded-lg border border-slate-200/70">
-                      <div class="text-slate-600"><span class="font-semibold text-slate-700">Address:</span> ${st.address}</div>
-                    </div>
-                  ` : ''}
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-1.5">
-                    ${st.isAadhaarVerified ? `
-                      <span class="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
-                        <i class="fa fa-check-circle"></i> Aadhaar Linked
-                      </span>
-                    ` : `
-                      <span class="text-[10px] text-amber-600 font-semibold flex items-center gap-1">
-                        <i class="fa fa-clock-o"></i> Verification Pending
-                      </span>
-                    `}
-                  </div>
+                <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <button
+                    onclick="window.acsApp.toggleStaffDuty('${st.id}')"
+                    class="text-[11px] px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 cursor-pointer ${st.isOnDuty ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}"
+                    title="${st.isOnDuty ? 'Mark off duty' : 'Mark on duty'}"
+                  >
+                    <i class="fa ${st.isOnDuty ? 'fa-check-circle text-emerald-600' : 'fa-clock-o'}"></i>
+                    <span>${st.isOnDuty ? 'On Duty' : 'Off Duty'}</span>
+                  </button>
 
                   <div class="flex items-center gap-1">
                     ${isPharmacist ? `
-                      <button onclick="window.acsApp.verifyPharmacistId('${st.uppcRegNo}')" class="text-xs text-[#135c7e] hover:bg-teal-50 px-2 py-1 rounded font-semibold" title="Verify Online">
-                        Verify ID
+                      <button onclick="window.acsApp.verifyPharmacistId('${st.uppcRegNo}')" class="text-[11px] text-[#135c7e] hover:bg-teal-50 px-2 py-1 rounded font-semibold cursor-pointer" title="Verify UPPC ID">
+                        Verify
                       </button>
                     ` : ''}
-                    <button onclick="window.acsApp.openEditStaffModal('${st.id}')" class="text-xs text-blue-600 hover:bg-blue-50 px-2 py-1 rounded font-semibold flex items-center gap-1" title="Edit Staff Member">
+                    <button onclick="window.acsApp.openEditStaffModal('${st.id}')" class="text-[11px] text-blue-600 hover:bg-blue-50 px-2 py-1 rounded font-semibold flex items-center gap-1 cursor-pointer" title="Edit Staff">
                       <i class="fa fa-pencil"></i> Edit
                     </button>
-                    <button onclick="window.acsApp.deleteStaff('${st.id}')" class="text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded" title="Remove staff">
+                    <button onclick="window.acsApp.deleteStaff('${st.id}')" class="text-[11px] text-rose-600 hover:bg-rose-50 px-2 py-1 rounded cursor-pointer" title="Remove Staff">
                       <i class="fa fa-trash"></i>
                     </button>
                   </div>
-                </div>
                 </div>
               </div>
             `;
