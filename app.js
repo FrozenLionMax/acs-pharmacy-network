@@ -1949,11 +1949,15 @@ class ACSApp {
 
     this.saveNavState();
 
-    if (typeof window !== "undefined" && window.location && window.location.pathname) {
-      if (window.location.pathname.startsWith("/pharmacy/")) {
-        try {
-          window.history.pushState({}, "", "/");
-        } catch (e) {}
+    if (typeof window !== "undefined" && window.location && window.history && window.history.pushState) {
+      const publicRouteTabs = ["about", "terms", "privacy", "verify"];
+      if (publicRouteTabs.includes(tabName)) {
+        const targetPath = `/${tabName}`;
+        if (window.location.pathname !== targetPath) {
+          try { window.history.pushState({ tab: tabName }, "", targetPath); } catch (e) {}
+        }
+      } else if (window.location.pathname && window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
+        try { window.history.pushState({ tab: tabName }, "", "/"); } catch (e) {}
       }
     }
 
@@ -2975,14 +2979,16 @@ class ACSApp {
   openDeployedShowcase() {
     this.activeTab = "landing";
     this.landingSubTab = "showcase";
-    if (window.location.pathname.startsWith("/pharmacy/")) {
+    if (typeof window !== "undefined" && window.location && window.location.pathname && window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
       try {
-        window.history.pushState({}, "", "/");
+        window.history.pushState({ tab: "landing" }, "", "/");
       } catch (e) {}
     }
     this.renderHeaderBar();
     this.renderCurrentView();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window !== "undefined" && window.scrollTo) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   copyStoreLink(url) {
