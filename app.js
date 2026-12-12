@@ -3216,35 +3216,7 @@ class ACSApp {
     const isShowcase = this.landingSubTab === "showcase";
 
     return `
-      <div class="space-y-4 sm:space-y-7 animate-fade-in -mt-1 sm:-mt-2">
-        <!-- Top Sub-Navigation Switcher -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200 pb-2.5 sm:pb-3">
-          <div class="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-200/90 rounded-2xl text-[11px] sm:text-xs font-bold shadow-xs w-full sm:w-auto">
-            <button 
-              onclick="window.acsApp.setLandingSubTab('gateway')" 
-              class="px-2.5 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${!isShowcase ? 'bg-[#135c7e] text-white shadow font-black' : 'text-slate-600 hover:text-slate-900'}"
-            >
-              <i class="fa fa-lock"></i>
-              <span class="truncate">Portal Gateway</span>
-            </button>
-            <button 
-              onclick="window.acsApp.setLandingSubTab('showcase')" 
-              class="px-2.5 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${isShowcase ? 'bg-[#135c7e] text-white shadow font-black' : 'text-slate-600 hover:text-slate-900'}"
-            >
-              <i class="fa fa-hospital-o"></i>
-              <span class="truncate">UP Directory</span>
-              <span class="bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black flex-shrink-0">${this.stores.length}</span>
-            </button>
-          </div>
-
-          <div class="hidden sm:flex items-center gap-2 self-start sm:self-auto">
-            <div class="flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-              <span>${this.stores.length} Licensed UP Pharmacies Online</span>
-            </div>
-          </div>
-        </div>
-
+      <div class="space-y-4 sm:space-y-6 animate-fade-in">
         ${isShowcase ? this.getShowcaseViewHtml() : this.getGatewayViewHtml()}
       </div>
     `;
