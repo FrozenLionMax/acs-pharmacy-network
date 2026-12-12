@@ -456,35 +456,89 @@
   <!-- ========================================== -->
   <!-- CLEAN BRAND HEADER & PORTAL NAVIGATION     -->
   <!-- ========================================== -->
-  <header class="w-full no-print" style="display:none">
-    <!-- Main Branding Header -->
-    <div class="main-brand-header py-2.5 sm:py-3 px-4 sm:px-8">
-      <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-3">
-        <!-- Brand Emblem & Title -->
-        <div class="flex items-center gap-2.5 sm:gap-3 cursor-pointer min-w-0" onclick="window.acsApp.returnToMainPortal()">
-          <div class="council-emblem w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-slate-900 text-lg sm:text-xl font-black shadow-md flex-shrink-0">
-            <i class="fa fa-plus-square text-[#135c7e]"></i>
+  <header class="w-full no-print sticky top-0 z-40" style="display:none">
+    <!-- Main Branding Header (Editorial Clinic Style) -->
+    <div class="main-brand-header py-2.5 sm:py-3 px-3 sm:px-6 lg:px-8">
+      <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
+        <!-- Left: Brand Emblem & Website Name -->
+        <div class="flex items-center gap-2.5 sm:gap-3 cursor-pointer min-w-0 flex-shrink" onclick="window.acsApp.returnToMainPortal()">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#135c7e] text-white flex items-center justify-center text-base sm:text-lg font-black shadow-sm flex-shrink-0">
+            <i class="fa fa-plus-square"></i>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-black tracking-tight text-white leading-none">ACS</h1>
-              <span class="hidden sm:inline-block text-[10px] font-bold bg-amber-400/95 text-slate-950 px-2 py-0.5 rounded-md uppercase tracking-wider">UP Pharmacy Network</span>
+              <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-900 leading-none truncate">Drugs.systems</h1>
+              <span class="hidden md:inline-block text-[10px] font-bold bg-teal-50 text-[#135c7e] border border-teal-200 px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">UP Network</span>
             </div>
-            <p class="text-[11px] text-teal-100/90 font-medium truncate mt-0.5">
-              Akhil Consultancy Services
+            <p class="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate mt-0.5">
+              ACS • UP Pharmacy Registry
             </p>
           </div>
         </div>
 
-        <!-- Header Controls: Clean & Minimal -->
-        <div class="flex items-center gap-2 flex-shrink-0">
-          <div id="header-store-selector-container" class="hidden flex items-center gap-2 bg-white/10 backdrop-blur-md px-2.5 py-1 rounded-xl border border-white/20">
-            <select id="header-store-select" class="bg-white text-slate-800 text-xs font-semibold py-1 px-2.5 rounded-lg border-0 focus:ring-2 focus:ring-amber-400 cursor-pointer shadow-sm">
+        <!-- Center: Clean Desktop Top-Bar Navigation -->
+        <nav id="site-top-nav" class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+          <button type="button" data-site-nav="home" onclick="window.acsApp.returnToMainPortal()" class="header-nav-link active px-3.5 py-2 rounded-full text-xs cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+            <span>Home</span>
+          </button>
+          <button type="button" data-site-nav="showcase" onclick="window.acsApp.openDeployedShowcase()" class="header-nav-link px-3.5 py-2 rounded-full text-xs cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+            <span>Pharmacies</span>
+          </button>
+          <button type="button" data-site-nav="verify" onclick="window.acsApp.switchTab('verify')" class="header-nav-link px-3.5 py-2 rounded-full text-xs cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+            <span>Verify License</span>
+          </button>
+          <button type="button" data-site-nav="about" onclick="window.acsApp.switchTab('about')" class="header-nav-link px-3.5 py-2 rounded-full text-xs cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+            <span>About</span>
+          </button>
+        </nav>
+
+        <!-- Right Controls: Auth / Action CTA & Mobile Hamburger -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <div id="header-store-selector-container" class="hidden flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200">
+            <select id="header-store-select" class="bg-white text-slate-800 text-xs font-semibold py-1 px-2.5 rounded-lg border-0 focus:ring-2 focus:ring-[#135c7e] cursor-pointer shadow-sm">
               <!-- Dynamically populated -->
             </select>
           </div>
 
           <div id="header-auth-controls"></div>
+
+          <!-- Phone Quick Nav Hamburger Toggle -->
+          <button type="button" id="mobile-nav-toggle-btn" onclick="if(window.acsApp){window.acsApp.toggleMobileNavDrawer();}" aria-label="Toggle navigation menu" aria-expanded="false" class="lg:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center justify-center transition cursor-pointer">
+            <i id="mobile-nav-toggle-icon" class="fa fa-bars text-sm"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Dropdown Navigation Drawer (Phone & Tablet) -->
+      <div id="mobile-nav-drawer" class="lg:hidden hidden mt-2.5 pt-2.5 border-t border-slate-200 space-y-1.5 animate-fade-in">
+        <div class="grid grid-cols-1 gap-1 text-xs font-semibold">
+          <button type="button" data-site-nav="home" onclick="window.acsApp.closeMobileNavDrawer(); window.acsApp.returnToMainPortal()" class="header-nav-link active w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer">
+            <i class="fa fa-home w-4 text-center"></i>
+            <span>Home &amp; Portal Access</span>
+          </button>
+          <button type="button" data-site-nav="showcase" onclick="window.acsApp.closeMobileNavDrawer(); window.acsApp.openDeployedShowcase()" class="header-nav-link w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer">
+            <i class="fa fa-hospital-o w-4 text-center"></i>
+            <span>Public UP Pharmacy Directory</span>
+          </button>
+          <button type="button" data-site-nav="verify" onclick="window.acsApp.closeMobileNavDrawer(); window.acsApp.switchTab('verify')" class="header-nav-link w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer">
+            <i class="fa fa-shield w-4 text-center"></i>
+            <span>Form 20/21 License Verifier</span>
+          </button>
+          <button type="button" data-site-nav="deploy-website" onclick="window.acsApp.closeMobileNavDrawer(); window.acsApp.showDeploymentPage()" class="header-nav-link w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer">
+            <i class="fa fa-rocket w-4 text-center"></i>
+            <span>Deploy Pharmacy Website</span>
+          </button>
+          <button type="button" data-site-nav="about" onclick="window.acsApp.closeMobileNavDrawer(); window.acsApp.switchTab('about')" class="header-nav-link w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer">
+            <i class="fa fa-info-circle w-4 text-center"></i>
+            <span>About ACS &amp; Compliance</span>
+          </button>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 px-1">
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="window.acsApp.closeMobileNavDrawer(); window.acsApp.switchTab('terms')" class="hover:text-[#135c7e] cursor-pointer">Terms</button>
+            <button type="button" onclick="window.acsApp.closeMobileNavDrawer(); window.acsApp.switchTab('privacy')" class="hover:text-[#135c7e] cursor-pointer">Privacy</button>
+          </div>
+          <span class="font-mono text-[10px] text-slate-400">0522-4150500</span>
         </div>
       </div>
     </div>

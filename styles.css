@@ -65,14 +65,35 @@ html {
 }
 
 .main-brand-header {
-  background: linear-gradient(135deg, #0e445e 0%, #135c7e 60%, #1e4579 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #0f172a;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05);
+}
+
+.header-nav-link {
+  position: relative;
+  color: #475569;
+  font-weight: 600;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.header-nav-link:hover {
+  color: #135c7e;
+  background-color: #f1f5f9;
+}
+
+.header-nav-link.active {
+  color: #135c7e;
+  background-color: #f0f9ff;
+  font-weight: 700;
 }
 
 .portal-nav {
   background: #0f4b67;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid rgba(19, 92, 126, 0.25);
 }
 
 .nav-item-btn {

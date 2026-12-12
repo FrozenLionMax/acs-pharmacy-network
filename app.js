@@ -1875,18 +1875,67 @@ class ACSApp {
   }
 
   // --- Header Navigation & User Bar ---
+  toggleMobileNavDrawer() {
+    const drawer = document.getElementById("mobile-nav-drawer");
+    const btn = document.getElementById("mobile-nav-toggle-btn");
+    const icon = document.getElementById("mobile-nav-toggle-icon");
+    if (!drawer) return;
+    const isHidden = drawer.classList.contains("hidden");
+    if (isHidden) {
+      drawer.classList.remove("hidden");
+      if (btn && btn.setAttribute) btn.setAttribute("aria-expanded", "true");
+      if (icon) icon.className = "fa fa-times text-sm text-[#135c7e]";
+    } else {
+      drawer.classList.add("hidden");
+      if (btn && btn.setAttribute) btn.setAttribute("aria-expanded", "false");
+      if (icon) icon.className = "fa fa-bars text-sm";
+    }
+  }
+
+  closeMobileNavDrawer() {
+    const drawer = document.getElementById("mobile-nav-drawer");
+    const btn = document.getElementById("mobile-nav-toggle-btn");
+    const icon = document.getElementById("mobile-nav-toggle-icon");
+    if (drawer && drawer.classList) drawer.classList.add("hidden");
+    if (btn && btn.setAttribute) btn.setAttribute("aria-expanded", "false");
+    if (icon) icon.className = "fa fa-bars text-sm";
+  }
+
+  updateHeaderNavActiveState() {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    let activeKey = "home";
+    if (this.activeTab === "landing") {
+      activeKey = this.landingSubTab === "showcase" ? "showcase" : "home";
+    } else if (["verify", "about", "deploy-website"].includes(this.activeTab)) {
+      activeKey = this.activeTab;
+    } else {
+      activeKey = "";
+    }
+    document.querySelectorAll("[data-site-nav]").forEach((btn) => {
+      if (!btn || !btn.classList) return;
+      const key = btn.getAttribute("data-site-nav");
+      if (key && key === activeKey) {
+        btn.classList.add("active");
+      } else {
+        btn.classList.remove("active");
+      }
+    });
+  }
+
   renderHeaderBar() {
     const authContainer = document.getElementById("header-auth-controls");
     const storeSelectorContainer = document.getElementById("header-store-selector-container");
     const navBar = document.getElementById("portal-nav-bar");
 
-    // Dropdown is removed - always hide store switcher container
     if (storeSelectorContainer) {
       storeSelectorContainer.classList.add("hidden");
     }
 
+    this.updateHeaderNavActiveState();
+
     if (this.currentUser) {
       const isAdmin = this.currentUser.role === "admin";
+      const esc = (v) => this.escapeHtml(v);
       const headerTopLabel = isAdmin
         ? "State Admin Console"
         : (this.currentUser.storeName || (this.getCurrentStore() ? this.getCurrentStore().name : "Pharmacy Portal"));
@@ -1897,21 +1946,21 @@ class ACSApp {
 
       if (authContainer) {
         authContainer.innerHTML = `
-          <div class="flex items-center gap-2">
-            <div class="bg-white/10 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-xl border border-white/15 text-right max-w-[170px] sm:max-w-none">
-              <span class="text-[9px] sm:text-[10px] uppercase font-black text-amber-300 block truncate">
-                ${headerTopLabel}
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <div class="bg-slate-100 px-2 sm:px-3 py-1 rounded-xl border border-slate-200 text-right max-w-[130px] sm:max-w-[200px]">
+              <span class="text-[9px] uppercase font-black text-[#135c7e] block truncate">
+                ${esc(headerTopLabel)}
               </span>
-              <span class="font-bold text-white text-[11px] block truncate">
-                <i class="fa ${isAdmin ? 'fa-shield' : 'fa-user-circle'} text-teal-200 mr-1"></i>${headerBottomLabel}
+              <span class="font-bold text-slate-800 text-[10px] sm:text-[11px] block truncate">
+                <i class="fa ${isAdmin ? 'fa-shield' : 'fa-user-circle'} text-emerald-600 mr-1"></i>${esc(headerBottomLabel)}
               </span>
             </div>
             ${this.activeTab === 'landing' ? `
-              <button onclick="window.acsApp.switchTab('${dashboardTab}')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1 shadow-sm cursor-pointer" title="Open Dashboard">
+              <button onclick="window.acsApp.switchTab('${dashboardTab}')" class="bg-[#135c7e] hover:bg-[#0f4b67] text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-xs cursor-pointer" title="Open Dashboard">
                 <i class="fa fa-dashboard"></i> <span class="hidden sm:inline">Dashboard</span>
               </button>
             ` : ''}
-            <button onclick="window.acsApp.logout()" class="bg-rose-600/90 hover:bg-rose-600 text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+            <button onclick="window.acsApp.logout()" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" title="Sign Out">
               <i class="fa fa-sign-out"></i> <span class="hidden sm:inline">Logout</span>
             </button>
           </div>
@@ -1929,7 +1978,15 @@ class ACSApp {
       }
     } else {
       if (authContainer) {
-        authContainer.innerHTML = "";
+        authContainer.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="window.acsApp.openDeployedShowcase()" class="inline-flex items-center gap-1.5 bg-[#135c7e] hover:bg-[#0f4b67] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
+              <i class="fa fa-search"></i>
+              <span class="hidden sm:inline">Find Pharmacy</span>
+              <span class="sm:hidden">Stores</span>
+            </button>
+          </div>
+        `;
       }
 
       if (navBar) {
@@ -2985,7 +3042,23 @@ class ACSApp {
         schemaScript.textContent = JSON.stringify(schema, null, 2);
       }
     } else {
-      document.title = "ACS (Akhil Consultancy Services) | Uttar Pradesh Pharmacy Compliance Network";
+      const storeName = store ? store.name : "Pharmacy Portal";
+      const pageTitleMap = {
+        landing: this.landingSubTab === "showcase"
+          ? "Public UP Pharmacy Directory | Drugs.systems"
+          : "Drugs.systems | ACS Uttar Pradesh Pharmacy Compliance Network",
+        verify: "Form 20/21 License & Pharmacist Verifier | Drugs.systems",
+        "deploy-website": "Deploy Your Pharmacy Website Live | Drugs.systems",
+        about: "About Us — ACS Pharmacy Network | Drugs.systems",
+        terms: "Terms & Conditions | Drugs.systems",
+        privacy: "Privacy Policy | Drugs.systems",
+        directory: "State Admin Directory Console | Drugs.systems",
+        "store-detail": `${storeName} — Store Portal | Drugs.systems`,
+        stocks: `Medicine Stocks — ${storeName} | Drugs.systems`,
+        staff: `Staff Roster — ${storeName} | Drugs.systems`,
+        revenue: `Revenue Ledger — ${storeName} | Drugs.systems`
+      };
+      document.title = pageTitleMap[this.activeTab] || "Drugs.systems | ACS Uttar Pradesh Pharmacy Compliance Network";
       const desc = "Official Uttar Pradesh retail pharmacy network and compliance portal by Akhil Consultancy Services (ACS). Search live licensed pharmacies, Form 20/21 licenses, UPPC registered pharmacists on duty, and real-time medicine stocks across UP.";
       const keywords = "Akhil Consultancy Services, ACS pharmacy, pharmacy Uttar Pradesh, chemists registry UP, UPPC registered pharmacist, drug license Form 20 Form 21, Deoria Drug House, Anand Chemist, Sanjeevani Medicos, retail pharmacy compliance FSDA, medicine stock availability, drugs.systems";
       const siteUrl = `${baseOrigin}/`;
@@ -3011,8 +3084,12 @@ class ACSApp {
   // ==========================================
   setLandingSubTab(tab) {
     this.landingSubTab = tab;
+    this.closeMobileNavDrawer();
+    this.renderHeaderBar();
     this.renderCurrentView();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window !== "undefined" && window.scrollTo) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   openDeployedShowcase() {
@@ -3412,35 +3489,6 @@ class ACSApp {
   getGatewayViewHtml() {
     return `
       <div class="space-y-5 sm:space-y-8 animate-fade-in">
-        <!-- Deployed Showcase Banner Shortcut -->
-        <div class="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 p-3 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shadow-md border border-amber-300">
-          <div class="flex items-center gap-2.5 sm:gap-3">
-            <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center text-sm sm:text-lg flex-shrink-0 shadow">
-              <i class="fa fa-hospital-o"></i>
-            </span>
-            <div class="min-w-0">
-              <strong class="text-slate-950 text-xs sm:text-sm font-black block truncate">Featured: Deoria Drug House (Akhileshwar Tripathi)</strong>
-              <span class="text-slate-900 text-[10px] sm:text-xs font-medium block truncate">Subhash Chowk, Deoria • UPPC-PH-29841 Verified</span>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 sm:flex items-center gap-2">
-            <button 
-              onclick="window.acsApp.viewHostedWebsite('store-up-001')" 
-              class="bg-slate-950 hover:bg-slate-900 text-white text-[11px] sm:text-xs font-black px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
-            >
-              <i class="fa fa-external-link text-amber-400"></i>
-              <span class="truncate">Visit Store Live</span>
-            </button>
-            <button 
-              onclick="window.acsApp.setLandingSubTab('showcase')" 
-              class="bg-white/85 hover:bg-white text-slate-950 text-[11px] sm:text-xs font-bold px-3 py-2 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer"
-            >
-              <span>All ${this.stores.length} Stores</span>
-              <i class="fa fa-arrow-right"></i>
-            </button>
-          </div>
-        </div>
-
         <!-- Hero Section with Dual Columns -->
         <div class="bg-gradient-to-br from-[#0e445e] via-[#135c7e] to-[#1e3e6b] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 lg:p-10 shadow-xl overflow-hidden relative">
           <!-- Background Subtle Pattern -->
