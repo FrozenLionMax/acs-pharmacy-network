@@ -1207,7 +1207,7 @@ class ACSApp {
   ensureFloatingSyncDock() {
     if (typeof document === "undefined" || !document.body) return null;
     // Show floating sync dock only inside authenticated management portal tabs
-    if (!this.currentUser || this.activeTab === "landing" || this.activeTab === "hosted-site") {
+    if (!this.currentUser || ["landing", "hosted-site", "deploy-website", "verify", "about", "terms", "privacy"].includes(this.activeTab)) {
       const existing = document.getElementById("floating-sync-dock");
       if (existing) existing.style.display = "none";
       return null;
@@ -2063,8 +2063,9 @@ class ACSApp {
       }
     }
 
-    // If not authenticated and not on landing, force landing
-    if (!this.currentUser && this.activeTab !== "landing" && this.activeTab !== "hosted-site" && this.activeTab !== "deploy-website") {
+    // If not authenticated and not on a public route, force landing
+    const publicTabs = ["landing", "hosted-site", "deploy-website", "verify", "about", "terms", "privacy"];
+    if (!this.currentUser && !publicTabs.includes(this.activeTab)) {
       this.activeTab = "landing";
     }
 
