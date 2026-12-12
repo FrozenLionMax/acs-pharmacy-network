@@ -5,7 +5,7 @@ const crypto = require('crypto');
 
 const BASE_ORIGIN = process.env.INDEXING_BASE_ORIGIN || 'https://www.drugs.systems';
 const HOST_DOMAIN = 'www.drugs.systems';
-const INDEXNOW_KEY = process.env.INDEXNOW_KEY || 'drugs-systems-indexnow-key-2026';
+const INDEXNOW_KEY = process.env.INDEXNOW_KEY || 'acsakhil2026indexnow';
 const SECRETS_KEY_FILE = path.join(__dirname, '..', 'config', 'secrets', 'google-service-account.json');
 const LEGACY_KEY_FILE = path.join(__dirname, '..', 'google-service-account.json');
 

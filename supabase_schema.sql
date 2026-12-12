@@ -219,6 +219,7 @@ BEGIN
     INSERT INTO public.transactions (
         id,
         store_id,
+        invoice_no,
         type,
         patient_name,
         doctor_name,
@@ -229,6 +230,7 @@ BEGIN
     ) VALUES (
         p_invoice_no,
         p_store_id,
+        p_invoice_no,
         'cash_memo',
         p_patient_name,
         p_doc_name,

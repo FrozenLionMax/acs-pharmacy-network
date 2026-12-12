@@ -245,7 +245,7 @@ html {
 .toast-success { background: #065f46; border-left: 4px solid #34d399; }
 .toast-info { background: #135c7e; border-left: 4px solid #60a5fa; }
 .toast-warning { background: #92400e; border-left: 4px solid #fbbf24; }
-.toast-danger { background: #991b1b; border-left: 4px solid #f87171; }
+.toast-danger, .toast-error { background: #991b1b; border-left: 4px solid #f87171; }
 
 @keyframes toastSlideIn {
   from { transform: translateX(100%); opacity: 0; }
@@ -402,9 +402,16 @@ body.overflow-hidden {
 
   #modal-generic:not(.hidden) > div {
     max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
+  }
+
+  #modal-generic:not(.hidden) #modal-generic-body {
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   #modal-generic:not(.hidden) > div > div:first-child,
@@ -706,7 +713,7 @@ body.overflow-hidden {
 
 /* Mobile Viewport Polish & Ergonomics */
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
   -webkit-tap-highlight-color: transparent;
 }

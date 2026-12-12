@@ -1,7 +1,7 @@
 const https = require('https');
 
 const REVALIDATE_SECRET = process.env.REVALIDATE_SECRET || 'acs_seo_revalidate_2026';
-const INDEXNOW_KEY = process.env.INDEXNOW_KEY || 'drugs-systems-indexnow-key-2026';
+const INDEXNOW_KEY = process.env.INDEXNOW_KEY || 'acsakhil2026indexnow';
 const HOST_DOMAIN = 'www.drugs.systems';
 
 module.exports = async (req, res) => {

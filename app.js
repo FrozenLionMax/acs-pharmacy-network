@@ -529,8 +529,6 @@ class ACSApp {
               if (existingIdx === -1) {
                 this.stores.unshift(cStore);
                 dataModified = true;
-              } else {
-                this.stores[existingIdx] = Object.assign({}, this.stores[existingIdx], cStore);
               }
             });
           }
@@ -1387,6 +1385,11 @@ class ACSApp {
     const cleanId = (emailOrId || "").trim().toLowerCase();
     const cleanPass = (password || "").trim();
 
+    if (!cleanId || !cleanPass) {
+      this.showToast("Please enter both user ID and password.", "danger");
+      return false;
+    }
+
     if ((cleanId === "akhil@acs.com" || cleanId === "akhil" || cleanId === "store-up-001" || cleanId === "deoria-drug-house") && cleanPass === "akhil123") {
       const deoriaStore = this.stores.find((s) => s.id === "store-up-001" || s.slug === "deoria-drug-house") || this.stores[0];
       this.currentStoreId = deoriaStore.id;
@@ -1465,12 +1468,10 @@ class ACSApp {
 
   loginAsAdmin(adminName = "System Administrator", password = "") {
     const cleanPass = (password || "").trim();
-    if (password !== undefined && password !== null && password !== "") {
-      const validAdminKeys = ["AcsAdmin@2026", "admin123"];
-      if (!validAdminKeys.includes(cleanPass)) {
-        this.showToast("Invalid regulatory admin authorization credentials.", "danger");
-        return false;
-      }
+    const validAdminKeys = ["AcsAdmin@2026", "admin123"];
+    if (!cleanPass || !validAdminKeys.includes(cleanPass)) {
+      this.showToast("Invalid regulatory admin authorization credentials.", "danger");
+      return false;
     }
     this.currentUser = {
       role: "admin",
@@ -5304,7 +5305,7 @@ class ACSApp {
       const btnExportCsv = document.getElementById("hosted-audit-btn-export-csv");
       if (btnExportCsv) {
         btnExportCsv.addEventListener("click", () => {
-          this.exportStockCSV();
+          this.exportStockToCsv();
         });
       }
 
@@ -8124,6 +8125,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       console.warn("Atomic pushSingleStock error:", err.message || err);
       if (allowEnqueue) {
         this.enqueueOfflineMutation({ type: "UPSERT_STOCK", storeId, data: medicine });
+      } else {
+        throw err;
       }
     }
   }
@@ -8146,6 +8149,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       console.warn("Atomic deleteSingleStock error:", err.message || err);
       if (allowEnqueue) {
         this.enqueueOfflineMutation({ type: "DELETE_STOCK", storeId, data: { id: medicineId } });
+      } else {
+        throw err;
       }
     }
   }
@@ -8195,6 +8200,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       console.warn("Atomic pushSingleStore error:", err.message || err);
       if (allowEnqueue) {
         this.enqueueOfflineMutation({ type: "UPSERT_STORE", storeId: store.id, data: store });
+      } else {
+        throw err;
       }
     }
   }
@@ -8208,7 +8215,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
     }
     try {
       if (action === "delete") {
-        await this.supabase.from("staff_members").delete().match({ id: staff.id, store_id: storeId });
+        const { error } = await this.supabase.from("staff_members").delete().match({ id: staff.id, store_id: storeId });
+        if (error) throw error;
       } else {
         const row = {
           id: staff.id,
@@ -8226,13 +8234,16 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           is_on_duty: staff.isOnDuty !== false,
           avatar_url: staff.avatarUrl || ""
         };
-        await this.supabase.from("staff_members").upsert(row);
+        const { error } = await this.supabase.from("staff_members").upsert(row);
+        if (error) throw error;
       }
       this.updateCloudSyncBadge("synced", "PostgreSQL: Staff roster updated");
     } catch (err) {
       console.warn("Atomic pushSingleStaff error:", err.message || err);
       if (allowEnqueue) {
         this.enqueueOfflineMutation({ type: action === "delete" ? "DELETE_STAFF" : "UPSERT_STAFF", storeId, data: staff });
+      } else {
+        throw err;
       }
     }
   }
@@ -8248,6 +8259,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       const row = {
         id: transaction.id,
         store_id: storeId,
+        invoice_no: transaction.invoiceNo || transaction.id,
         type: transaction.type || "cash_memo",
         patient_name: transaction.patientName || "Walk-in Patient",
         doctor_name: transaction.docName || "Practitioner",
@@ -8255,11 +8267,14 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
         amount: parseFloat(transaction.totalBill || transaction.amount || 0),
         payment_mode: transaction.paymentMode || "Cash"
       };
-      await this.supabase.from("transactions").upsert(row);
+      const { error } = await this.supabase.from("transactions").upsert(row);
+      if (error) throw error;
     } catch (err) {
       console.warn("Atomic pushSingleTransaction error:", err.message || err);
       if (allowEnqueue) {
         this.enqueueOfflineMutation({ type: "TRANSACTION", storeId, data: transaction });
+      } else {
+        throw err;
       }
     }
   }
@@ -11484,16 +11499,18 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           // Native BarcodeDetector support
           if (typeof BarcodeDetector !== "undefined") {
             const detector = new BarcodeDetector({ formats: ["code_128", "ean_13", "ean_8", "qr_code", "upc_a"] });
-            const scanInterval = setInterval(async () => {
+            this.scannerInterval = setInterval(async () => {
               if (!this.scannerStream) {
-                clearInterval(scanInterval);
+                clearInterval(this.scannerInterval);
+                this.scannerInterval = null;
                 return;
               }
               try {
                 const barcodes = await detector.detect(video);
                 if (barcodes && barcodes.length > 0) {
                   const rawVal = barcodes[0].rawValue;
-                  clearInterval(scanInterval);
+                  clearInterval(this.scannerInterval);
+                  this.scannerInterval = null;
                   const input = document.getElementById("barcode-input");
                   if (input) input.value = rawVal;
                   this.lookupBarcodeInStock(rawVal);
@@ -11511,6 +11528,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
   }
 
   stopCameraScanner() {
+    if (this.scannerInterval) {
+      clearInterval(this.scannerInterval);
+      this.scannerInterval = null;
+    }
     if (this.scannerStream) {
       this.scannerStream.getTracks().forEach(track => track.stop());
       this.scannerStream = null;
@@ -12058,6 +12079,7 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
       this.saveStores(false);
       this.pushSingleStaffToSupabase(store.id, st, "delete");
       this.debouncedPushToCloud();
+      this.closeModal();
       this.renderCurrentView();
       this.showToast(`Removed ${st.name} from staff roster`, "info");
     }
@@ -18328,8 +18350,8 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
                   </td>
                   <td class="py-1.5 text-slate-600">${tx.batchNo}</td>
                   <td class="py-1.5 text-center font-bold">${tx.quantity}</td>
-                  <td class="py-1.5 text-right">₹ ${tx.mrp.toFixed(2)}</td>
-                  <td class="py-1.5 text-right font-bold text-slate-900">₹ ${tx.subtotal.toFixed(2)}</td>
+                  <td class="py-1.5 text-right">₹ ${(Number(tx.mrp) || 0).toFixed(2)}</td>
+                  <td class="py-1.5 text-right font-bold text-slate-900">₹ ${(Number(tx.subtotal) || (Number(tx.totalBill || tx.amount || 0) / 1.12)).toFixed(2)}</td>
                 </tr>
               </tbody>
             </table>
@@ -18338,19 +18360,19 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
           <div class="py-3 border-b border-dashed border-slate-300 font-mono text-[11px] space-y-1">
             <div class="flex justify-between text-slate-600">
               <span>Taxable Subtotal:</span>
-              <span>₹ ${tx.subtotal.toFixed(2)}</span>
+              <span>₹ ${(Number(tx.subtotal) || (Number(tx.totalBill || tx.amount || 0) / 1.12)).toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-600">
               <span>CGST (6%):</span>
-              <span>₹ ${(tx.tax / 2).toFixed(2)}</span>
+              <span>₹ ${((Number(tx.tax) || (Number(tx.totalBill || tx.amount || 0) - (Number(tx.totalBill || tx.amount || 0) / 1.12))) / 2).toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-600">
               <span>SGST (6%):</span>
-              <span>₹ ${(tx.tax / 2).toFixed(2)}</span>
+              <span>₹ ${((Number(tx.tax) || (Number(tx.totalBill || tx.amount || 0) - (Number(tx.totalBill || tx.amount || 0) / 1.12))) / 2).toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-sm font-black text-slate-900 pt-1 border-t border-slate-300">
               <span>NET TOTAL PAID:</span>
-              <span>₹ ${tx.totalBill.toFixed(2)}</span>
+              <span>₹ ${(Number(tx.totalBill ?? tx.amount) || 0).toFixed(2)}</span>
             </div>
           </div>
 
@@ -18767,6 +18789,10 @@ Return ONLY valid JSON matching this exact structure without markdown ticks:
   }
 
   closeModal() {
+    this.stopCameraScanner();
+    if (typeof window !== "undefined") {
+      window._acsStudioState = null;
+    }
     const modal = document.getElementById("modal-generic");
     if (modal) {
       modal.classList.add("hidden");

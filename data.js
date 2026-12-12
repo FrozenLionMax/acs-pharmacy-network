@@ -2737,7 +2737,6 @@ const INITIAL_STORES_DATA = [
   {
     "id": "store-up-5908",
     "subdomain": "tech-deoria",
-    "subdomain": "tech-deoria",
     "isDemo": true,
     "slug": "tech",
     "slugAliases": [

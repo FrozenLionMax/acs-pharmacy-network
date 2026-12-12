@@ -13,7 +13,7 @@ const canonicalUrls = [
 
 const payload = {
   host: "www.drugs.systems",
-  key: "drugs-systems-indexnow-key-2026",
+  key: "acsakhil2026indexnow",
   keyLocation: "https://www.drugs.systems/acsakhil2026indexnow.txt",
   urlList: canonicalUrls
 };
